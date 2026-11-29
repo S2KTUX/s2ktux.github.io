@@ -8,6 +8,11 @@ assert.equal(revisionPreparacion(changed,profile),hash,'Editar preguntas o refer
 assert.equal(revisionPreparacion([...files].reverse(),profile),hash);
 assert.notEqual(revisionPreparacion(files.map(file=>({...file,source:file.source.replace('native worker','worker corregido')})),profile),hash,'Cambiar la preparación sí invalida la base');
 assert.notEqual(revisionPreparacion([...files,{path:'debian/nuevo-componente.mjs',source:'nativo'}],profile),hash,'Un módulo nuevo se incluye por defecto');
+const transport=files.map(file=>file.path==='debian/multinodo.mjs'?{
+ ...file,source:'// Inicio transporte HA\nimport "./fabrica-ha-compacta.mjs";\n// Fin transporte HA\n'+file.source
+}:file);
+transport.push({path:'debian/fabrica-ha-compacta.mjs',source:'transporte de los mismos bytes'});
+assert.equal(revisionPreparacion(transport,profile),hash,'Cambiar el transporte exacto de HA conserva la preparación de estudio');
 assert.notEqual(revisionPreparacion(files,{...profile,materials:true}),hash,'Activar materiales modifica la preparación');
 assert.notEqual(revisionPreparacion(files,{...profile,policies:true}),hash);
 const optional=[...files,{path:'debian/gateway-curso.mjs',source:'addon1'},{path:'debian/materiales-curso.mjs',source:'archive1'}],editedOptional=optional.map(file=>({...file,source:file.source.replace('addon1','addon2').replace('archive1','archive2')}));

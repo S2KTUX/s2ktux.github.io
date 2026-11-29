@@ -1,10 +1,10 @@
 {
-  "version": "3.9",
+  "version": "3.10",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
       "tema": "Kubernetes",
-      "texto": "Reducir el tamaño de la primera descarga de HA y medir su consumo en equipos con menos memoria."
+      "texto": "Medir cuánto consume HA al arrancar y guardar en equipos con menos memoria."
     },
     {
       "id": "kubernetes-dos-practicas",
@@ -63,6 +63,15 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.10",
+      "fecha": "2026-11-29",
+      "resumen": "La primera descarga del laboratorio de alta disponibilidad de Kubernetes baja de 1,33 GB a 509 MB.",
+      "cambios": [
+        "Los datos idénticos de los tres control planes se descargan una sola vez y se verifican antes de reconstruir las máquinas.",
+        "El laboratorio conserva el perfil de cada nodo y las identidades de las sesiones guardadas."
+      ]
+    },
     {
       "version": "3.9",
       "fecha": "2026-11-22",
