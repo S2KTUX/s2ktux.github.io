@@ -28,8 +28,11 @@ import {prepararMontajeManual} from './montaje-manual-curso.mjs?v=9d4672bb487ea6
 import {prepararClusterHA,clienteHAQuery} from './ha-curso.mjs?v=f57c1fa861fe1343';
 import {SesionesHA,BasesLimpiasHA} from './sesiones-ha.mjs?v=da53704e47cf028e';
 import {perfilNodoHA,miembrosHA} from './perfil-ha.mjs?v=60a21559ace773d9';
-import {BASE_HA_PUBLICADA} from './base-ha-publicada.mjs?v=189642186a604ccb';
+import {BASE_HA_PUBLICADA} from './base-ha-publicada.mjs?v=d782d43e65988cee';
 import {cargarBaseHA} from './fabrica-ha.mjs?v=91edc5bbcfa6fbbb';
+// Inicio transporte HA
+import {abrirBaseCompacta} from './fabrica-ha-compacta.mjs?v=7528cebaa2fe7746';
+// Fin transporte HA
 const cleanRevision='6e40f88996c112003099ff05cb101d72a940cc1bc8252fda830331082ecf315b';
 const examRuntime=document.documentElement.dataset.ckaExam==='true';
 const releaseAvailable=()=>{if(examRuntime)return scenario?.exam===true&&factoryVersion==='v15'&&level==='avanzado';const requestedClass=new URLSearchParams(location.search).get('clase');return globalThis.kubeDebianLearningMode==='practice'&&progressive&&nivelDisponible(level)&&(requestedClass===null||claseDisponible(Number(requestedClass)));};
@@ -46,7 +49,7 @@ const schedulingAPI=new URLSearchParams(location.search).get('use-scheduling-api
 if(['v8','v13','v14','v15'].includes(factoryVersion)&&(!schedulingAPI||integratedPolicies||(progressive&&level!=='avanzado')))throw Error('Administración requiere Scheduler API, sin políticas integradas y nivel avanzado');
 const scenario=escenarioCurso(new URLSearchParams(location.search).get('escenario'),{factoryVersion,level});
 const classicalTls=new URLSearchParams(location.search).get('tls')==='classical'||factoryVersion!=='v1';
-const nodeUIRevision='e522b5d9d187f37c';
+const nodeUIRevision='9896581d284df7e5';
 const workerComponents=['v8','v13','v14','v15'].includes(factoryVersion)?'v7':new URLSearchParams(location.search).get('netpol')==='metrics386'||(progressive&&level!=='inicial')?'v8':'v7';
 // Recuperación desde discos HA: candidato solo local hasta validarlo.
 const persistentHA=scenario?.ha&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('ha-disks')==='1';
@@ -160,6 +163,22 @@ start.onclick=async()=>{
   if(publishedHA&&!saved){
    status.textContent='Buscando la base preparada de HA…';
    cleanBase=await cleanBases.read();
+   // Inicio transporte HA
+   if(!cleanBase&&publishedHA.compacta){
+    try{
+     const {descargarFragmentoBase}=await import('./fabrica-cluster.mjs?v=c320e045489d6b44');
+     const compacta=await abrirBaseCompacta(publishedHA.compacta.url,{
+      expectedHash:publishedHA.compacta.sha256,originalHash:publishedHA.sha256,download:descargarFragmentoBase,
+      notify:(bytes,total)=>status.textContent='Descargando base HA preparada… '+Math.floor(bytes/total*100)+' %',
+     });
+     await compacta.prefetch();
+     cleanBase={nodes:compacta.nodes.map(node=>({
+      id:node.id,identity:node.identity,format:'qa-kubernetes-ha-compacta-v1',terminalText:'',
+      load:async()=>{try{return await compacta.restore(node.id);}finally{if(node.id==='worker2')compacta.clear();}},
+     }))};
+    }catch(error){console.warn('No se pudo cargar la base compacta de HA:',error.message);}
+   }
+   // Fin transporte HA
    if(!cleanBase){
     try{cleanBase=await cargarBaseHA(publishedHA,{revision:publishedHA.revision,sessions:cleanBases,notify:text=>status.textContent=text});}
     catch(error){throw Error('No se ha podido cargar la base de HA. Puedes volver a pulsar Iniciar laboratorio',{cause:error});}

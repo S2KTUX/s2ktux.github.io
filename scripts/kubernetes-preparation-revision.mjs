@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 // Todo módulo nuevo se incluye por defecto: excluirlo exige decidirlo aquí.
 const presentationOnly=new Set([
  // Cambiar dónde se descarga la misma base HA no cambia la preparación.
- 'debian/base-ha-publicada.mjs',
+ 'debian/base-ha-publicada.mjs','debian/fabrica-ha-compacta.mjs',
  'debian/entrada-laboratorio.mjs','debian/interfaz-niveles.mjs','debian/bases-publicadas.mjs',
  'debian/clases-curso.mjs','debian/disponibilidad-curso.mjs',
  'debian/herramientas-practicas.mjs','debian/criterios-equivalentes.mjs',
@@ -20,6 +20,9 @@ export function revisionPreparacion(files,{policies,materials}){
  if(typeof policies!=='boolean'||typeof materials!=='boolean')throw Error('Preparación sin perfil de componentes');
  const records=files.filter(({path})=>path.endsWith('.mjs')&&!presentationOnly.has(path)&&!(!materials&&courseMaterials.has(path))&&!/^debian\/ejercicios-[a-z-]+\.mjs$/.test(path)).map(({path,source})=>{
   source=source.replaceAll('\r\n','\n').replace(/\?v=[a-zA-Z0-9-]+(?=['"])/g,'');
+  // El transporte compacto recompone los mismos bytes de HA. El perfil y
+  // las recetas que construyen otras bases no dependen de cómo se descargan.
+  if(path==='debian/multinodo.mjs'||path==='debian/cliente.mjs')source=source.replace(/^[ \t]*\/\/ Inicio transporte HA\n[\s\S]*?^[ \t]*\/\/ Fin transporte HA\n/gm,'');
   if(path==='debian/multinodo.mjs')source=source.replace(/const cleanRevision='[a-f0-9]+'/g,"const cleanRevision='' ").replace(/const nodeUIRevision='[a-f0-9]+'/g,"const nodeUIRevision='' ");
   return path+'\0'+source;
  }).sort();

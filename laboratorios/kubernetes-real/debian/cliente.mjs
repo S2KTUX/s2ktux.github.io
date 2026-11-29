@@ -233,6 +233,14 @@ start.onclick=async()=>{
   let initial,applyExternalDisks=null;
   if(clustered&&globalThis.kubeDebianRestoreNode){
    identity=haProfile?await identidadNodoHA(miembrosHA[haProfile.member-1]):await identidadNodoDebian(worker?'worker'+worker:'controlplane',{workerComponents:worker?components:'v7',factoryVersion});record=globalThis.kubeDebianRestoreNode;
+   // Inicio transporte HA
+   if(record.format==='qa-kubernetes-ha-compacta-v1'){
+    if(!haProfile||record.identity!==identity)throw Error('Identidad HA incompatible');
+    initial={buffer:await record.load()};
+    delete record.load;
+    delete globalThis.kubeDebianRestoreNode;
+   }else
+   // Fin transporte HA
    if(record.format!=='s2ktux-ha-persistent-node-v1')initial={buffer:await sessions.unpack(record,identity)};else if(!haProfile)throw Error('Los discos HA requieren su perfil propio');presentation.restore(record.terminalText);
   }else if(warm){
    identity=await hashBytes(encoder.encode(JSON.stringify({profile:factoryProfile,factorySha256:factoryHashes[factoryVersion]})));
