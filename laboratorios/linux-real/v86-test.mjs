@@ -1,6 +1,7 @@
 import {Terminal} from './vendor/xterm.mjs';
 import {ChunkDisk} from './v86-disk.mjs';
 import {LocalSessions,hashBytes} from './v86-sessions.mjs?v=20261114';
+import {LinuxExamSessions,packExamMachine} from './v86-exam-sessions.mjs?v=20261130';
 import {mountExercisePanel} from './v86-exercise-panel.mjs?v=20261114';
 import {createCheckRunner,atShellPrompt,cleanSerial} from './v86-check-runner.mjs?v=20261105-auditoria';
 import {examSetupCommand} from './v86-exam-setup.mjs?v=20261020-aprendizaje';
@@ -10,7 +11,7 @@ import {restartMachine} from './v86-restart.mjs?v=20261020-aprendizaje';
 import {attachTerminalClipboard} from './v86-clipboard.mjs?v=20261020-aprendizaje';
 import {consoleSetupCommand,practiceAccountsCommand} from './v86-guest-console.mjs?v=20261105-columnas';
 import {createSerialOutput,appendTranscript} from './v86-serial.mjs';
-import {createExamConsole,examConsoleSetupCommand,createExamBootDetector} from './v86-exam-console.mjs?v=20261020-aprendizaje';
+import {createExamConsole,examConsoleSetupCommand,createExamBootDetector} from './v86-exam-console.mjs?v=20261130';
 import {mountLabNotices} from '../lab-notices.mjs';
 import {createGuestBootLog} from './v86-boot-log.mjs';
 import {verifiedDownload} from '../verified-download.mjs';
@@ -27,7 +28,12 @@ const sessions=new LocalSessions();
 const params=new URL(location.href).searchParams;
 const examAttempt=params.get('exam');
 const examMode=/^[a-f0-9]{32}$/.test(examAttempt||'')&&params.get('embed')==='exam'&&parent!==window;
-let examPrepared=false,examReadySent=false,examLocked=false,examConsole,examBootDetector;
+const examRoom=/^[a-f0-9]{32}$/.test(params.get('room')||'')?params.get('room'):examAttempt;
+const examResume=examMode&&params.get('resume');
+let examPrepared=false,examReadySent=false,examLocked=false,examConsole,examBootDetector,examFreeze;
+function notifyExamReady(){
+ if(examMode&&!examReadySent){examReadySent=true;parent.postMessage({kind:'s2ktux-exam-ready',attempt:examAttempt},location.origin);}
+}
 let initialRecoveryRestart=false;
 if(examMode)document.documentElement.classList.add('exam-embed');
 const recoveryScenario=params.get('scenario')==='recovery';
@@ -54,7 +60,7 @@ const exercisePanel=mountExercisePanel(document.querySelector('#exercise-panel')
   finally{busy=false;document.querySelector('#save').disabled=!emulator;updateExerciseAvailability();}
 });
 function updateExerciseAvailability(){
- const ready=!!emulator&&!busy&&!resetting&&!recoveryBootPending;
+ const ready=!!emulator&&!busy&&!resetting&&!recoveryBootPending&&!examLocked;
  const reason=!emulator?'Inicia el laboratorio para comprobar.':!ready?'Espera a que Linux termine la operación.':'Vuelve al prompt de Linux y deja la línea vacía para comprobar.';
  exercisePanel.setEnabled(supportsExercises&&ready&&!inputPending&&atShellPrompt(globalThis.vmTranscript),reason);
  document.querySelector('#reboot').disabled=!ready;document.querySelector('#save').disabled=!ready;
@@ -115,7 +121,7 @@ async function prepareConsole(){
      recoveryBootPending=false;
      terminal.write(actualPrompt);displayTranscript=appendTranscript(displayTranscript,actualPrompt,100000);
      document.documentElement.dataset.vmState='shell';status.textContent=readyMessage();
-     if(examMode&&!examReadySent){examReadySent=true;parent.postMessage({kind:'s2ktux-exam-ready',attempt:examAttempt},location.origin);}
+     notifyExamReady();
    }
  }catch(error){if(examMode)consolePreparationFailed=true;status.textContent=error.message;document.documentElement.dataset.vmState='failed';if(examMode)parent.postMessage({kind:'s2ktux-exam-failed',attempt:examAttempt,error:error.message},location.origin);}
  finally{consolePreparing=false;busy=false;document.querySelector('#save').disabled=!emulator;updateExerciseAvailability();}
@@ -198,7 +204,10 @@ document.querySelector('#start').onclick=async()=>{
       motorBuild:qaBaked?["1a6bcdafe262829a64732364a1ca30e75b73c9dc2bad240be0d9eb3f31aaffa0","1a6bcdafe262829a64732364a1ca30e75b73c9dc2bad240be0d9eb3f31aaffa0"][qaVariant]:motorName==='rhcsa'?'c064c94714c4b8eeace32782a4013b6132a2331ba5c008abfd67274cc2d29caf':motorName==='reinicio'?'7d13ee9c2494306a6b786a5266d5f875c7fba9178ca00361f5e7c1a12d70c10c':'upstream-1e4f43c95',
       stateName,...(recoveryScenario?{scenario:'recovery-v1'}:{}),factory:metadata?.sha256||null,boot:bootGrub?'bios-grub-v1':'direct-kernel-v2-selinux-config'})));
     savedRecord=null;
-    if(!examMode){
+    if(examResume){
+      savedRecord=await new LinuxExamSessions().machine(examAttempt,examResume,nodeName);
+      examLocked=params.get('sealed')==='1';
+    }else if(!examMode){
       const original=await sessions.get(sessionKey);
       previousSessionSha=original?.sha256||null;
       if(original?.identity===identity)savedRecord=original;
@@ -208,6 +217,7 @@ document.querySelector('#start').onclick=async()=>{
     if(savedRecord){
       status.textContent='Recuperando tu sesión guardada…';
       initialState={buffer:await sessions.unpack(savedRecord,identity)};
+      if(examResume){examPrepared=true;consolePrepared=true;}
       globalThis.vmLoadedLocalSession=true;
       recoveryBootPending=false;
       if(typeof savedRecord.terminalText==='string'){terminal.write(savedRecord.terminalText);globalThis.vmTranscript=savedRecord.terminalText;displayTranscript=savedRecord.terminalText;}
@@ -239,10 +249,10 @@ document.querySelector('#start').onclick=async()=>{
       bios:{url:new URL('seabios.bin',base).href},vga_bios:{url:new URL('vgabios.bin',base).href},
       ...(bootGrub?{}:{bzimage:{url:new URL('vmlinuz',base).href},initrd:{url:new URL('initrd.img',base).href},
         cmdline:'console=ttyS0,115200 root=/dev/sda rw net.ifnames=0 biosdevname=0 tsc=reliable nowatchdog security=selinux selinux=1'+(['selinux','persistente'].includes(stateName)?'':' enforcing=0')}),
-      hda:disk,hdb:practice,
+      hda:disk,hdb:practice,uart1:!!examResume,
       initial_state:initialState,preserve_mac_from_state_image:true,autostart:!internetEnabled,disable_keyboard:true,disable_mouse:true,disable_speaker:true};
     emulator=globalThis.vm=new Motor(machineOptions);
-    globalThis.labWire=new BroadcastChannel(examMode?'s2ktux-v86-exam-network:'+examAttempt:'s2ktux-v86-private-network-v1:'+diskProfile+':'+stateName+(recoveryScenario?':recovery':''));
+    globalThis.labWire=new BroadcastChannel(examMode?'s2ktux-v86-exam-network:'+examRoom:'s2ktux-v86-private-network-v1:'+diskProfile+':'+stateName+(recoveryScenario?':recovery':''));
     globalThis.labFrames={sent:0,received:0};
     labWire.onmessage=event=>{if(event.data instanceof Uint8Array){labFrames.received++;emulator.bus.send('net0-receive',event.data);}};
     emulator.add_listener('net0-send',frame=>{labFrames.sent++;labWire.postMessage(frame);});
@@ -273,7 +283,7 @@ document.querySelector('#start').onclick=async()=>{
       if(!consolePrepared&&!consolePreparing)queueMicrotask(prepareConsole);
       if(recoveryScenario&&/login:\s*$/.test(cleanSerial(globalThis.vmTranscript.slice(-300))))status.textContent='Recupera root desde GRUB: la contraseña inicial no se proporciona.';
       updateExerciseAvailability();
-      if(examMode&&examPrepared&&!examReadySent&&!recoveryBootPending){examReadySent=true;parent.postMessage({kind:'s2ktux-exam-ready',attempt:examAttempt},location.origin);}
+      if(examPrepared&&!recoveryBootPending)notifyExamReady();
     });
     emulator.add_listener('serial0-output-byte',byte=>serialOutput.push(byte));
     emulator.add_listener('emulator-ready',()=>{status.textContent=prepared?'Reanudando Linux…':'Arrancando el kernel y systemd…';});
@@ -282,7 +292,10 @@ document.querySelector('#start').onclick=async()=>{
       // Ya está restaurado: las opciones del motor no deben retener otra copia
       // de toda la RAM, especialmente al abrir las dos máquinas del examen.
       delete machineOptions.initial_state;initialState=undefined;
-      if(examMode){examConsole=createExamConsole(emulator);examBootDetector=createExamBootDetector(()=>examConsole.invalidate());}
+      if(examMode){
+        try{examConsole=createExamConsole(emulator,{restored:!!examResume});examBootDetector=createExamBootDetector(()=>examConsole.invalidate());}
+        catch(error){fail(error);return;}
+      }
       if(internetEnabled){
         const internetStatus=state=>{
           if(state==='connecting')return;
@@ -298,7 +311,7 @@ document.querySelector('#start').onclick=async()=>{
       document.querySelector('#save').disabled=recoveryBootPending;
       if(!started){
         started=true;
-        if(savedRecord){document.documentElement.dataset.vmState='running';status.textContent='Tu máquina Linux ha sido recuperada.';updateExerciseAvailability();queueMicrotask(prepareConsole);}
+        if(savedRecord){document.documentElement.dataset.vmState='running';status.textContent='Tu máquina Linux ha sido recuperada.';updateExerciseAvailability();if(examResume)notifyExamReady();else queueMicrotask(prepareConsole);}
         else if(prepared)emulator.serial0_send('\n');
       }
     });
@@ -316,6 +329,32 @@ if(examMode){
    let result,error;
    try{
      if(data.action==='lock'){examLocked=true;document.querySelector('#reboot').disabled=true;result={locked:true,available:examConsole?await examConsole.reconnect():false};}
+     else if(data.action==='freeze'){
+       if(!examPrepared||busy||examFreeze)throw Error('La máquina todavía no se puede guardar.');
+       busy=true;updateExerciseAvailability();
+       examFreeze=(async()=>{
+         await emulator.stop();serialOutput?.flush();
+         await Promise.all([vmDisk.settle(),vmPracticeDisk.settle()]);
+       })();
+       await examFreeze;result={frozen:true};
+     }
+     else if(data.action==='snapshot'){
+       if(!examFreeze)throw Error('La captura de la máquina no se ha preparado.');
+       await examFreeze;
+       result=await packExamMachine(identity,await emulator.save_state(),displayTranscript);
+     }
+     else if(data.action==='thaw'){
+       if(examFreeze){
+         await examFreeze.catch(()=>{});
+         if(data.sealed)examLocked=true;
+         try{await emulator.run();}finally{examFreeze=null;busy=false;updateExerciseAvailability();}
+       }
+       result={running:true};
+     }
+     else if(data.action==='reboot'&&examLocked){
+       if(!examPrepared||busy)throw Error('La máquina no está disponible para reiniciar.');
+       busy=true;try{await examConsole.restart();result={rebooted:true};}finally{busy=false;updateExerciseAvailability();}
+     }
      else if(data.action==='stop'&&examLocked){await emulator.stop();globalThis.labWire.close();result={stopped:true};}
      else if(data.action==='check'&&examLocked){
        const exercise=examQuestions.find(q=>q.id===data.id&&String(q.node)===nodeName);

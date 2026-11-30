@@ -1,5 +1,5 @@
 {
-  "version": "3.10",
+  "version": "3.11",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -10,16 +10,6 @@
       "id": "kubernetes-dos-practicas",
       "tema": "Kubernetes",
       "texto": "Mantener dos prácticas por contenido, como en Linux y Docker: una sencilla y otra para aplicar lo aprendido. Revisar su relación con el curso, sin añadir una tercera práctica ni ejercicios a la clase 00."
-    },
-    {
-      "id": "examen-reinicio",
-      "tema": "Laboratorios",
-      "texto": "Comprobar la persistencia tras reiniciar antes de puntuar el simulacro, con respaldo y tratamiento de máquinas que no consiguen arrancar."
-    },
-    {
-      "id": "examen-reanudar",
-      "tema": "Laboratorios",
-      "texto": "Aplicar al simulacro de Linux el guardado conjunto de máquinas, intento y cronómetro. En Kubernetes ya se puede guardar y reanudar el intento tras recargar."
     },
     {
       "id": "escenarios-rotos",
@@ -63,6 +53,16 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.11",
+      "fecha": "2026-11-30",
+      "resumen": "Ya puedes guardar y reanudar el simulacro de Linux, y la corrección comprueba qué se conserva tras reiniciar.",
+      "cambios": [
+        "El guardado local incluye las máquinas que has iniciado, la pregunta abierta y el tiempo restante.",
+        "Al finalizar, se guarda un respaldo y se reinician las máquinas en las que has trabajado antes de puntuar.",
+        "Si una máquina no vuelve, las tareas pendientes quedan sin verificar. Puedes volver al respaldo y, si aún quedaba tiempo, continuar el intento."
+      ]
+    },
     {
       "version": "3.10",
       "fecha": "2026-11-29",

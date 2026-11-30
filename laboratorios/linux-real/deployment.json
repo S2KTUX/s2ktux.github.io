@@ -8,20 +8,20 @@
     {
       "path": "index.html",
       "before": "4bfc8891ba06a56294a617a077e2f23efcc577b03a8e1c69189a19b26789aa2f",
-      "sha256": "9ff3c8b064352093240bcfd21659e031bb580f7fd65f598db1fcdf08184ca439",
+      "sha256": "7e9b22fc2a147d60bf27b72de071a6482ecfc1771a2f7bb4ad19a07874478824",
       "bytes": 5765
     },
     {
       "path": "v86-test.html",
       "before": "ebe0f96af6baeb2a084f2b0e8885ce543d4fd7de881b21a7ea921bbf4874e16d",
-      "sha256": "03a865120505e34b57b18b3a9c5954f5d4a878cd574d6a72d2b0271a388dbdf7",
+      "sha256": "11b99eab7c0705a3f6e5134bf586574a5959419a642193ae0a9bffba8e3bd8a4",
       "bytes": 5436
     },
     {
       "path": "v86-test.mjs",
       "before": "19daeca171274eacbdd2b4d982aaf678dd9db0baeb42d00c68b08593b722475b",
-      "sha256": "24d726a9420da8dc8bab3edc56631646547e1dcb1a2a3f964ae8fb167571818a",
-      "bytes": 28456
+      "sha256": "518526910d562deb68c776133c181de2b049b8e1f04058d12a4b7f178e1acf1e",
+      "bytes": 30214
     },
     {
       "path": "v86-exercise-panel.mjs",
@@ -113,13 +113,13 @@
     },
     {
       "path": "examen.html",
-      "sha256": "e29f0ba7412d60588dc380512187acb5bb3cd3662cb0fdd594879edf9e70e2bd",
-      "bytes": 4494
+      "sha256": "5c98d8f53b5ad78c52202a1f67cfeb0ef15955651e06dcbc46691f9c00db39ec",
+      "bytes": 4956
     },
     {
       "path": "v86-exam.mjs",
-      "sha256": "a22b35471c41d04df82c86ac57f17e35059de6998ad0c0897485e347f6a774e5",
-      "bytes": 11145
+      "sha256": "8c912737f78b0378f6ff20508563bf86a67a33ef0ddcff11abff74e26ae9cd2b",
+      "bytes": 18452
     },
     {
       "path": "v86-exam-data.mjs",
@@ -138,8 +138,13 @@
     },
     {
       "path": "v86-exam-console.mjs",
-      "sha256": "8f10325967d03365dfec1b5699fd0132b0941dc76cef5c83662fc09a41f738dc",
-      "bytes": 3007
+      "sha256": "f58f5eff24c7cbd388b3b9045d7c92c1b238d1c262874196cf71d39a9ff12589",
+      "bytes": 4239
+    },
+    {
+      "path": "v86-exam-sessions.mjs",
+      "sha256": "6a4ef96aab72d72432f62acb59bd04c57f6374566204026132bee49c1d63b23d",
+      "bytes": 3818
     },
     {
       "path": "v86-network.mjs",
@@ -215,7 +220,7 @@
       "bytes": 1261
     }
   ],
-  "note": "Los informes históricos describen la validación anterior. 44 prácticas y examen independiente: dos VM nuevas, inicio explícito de la segunda, 22 tareas, 3 horas y rúbrica educativa de 300 puntos (aprobado desde 210). Una pregunta cada vez, sin pistas ni puntuación durante el intento. Puede finalizarse vacío o parcial; una segunda TTY consulta resultados reales sin interrumpir el editor del alumno. Avisos discretos con asterisco. Práctica nueva sin IP inicial: Internet IPv4 mediante relay.widgetry.org autorizado, con NAT y filtrado de respuestas a tráfico TCP/UDP/ICMP iniciado por la VM; DNS y ping reales. Sin selector externo ni respuestas de ping/NTP fabricadas. Examen en red privada, sin puente externo. Los guardados conservan su configuración. La fábrica y el motor no cambian.",
+  "note": "Los informes históricos describen la validación anterior. 44 prácticas y examen independiente: dos VM nuevas, inicio explícito de la segunda, 22 tareas, 3 horas y rúbrica educativa de 300 puntos (aprobado desde 210). Una pregunta cada vez, sin pistas ni puntuación durante el intento. Puede finalizarse vacío o parcial. El intento y el tiempo restante se pueden guardar en el navegador. Al finalizar se guarda un respaldo, se reinician las máquinas usadas y se comprueba su estado desde una segunda TTY. Avisos discretos con asterisco. Práctica nueva sin IP inicial: Internet IPv4 mediante relay.widgetry.org autorizado, con NAT y filtrado de respuestas a tráfico TCP/UDP/ICMP iniciado por la VM; DNS y ping reales. Sin selector externo ni respuestas de ping/NTP fabricadas. Examen en red privada, sin puente externo. Los guardados conservan su configuración. La fábrica y el motor no cambian.",
   "sources": {
     "url": "https://github.com/S2KTUX/s2ktux.github.io/releases/download/linux-real-beta-2026-10-08/fuentes-laboratorio-v3.tar.gz",
     "bytes": 811556382,

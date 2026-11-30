@@ -10,12 +10,13 @@
 <nav class="lab-modes" aria-label="Modo del laboratorio"><a href="v86-test.html">Modo práctica</a><a href="examen.html" aria-current="page">Modo examen</a></nav>
 <section id="exam-intro">
 <p>Simulacro de examen: 22 ejercicios en dos máquinas y 3 horas de tiempo, lo más realista posible. Puedes finalizar cuando quieras y luego verás el resultado y sus soluciones. Para aprobar necesitas sacar 210/300 como mínimo.</p>
-<div class="controls"><button id="exam-start" type="button" disabled>Iniciar examen</button></div>
+<div class="controls"><button id="exam-start" type="button" disabled>Iniciar examen</button><button id="exam-resume" type="button" hidden>Reanudar intento</button><button id="exam-return" type="button" hidden>Volver al intento</button></div>
+<p class="lab-information"><small>El guardado incluye las máquinas iniciadas y el tiempo restante. Al finalizar, Linux se reinicia antes de puntuar. Guarda dentro de Linux lo que tengas abierto en un editor.</small></p>
 <p class="lab-information"><small>Recomendado: Chrome o Edge. Firefox funciona, pero es más lento.</small></p><p class="lab-information"><small>Recomendado: 8 GB de RAM y 4 núcleos. </small></p>
 </section>
 <p id="exam-status" role="status" aria-live="polite"></p>
 <section id="exam-workspace" hidden>
-<div class="exam-toolbar"><div class="controls"><button type="button" data-exam-node="1" aria-pressed="true">Máquina 1</button><button type="button" data-exam-node="2" aria-pressed="false">Máquina 2</button></div><span id="exam-time" role="timer">03:00:00</span><button type="button" id="exam-finish">Finalizar examen</button></div>
+<div class="exam-toolbar"><div class="controls"><button type="button" data-exam-node="1" aria-pressed="true">Máquina 1</button><button type="button" data-exam-node="2" aria-pressed="false">Máquina 2</button></div><span id="exam-time" role="timer">03:00:00</span><div class="controls"><button type="button" id="exam-save" disabled>Guardar intento</button><button type="button" id="exam-finish">Finalizar examen</button></div></div>
 <div id="exam-machine-placeholder" class="exam-machine-placeholder" hidden><p id="exam-machine-description"></p><button id="exam-machine-start" type="button">Iniciar máquina 2</button></div>
 <section class="exam-question-workspace" aria-label="Pregunta del examen"><div class="question-navigation"><button id="question-prev" type="button" aria-label="Pregunta anterior">Anterior</button><label for="question-select" class="sr-only">Elige una pregunta</label><select id="question-select"></select><button id="question-next" type="button" aria-label="Pregunta siguiente">Siguiente</button></div><div id="exam-questions"></div></section>
 <div class="exam-machines" id="exam-machines"></div>
@@ -24,4 +25,4 @@
 <aside class="lab-information" id="exam-information"><p><small>* Es Debian, no Red Hat: algunos servicios y rutas cambian. DNF trabaja con RPM locales de prácticas; APT administra Debian.</small></p><p><small>* La recuperación de root y el reetiquetado pueden tardar aproximadamente 5–10 minutos, o más según el equipo.</small></p></aside>
 <p class="lab-information" id="exam-alternative"><small>* Si el laboratorio va lento o falla, puedes practicar en la <a href="/terminal.html?mode=linux&amp;enter=1">versión simulada antigua</a>. No es el mismo examen.</small></p>
 </main><footer class="site-footer"><div class="site-footer-inner"><a class="site-footer-brand" href="/">S2KTUX</a><p>Aprender practicando</p></div></footer>
-</div><script type="module" src="v86-exam.mjs?v=20261114"></script></body></html>
+</div><script type="module" src="v86-exam.mjs?v=20261130"></script></body></html>

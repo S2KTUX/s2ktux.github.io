@@ -12,7 +12,7 @@ const page=await context.newPage(),report={started:new Date().toISOString(),atte
 let observing=false,lastStatus='';const observer=setInterval(async()=>{if(observing)return;observing=true;try{const s=await page.locator('#exam-status').innerText({timeout:1000});if(s!==lastStatus){console.log('ESTADO '+s);lastStatus=s;for(const f of page.frames().filter(f=>f.url().includes('node=')))console.log('CONSOLA '+JSON.stringify(await f.evaluate(()=>({status:document.querySelector('#status')?.textContent,state:document.documentElement.dataset.vmState,tail:(globalThis.vmTranscript||'').slice(-2500)}))));await page.screenshot({path:out+'/estado.png',fullPage:true});}}catch{}finally{observing=false;}},10000);observer.unref();
 page.on('dialog',dialog=>dialog.accept());page.on('pageerror',e=>report.errors.push(e.message));
 const pause=ms=>page.waitForTimeout(ms);
-async function wait(predicate,timeout=180000){const end=Date.now()+timeout;while(Date.now()<end){for(const f of page.frames().filter(f=>f.url().includes('node='))){const failure=await f.evaluate(()=>document.documentElement.dataset.vmState==='failed'?document.querySelector('#status')?.textContent:null);if(failure)throw Error('La máquina comunica: '+failure);}if(await predicate())return;await pause(120);}throw Error('No se alcanzó la pantalla esperada');}
+async function wait(predicate,timeout=180000){const end=Date.now()+timeout;while(Date.now()<end){for(const f of page.frames().filter(f=>f.url().includes('node='))){const failure=await f.evaluate(()=>document.documentElement?.dataset.vmState==='failed'?document.querySelector('#status')?.textContent:null).catch(error=>{if(!/context was destroyed|frame was detached/i.test(error.message))throw error;});if(failure)throw Error('La máquina comunica: '+failure);}if(await predicate())return;await pause(120);}throw Error('No se alcanzó la pantalla esperada');}
 class Console{
  constructor(frame){this.f=frame;}
  text(){return this.f.evaluate(()=>globalThis.vmTranscript||'');}
@@ -42,8 +42,49 @@ class Console{
 }
 async function start(){await page.goto(url);await page.waitForFunction(()=>!document.querySelector('#exam-start').disabled);await page.locator('#exam-start').click();await wait(async()=>(await page.locator('#exam-status').innerText()).includes('Máquina 1 disponible'),900000);const frame=page.frames().find(f=>new URL(f.url()).searchParams.get('node')==='1');return new Console(frame);}
 async function finish(name){await page.locator('#exam-finish').click();await page.locator('#exam-results').waitFor({state:'visible',timeout:1200000});const result=await page.evaluate(()=>globalThis.examReport);result.name=name;report.attempts.push(result);await page.screenshot({path:out+'/'+name+'.png',fullPage:true});await writeFile(out+'/resultado.json',JSON.stringify(report,null,2));return result;}
+const byNode=node=>page.frames().find(f=>new URL(f.url()).searchParams.get('node')===node);
+const seconds=value=>value.split(':').reduce((sum,part)=>sum*60+Number(part),0);
 try{
- if(process.env.S2KTUX_EXAM_MODE!=='full'){
+ if(process.env.S2KTUX_EXAM_MODE==='resume'){
+  let d=await start();
+  const repo=examQuestions.find(q=>q.id==='exam-2');
+  await d.solve(repo);
+  await d.cmd('cat /proc/sys/kernel/random/boot_id > /root/arranque-guardado; ip addr add 10.42.0.20/24 dev eth0');
+  if(process.env.S2KTUX_EXAM_TWO_NODES==='1'){
+   await page.locator('[data-exam-node="2"]').click();await page.locator('#exam-machine-start').click();
+   await wait(async()=>(await page.locator('#exam-status').innerText()).includes('Máquina 2 disponible'),900000);
+   await page.locator('#question-next').click();
+  }else await page.locator('#question-next').click();
+  const selected=await page.locator('[data-exam-node][aria-pressed=true]').getAttribute('data-exam-node');
+  const question=await page.locator('#question-select').inputValue();
+  const clock=seconds(await page.locator('#exam-time').innerText());
+  const networkRoom=new URL(d.f.url()).searchParams.get('room');
+  await page.locator('#exam-save').click();
+  await wait(async()=>(await page.locator('#exam-status').innerText()).includes('Intento guardado'),1200000);
+  report.steps.push({saved:true,selected,question,clock});
+  await page.reload();
+  await page.locator('#exam-resume').click();
+  await wait(async()=>(await page.locator('#exam-status').innerText()).includes('Intento recuperado'),1200000);
+  const n=process.env.S2KTUX_EXAM_TWO_NODES==='1'?2:1;
+  if(page.frames().filter(frame=>frame.url().includes('embed=exam')).length!==n)throw Error('No se recuperaron todas las máquinas');
+  if(await page.locator('[data-exam-node][aria-pressed=true]').getAttribute('data-exam-node')!==selected||
+     await page.locator('#question-select').inputValue()!==question)throw Error('La navegación del intento ha cambiado');
+  const resumed=seconds(await page.locator('#exam-time').innerText());
+  if(resumed>clock+1||resumed<clock-4)throw Error('El tiempo restante no coincide');
+  await page.locator('[data-exam-node="1"]').click();
+  d=new Console(byNode('1'));
+  if(new URL(d.f.url()).searchParams.get('room')===networkRoom)throw Error('Las pestañas no están aisladas');
+  await d.cmd('cmp /root/arranque-guardado /proc/sys/kernel/random/boot_id && ip -4 addr show eth0 | grep -F 10.42.0.20/24 && echo INTENTO_INTACTO');
+  if(!/^INTENTO_INTACTO$/m.test(cleanSerial(await d.text())))throw Error('El estado de RAM o disco de la máquina no se restauró');
+  report.steps.push({resumed,restoredNodes:n});
+  const result=await finish('recuperado-y-reiniciado');
+  const network=result.reports.find(row=>row.id==='exam-1');
+  if(result.incomplete||result.reports.find(row=>row.id===repo.id).points!==repo.points||
+     network.criteria.find(item=>item.label==='Dirección aplicada')?.ok!==false){
+   throw Error('La corrección tras reiniciar no distinguió configuración temporal y persistente');
+  }
+  console.log('PASSED intento reanudado, reinicio real, repositorios persistentes y dirección temporal descartada');
+ }else if(process.env.S2KTUX_EXAM_MODE!=='full'){
   await start();let result=await finish('sin-respuestas');if(result.score!==0||result.incomplete)throw Error('El intento vacío no finaliza correctamente');console.log('PASSED examen sin respuestas 0/300');
   const d=await start();await d.solve(examQuestions.find(q=>q.id==='exam-2'));await d.type('vi /root/nota-sin-guardar');await pause(300);await page.keyboard.type('iTexto sin guardar');
   result=await finish('parcial-editor-abierto');const expected=examQuestions.find(q=>q.id==='exam-2').points;if(result.score!==expected||result.incomplete)throw Error('La corrección parcial no coincide: '+result.score+' esperado '+expected);console.log('PASSED examen parcial con editor abierto '+expected+'/300');
@@ -66,3 +107,4 @@ try{
  report.passed=true;
 }catch(error){report.error=error.stack;report.status=await page.locator('#exam-status').innerText().catch(()=>null);await page.screenshot({path:out+'/fallo.png',fullPage:true}).catch(()=>{});}
 finally{clearInterval(observer);report.finished=new Date().toISOString();await writeFile(out+'/resultado.json',JSON.stringify(report,null,2));console.log(JSON.stringify({passed:report.passed,error:report.error,status:report.status}));await browser.close();}
+if(!report.passed)process.exitCode=1;
