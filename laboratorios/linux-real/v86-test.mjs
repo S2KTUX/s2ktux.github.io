@@ -11,7 +11,7 @@ import {restartMachine} from './v86-restart.mjs?v=20261020-aprendizaje';
 import {attachTerminalClipboard} from './v86-clipboard.mjs?v=20261020-aprendizaje';
 import {consoleSetupCommand,practiceAccountsCommand} from './v86-guest-console.mjs?v=20261105-columnas';
 import {createSerialOutput,appendTranscript} from './v86-serial.mjs';
-import {createExamConsole,examConsoleSetupCommand,createExamBootDetector} from './v86-exam-console.mjs?v=20261130';
+import {createExamConsole,examConsoleSetupCommand,createExamBootDetector} from './v86-exam-console.mjs?v=20261203';
 import {mountLabNotices} from '../lab-notices.mjs';
 import {createGuestBootLog} from './v86-boot-log.mjs';
 import {verifiedDownload} from '../verified-download.mjs';

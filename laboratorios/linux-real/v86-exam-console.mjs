@@ -35,6 +35,14 @@ export function createExamConsole(vm,{restored=false}={}){
     if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value||''))throw Error('No se pudo identificar el arranque de Linux.');
     return value;
   };
+  const bootComplete=async()=>{
+    const response=await runner.run({checks:[],observations:[['Estado de arranque',
+      'systemctl is-system-running; systemctl is-active multi-user.target',
+    ]]});
+    const [state,target]=response.observations[0]?.text.trim().split('\n')||[];
+    if(state==='maintenance')throw Error('Linux arrancó en modo de mantenimiento.');
+    return ['running','degraded'].includes(state)&&target==='active';
+  };
   return {
     run:exercise=>runner.run(exercise),
     ready:()=>atShellPrompt(transcript),
@@ -45,11 +53,17 @@ export function createExamConsole(vm,{restored=false}={}){
       const previous=await bootId(),generation=bootGeneration,deadline=Date.now()+900000;
       send('sync && systemctl --no-block reboot\n');
       while(bootGeneration===generation&&Date.now()<deadline)await delay(200);
+      let confirmed=false;
       while(bootGeneration!==generation&&Date.now()<deadline){
-        if(await reconnect()&&await bootId()!==previous)return;
-        await delay(1000);
+        if(await reconnect()){
+          confirmed||=await bootId()!==previous;
+          // La consola independiente puede aparecer antes que los montajes,
+          // la red y otros servicios. Un arranque degradado sí es evaluable.
+          if(confirmed&&await bootComplete())return;
+        }
+        await delay(3000);
       }
-      throw Error('Linux no volvió a la consola de comprobación tras reiniciar.');
+      throw Error('Linux no completó el arranque antes de la corrección.');
     },
     wait:async(timeout=30000)=>{
       const start=Date.now();
