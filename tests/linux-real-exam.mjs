@@ -109,8 +109,8 @@ for(const number of [3,17]){
  assert.equal(scoreQuestion(question,{results:question.checks.map(([label],i)=>({label,ok:i!==0}))}).points,0,'No regalar puntos por SELinux activo o por el LV sin reducir que ya viene montado');
 }
 assert.match(guest,/examMode\?':exam:'\+examAttempt/);
-assert.match(guest,/if\(examMode\)throw Error\('El modo examen no tiene guardado/);
-assert.match(guest,/savedRecord=null;\s*if\(!examMode\)\{\s*const original=await sessions\.get\(sessionKey\)/);
+assert.match(guest,/await new LinuxExamSessions\(\)\.machine\(examAttempt,examResume,nodeName\)/);
+assert.match(guest,/else if\(!examMode\)\{\s*const original=await sessions\.get\(sessionKey\)/);
 assert.match(guest,/initialRecoveryRestart&&\/reboot:/);
 assert.match(guest,/examMode\?600000:undefined/,'La preparación completa de la segunda máquina puede superar cinco minutos');
 assert.match(guest,/consolePreparationFailed\|\|!emulator/,'No reintentar silenciosamente una preparación fallida');
