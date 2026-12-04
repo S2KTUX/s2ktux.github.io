@@ -23,6 +23,7 @@ const courses = context.window.S2KTUX_COURSES;
 const config = {
   rhcsa: {
     folder: 'rhcsa-9', label: 'RHCSA 9', unit: 'Tema', exam: 'EX200',
+    lab: { href: '/laboratorios/linux-real/', label: 'Practicar RHCSA 9 en el laboratorio' },
     files: Array.from({ length: 11 }, (_, index) => `rhcsa/${index + 1}/${index + 1}.html`)
   },
   lpic1: {
@@ -31,6 +32,7 @@ const config = {
   },
   docker: {
     folder: 'docker', label: 'Docker', unit: 'Clase', exam: 'Ruta práctica',
+    lab: { href: '/laboratorios/docker-real/', label: 'Practicar en el laboratorio Docker' },
     files: ['docker/1/1.html','docker/2/2.html','docker/3/3.html']
   },
   kubernetes: {
@@ -141,9 +143,10 @@ for (const [key, cfg] of Object.entries(config)) {
     </${tag}>`;
   }).join('\n');
   const courseTitle = `${data.title}: curso gratuito en español · S2KTUX`;
+  const labLink = cfg.lab ? `<a class="course-stat" href="${cfg.lab.href}">${escapeHtml(cfg.lab.label)} →</a>` : '';
   const courseHtml = `${head({ title:courseTitle, description:courseDescription, canonical:`${site}${courseRoute}`, jsonLd:courseLd, type:'website', robots:isPlanned?'noindex,follow':'index,follow,max-image-preview:large' })}<body><div class="site-page-shell site-app-shell">${header()}
   <main id="main-content" class="learning-main"><nav class="learning-crumbs" aria-label="Migas de pan"><a href="/">Inicio</a><span>›</span><a href="/cursos.html">Cursos</a><span>›</span><span aria-current="page">${escapeHtml(data.title)}</span></nav>
-  <div class="learning-shell"><header class="course-hero"><div class="course-kicker">${escapeHtml(data.badge === cfg.exam ? data.badge : `${data.badge} · ${cfg.exam}`)}</div><h1>${escapeHtml(data.title)}</h1><p>${escapeHtml(courseDescription)}</p><div class="course-stats">${isPlanned ? `<span class="course-stat">${data.modules.length} clases previstas</span><span class="course-stat">contenido en preparación</span>` : `<span class="course-stat">${data.modules.length} ${data.modules.length === 1 ? 'módulo' : 'módulos'}</span><span class="course-stat">${data.modules.reduce((sum, module) => sum + module.topics.length, 0)} objetivos</span>`}<span class="course-stat">gratis · sin registro</span></div></header><section class="module-list" aria-label="Contenido del curso">${modules}</section></div></main>${footer}</div></body></html>`;
+  <div class="learning-shell"><header class="course-hero"><div class="course-kicker">${escapeHtml(data.badge === cfg.exam ? data.badge : `${data.badge} · ${cfg.exam}`)}</div><h1>${escapeHtml(data.title)}</h1><p>${escapeHtml(courseDescription)}</p><div class="course-stats">${isPlanned ? `<span class="course-stat">${data.modules.length} clases previstas</span><span class="course-stat">contenido en preparación</span>` : `<span class="course-stat">${data.modules.length} ${data.modules.length === 1 ? 'módulo' : 'módulos'}</span><span class="course-stat">${data.modules.reduce((sum, module) => sum + module.topics.length, 0)} objetivos</span>`}<span class="course-stat">gratis · sin registro</span>${labLink}</div></header><section class="module-list" aria-label="Contenido del curso">${modules}</section></div></main>${footer}</div></body></html>`;
   await fs.writeFile(path.join(outDir, 'index.html'), courseHtml, 'utf8');
 
   for (let index = 0; index < data.modules.length; index++) {

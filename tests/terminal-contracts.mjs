@@ -31,7 +31,7 @@ const contracts = [
   ['Async command prompt recovery', /const runCommandSeq/.test(core) && (core.match(/runCommandSeq\(seq/g)||[]).length>=2 && /finally\{[\s\S]*?input\.readOnly=false[\s\S]*?setPrompt\(\); input\.focus\(\)/.test(core)],
   ['Foreground input ownership', /foregroundProcess && !\(e\.ctrlKey/.test(core) && /foregroundProcess=\{pid,cmd:'ping '[^\n]+promptEl\.textContent='';/.test(core)],
   ['Single-line terminal input', /#term-input-line\{[^}]*flex-wrap:nowrap[^}]*min-width:0/.test(terminalCss) && /#term-input\{[^}]*width:1px[^}]*min-width:0/.test(terminalCss)],
-  ['Reload-proof selector', /explicitEntry/.test(page) && /params\.delete\('enter'\)/.test(page) && /history\.replaceState/.test(page) && /pageshow/.test(page) && /e\.persisted/.test(page) && /&enter=1/.test(page)],
+  ['Reload-proof selector', /params\.get\('enter'\)==='1'/.test(page) && /params\.delete\('enter'\)/.test(page) && /history\.replaceState/.test(page) && /pageshow/.test(page) && /e\.persisted/.test(page)],
   ['Ephemeral legacy machine on reload', /function clearModeSession\(mode\)/.test(page) && /function clearAllTerminalSessions\(\)/.test(page) && (page.match(/clearAllTerminalSessions\(\)/g)||[]).length>=3 && /var explicitEntry=params\.get\('enter'\)===\s*'1'/.test(page) && /internalData\.mode===active/.test(page) && /Date\.now\(\)-internalData\.at<10000/.test(page)],
   ['Selector modal isolation', /aria-modal="true"/.test(page) && /terminal-shell/.test(page) && /setAttribute\('inert'/.test(page) && /choose\(0,!getMode/.test(page)],
   ['Integrated terminal selector', /selector-room/.test(page) && /selector-machinebar/.test(page) && /selector-current-command/.test(page) && /linux-rhcsa/.test(page) && !/slot-scene/.test(page)],
@@ -87,7 +87,7 @@ const contracts = [
   ['Docker registry transfer realism', /const registryCatalog=/.test(core) && /const pullImage=/.test(core) && /Pulling fs layer/.test(core) && /Downloading  \[/.test(core) && /Extracting   \[/.test(core) && /Downloaded newer image/.test(core)],
   ['Docker bare latest references', /!String\(ref\)\.includes\(':'\)&&item\.repo===ref&&item\.tag==='latest'/.test(core) && /docker save/.test(core)],
   ['Docker progressive practices', (runtimeDocker.match(/check:checks\[/g)||[]).length===15 && /Dockerfile/.test(runtimeDocker) && /docker compose/.test(runtimeDocker) && /\/root\/site/.test(runtimeDocker) && /\/var\/lib\/app/.test(runtimeDocker) && /loadLearningChallenges/.test(runtimeDocker)],
-  ['Fresh machine on every selection', /clearModeSession\(selected\)/.test(page)],
+  ['Simulated sessions are cleared on return to the selector', /if\(active&&!explicitEntry&&!internalReload\)\{ clearAllTerminalSessions\(\); location\.replace\(selectionUrl\(\)\)/.test(page)],
   ['Kubernetes lifecycle tools', /args\[0\]==='init'/.test(runtimeKubernetes) && /args\[0\]==='join'/.test(runtimeKubernetes) && /args\[0\]==='reset'/.test(runtimeKubernetes) && /sub==='stats'/.test(runtimeKubernetes) && /sub==='exec'/.test(runtimeKubernetes)],
 ];
 

@@ -13,7 +13,7 @@ assert.deepEqual(deployment.addedFiles.map(item => item.path).sort(), ['examen.h
 assert.deepEqual(deployment.inheritedAdjustments.map(item=>item.path).sort(),['licencias/softfloat-con-avisos.c','vendor/LICENSE-xterm.txt','vendor/xterm.css','vendor/xterm.mjs']);
 for (const item of [...deployment.modifications, ...deployment.addedFiles,...deployment.inheritedAdjustments]) assert.equal(createHash('sha256').update(readFileSync(new URL('laboratorios/linux-real/' + item.path, root))).digest('hex'), item.sha256);
 for (const path of ['index.html', 'v86-test.html', 'v86-test.mjs', 'GUIA_CURSO_LABORATORIO.html', 'CHULETA_LINUX_REAL.html', 'PRACTICAS_V86.html']) assert.ok(statSync(new URL('laboratorios/linux-real/' + path, root)).size > 0);
-assert.match(read('terminal.html'), /data-pick-mode'\)==='linux'[^\n]+laboratorios\/linux-real/);
+assert.match(read('terminal.html'), /<a\b[^>]*data-pick-mode="linux"[^>]*href="\/laboratorios\/linux-real\/"/);
 assert.doesNotMatch(read('terminal.html'), /Probar Linux real/);
 assert.match(read('sw.js'), /pathname\.startsWith\('\/laboratorios\/linux-real\/'\)\) return/);
 assert.match(read('laboratorios/linux-real/licencias/LEEME.html'), /releases\/download\/linux-real-beta-2026-10-08/);
