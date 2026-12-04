@@ -46,3 +46,21 @@ test('Un error de comprobación no marca una práctica como realizada',async({pa
  await page.locator('[data-exercise-check]').click();await expect(page.locator('[data-exercise-feedback]')).toHaveAttribute('data-result','error');
  await expect(page.locator('#exercise-select')).toHaveAttribute('data-progress','pending');await expect(page.locator('#exercise-select option:checked')).toHaveText('Redirecciones · I');
 });
+
+test('Un contenedor detenido oculta los avisos que dependen de que esté activo',async({page})=>{
+ await page.goto('/laboratorios/docker-real/');
+ const messages=await page.evaluate(async()=>{
+  const {exercises}=await import('/laboratorios/docker-real/docker-exercises.mjs?v=20261204-diagnostico');
+  const {renderPracticeResult}=await import('/laboratorios/practice-feedback.mjs?v=20261204-diagnostico');
+  const task=exercises.find(task=>task.id==='dos-contenedores');
+  const box=document.createElement('section');
+  return [[true,false,false],[true,true,false]].map(codes=>{
+   renderPracticeResult(box,{ok:false,results:task.checks.map(([label],index)=>({label,ok:codes[index]}))},task);
+   return Array.from(box.querySelectorAll('li'),item=>item.textContent);
+  });
+ });
+ expect(messages).toEqual([
+  ['El contenedor segundo debe estar en ejecución.'],
+  ['Comprueba que ambos contenedores usen la misma imagen.'],
+ ]);
+});

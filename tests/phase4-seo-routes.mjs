@@ -60,7 +60,10 @@ const sources=[
 ];
 const sitemap=await read('sitemap.xml');
 const urls=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-assert.equal(urls.length,36);
+assert.equal(urls.length,39);
+for(const route of ['/laboratorios/linux-real/', '/laboratorios/linux-real/examen.html', '/laboratorios/docker-real/']){
+ assert.ok(urls.includes('https://s2ktux.github.io'+route),'Falta una página de laboratorio en el sitemap: '+route);
+}
 assert.equal(new Set(urls).size,urls.length);
 assert.doesNotMatch(sitemap,/changefreq|priority/);
 for(const url of urls){

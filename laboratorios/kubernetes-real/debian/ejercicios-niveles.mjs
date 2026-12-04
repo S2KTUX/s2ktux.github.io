@@ -1,4 +1,4 @@
-import {EJERCICIOS_INICIALES} from './ejercicios-iniciales.mjs?v=6abb8bc4610d45e3';
+import {EJERCICIOS_INICIALES} from './ejercicios-iniciales.mjs?v=8ce24ed0d4c031af';
 import {EJERCICIOS_INTERMEDIOS} from './ejercicios-intermedios.mjs?v=20261020-aprendizaje';
 import {EJERCICIOS_ACCESO} from './ejercicios-acceso.mjs?v=d5f8b79c9654a632';
 import {EJERCICIOS_ALMACENAMIENTO} from './ejercicios-almacenamiento.mjs?v=3b28f84ff9272863';

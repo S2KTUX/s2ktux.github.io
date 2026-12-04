@@ -44,7 +44,11 @@ add(1,'a','Comprobar el laboratorio',
  'Comprueba que los nodos están Ready. Guarda su listado completo en /root/laboratorio-nodos.txt y la respuesta de salud de la API en /root/laboratorio-api.txt.',
  'kubectl get nodes > /root/laboratorio-nodos.txt\nkubectl get --raw=/readyz > /root/laboratorio-api.txt\ncat /root/laboratorio-nodos.txt\ncat /root/laboratorio-api.txt',
  'test "$(cat /root/laboratorio-api.txt)" = ok && test "$('+api+')" = ok && kubectl get nodes -o json | jq -e --rawfile answer /root/laboratorio-nodos.txt \'(.items|length)>0 and all(.items[]; any(.status.conditions[]; .type=="Ready" and .status=="True")) and all(.items[].metadata.name; . as $name | $answer|split("\\n")|any(split(" ")|map(select(length>0))|.[0]==$name))\'',
- {cleanup:'rm -f /root/laboratorio-nodos.txt /root/laboratorio-api.txt',negative:"echo error >/root/laboratorio-api.txt"});
+ {cleanup:'rm -f /root/laboratorio-nodos.txt /root/laboratorio-api.txt',negative:"echo error >/root/laboratorio-api.txt",diagnostics:[
+  {check:'test "$(cat /root/laboratorio-api.txt)" = ok',message:'Falta guardar la respuesta «ok» de la API en /root/laboratorio-api.txt.'},
+  {check:'test -s /root/laboratorio-nodos.txt',message:'El listado de nodos falta o está vacío en /root/laboratorio-nodos.txt.'},
+  {message:'Comprueba que todos los nodos estén Ready y que el listado guardado tenga sus nombres completos.'},
+ ]});
 add(1,'b','Comprobar los servicios de Linux',
  'En cka-cp1 consulta kubelet y containerd. Guarda sus dos estados en /root/servicios-laboratorio.txt. Ambos deben estar activos.',
  'systemctl is-active kubelet containerd\nsystemctl is-active kubelet containerd > /root/servicios-laboratorio.txt\ncat /root/servicios-laboratorio.txt',
@@ -54,12 +58,21 @@ add(2,'a','Tu primer Pod',
  'En default crea el Pod saludo con '+image+'. Debe escribir Hola Kubernetes una sola vez y terminar correctamente, sin reiniciarse.',
  'kubectl -n default run saludo --image='+image+' --image-pull-policy=Never --restart=Never --command -- sh -c \'echo Hola Kubernetes\'\nkubectl -n default wait --for=jsonpath=\'{.status.phase}\'=Succeeded pod/saludo --timeout=120s',
  'kubectl -n default get pod saludo -o json | jq -e \'.spec.restartPolicy=="Never" and .spec.containers[0].image=="'+image+'" and .status.phase=="Succeeded" and .status.containerStatuses[0].state.terminated.exitCode==0\' && '+logs('saludo','Hola Kubernetes'),
- {prepare:[absent('pod','saludo')],cleanup:cleanupResource('pod','saludo'),negative:cleanupResource('pod','saludo')});
+ {prepare:[absent('pod','saludo')],cleanup:cleanupResource('pod','saludo'),negative:cleanupResource('pod','saludo'),diagnostics:[
+  {check:'kubectl -n default get pod saludo -o name',message:'No aparece el Pod saludo en el namespace default.'},
+  {check:'kubectl -n default get pod saludo -o json | jq -e \'.spec.restartPolicy=="Never" and .spec.containers[0].image=="'+image+'"\'',message:'El Pod saludo debe usar la imagen del enunciado y tener política de reinicio Never.'},
+  {check:'kubectl -n default get pod saludo -o json | jq -e \'.status.phase=="Succeeded" and .status.containerStatuses[0].state.terminated.exitCode==0\'',message:'El Pod saludo aún no ha terminado correctamente.'},
+  {message:'La salida registrada del Pod saludo debe ser «Hola Kubernetes».'},
+ ]});
 add(2,'b','Trabajar dentro del contenedor',
  'En default crea el Pod utilidades con '+image+' y sleep 3600. Dentro de su contenedor crea /tmp/mensaje.txt con el contenido PRACTICA_PODS.',
  'kubectl -n default run utilidades --image='+image+' --image-pull-policy=Never --command -- sleep 3600\n'+ready('utilidades')+'\nkubectl -n default exec utilidades -- sh -c \'echo PRACTICA_PODS >/tmp/mensaje.txt\'',
  'kubectl -n default get pod utilidades -o json | jq -e \'.spec.containers[0].image=="'+image+'" and any(.status.conditions[]?; .type=="Ready" and .status=="True")\' && test "$(kubectl -n default exec utilidades -- cat /tmp/mensaje.txt)" = PRACTICA_PODS',
- {prepare:[absent('pod','utilidades')],cleanup:cleanupResource('pod','utilidades'),negative:"kubectl -n default exec utilidades -- sh -c 'echo ERRONEO >/tmp/mensaje.txt'"});
+ {prepare:[absent('pod','utilidades')],cleanup:cleanupResource('pod','utilidades'),negative:"kubectl -n default exec utilidades -- sh -c 'echo ERRONEO >/tmp/mensaje.txt'",diagnostics:[
+  {check:'kubectl -n default get pod utilidades -o name',message:'No aparece el Pod utilidades en el namespace default.'},
+  {check:'kubectl -n default get pod utilidades -o json | jq -e \'.spec.containers[0].image=="'+image+'" and any(.status.conditions[]?; .type=="Ready" and .status=="True")\'',message:'Comprueba que utilidades está Ready y usa la imagen indicada.'},
+  {message:'Dentro de utilidades, /tmp/mensaje.txt debe contener «PRACTICA_PODS».'},
+ ]});
 const rs=(name,replicas)=>({apiVersion:'apps/v1',kind:'ReplicaSet',metadata:{name,namespace:'default'},spec:{replicas,selector:{matchLabels:{app:name}},template:template(name,['sleep','3600'])}});
 add(3,'a','Mantener dos réplicas',
  'En default crea el ReplicaSet replicas con dos Pods Ready de '+image+' y sleep 3600. Su selector debe coincidir con la etiqueta app=replicas de los Pods.',
@@ -86,7 +99,11 @@ add(5,'a','Acceder mediante un Service',
  'En default ya existe web-servicio: sus Pods llevan app=web-servicio y sirven WEB_LISTA en TCP 8080. Crea el Service ClusterIP web-servicio, con puerto 80 y destino 8080. Debe responder por web-servicio.default.svc.cluster.local.',
  'kubectl -n default expose deployment web-servicio --port=80 --target-port=8080\nkubectl -n default exec deployment/web-servicio -- wget -T 5 -qO- http://web-servicio.default.svc.cluster.local/',
  'kubectl -n default get service web-servicio -o json | jq -e \'.spec.type=="ClusterIP" and any(.spec.ports[]; .port==80)\' && test "$(kubectl -n default exec deployment/web-servicio -- wget -T 5 -qO- http://web-servicio.default.svc.cluster.local/)" = WEB_LISTA',
- {prepare:backend('web-servicio','WEB_LISTA'),cleanup:cleanupResource('deployment,service','web-servicio'),negative:'kubectl -n default patch service web-servicio --type=merge -p \'{"spec":{"ports":[{"port":80,"targetPort":8081}]}}\''});
+ {prepare:backend('web-servicio','WEB_LISTA'),cleanup:cleanupResource('deployment,service','web-servicio'),negative:'kubectl -n default patch service web-servicio --type=merge -p \'{"spec":{"ports":[{"port":80,"targetPort":8081}]}}\'',diagnostics:[
+  {check:'kubectl -n default get service web-servicio -o name',message:'No aparece el Service web-servicio en default.'},
+  {check:'kubectl -n default get service web-servicio -o json | jq -e \'.spec.type=="ClusterIP" and any(.spec.ports[]; .port==80)\'',message:'El Service web-servicio debe ser ClusterIP y escuchar en el puerto 80.'},
+  {message:'El Service existe, pero no devuelve «WEB_LISTA». Revisa el selector, el puerto de destino y los Pods.'},
+ ]});
 add(5,'b','Acceder por el puerto del nodo',
  'En default la aplicación externa lleva app=externa y sirve EXTERNA en TCP 8080. Publícala con el Service NodePort externa: puerto 80, destino 8080 y NodePort 30081. Debe responder desde 10.77.0.10, la IP del nodo del laboratorio.',
  apply({apiVersion:'v1',kind:'Service',metadata:{name:'externa',namespace:'default'},spec:{type:'NodePort',selector:{app:'externa'},ports:[{port:80,targetPort:8080,nodePort:30081}]}})+'\ncurl --max-time 10 http://10.77.0.10:30081/',

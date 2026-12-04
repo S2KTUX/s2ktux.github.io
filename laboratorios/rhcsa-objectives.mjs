@@ -4,7 +4,7 @@ import {linuxExamPractice} from './linux-exam-practice.mjs?v=20261020';
 // Las tareas de examen se conservan aparte; no son las 22 del modo examen.
 const q=s=>"'"+s.replaceAll("'","'\\''")+"'";
 const text=(path,value)=>'test -f '+path+' && test "$(cat '+path+')" = '+q(value);
-const item=(id,goal,solution,check)=>({id,goal,solution,checks:[[goal,check]]});
+const item=(id,goal,solution,check)=>({id,goal,solution,checks:typeof check==='string'?[[goal,check]]:check});
 const file=(id,path,value,goal,solution)=>({...item(id,goal,solution||'echo '+q(value)+' > '+path,text(path,value)),fileExpectation:{path,value},
  checks:[['Existe el archivo '+path,'test -f '+path],['Contenido de '+path,text(path,value)]],
  checkFeedback:[{failed:'No existe el archivo '+path+'.'},{failed:'El archivo '+path+' debe contener '+(value.includes('\n')?'estas líneas, en este orden: '+value.split('\n').map(line=>'«'+line+'»').join(', '):'«'+value+'»')+'.',dependsOn:0}]});
@@ -30,8 +30,14 @@ const newTasks=[
  item('prioridad-i','Inicia sleep 600 con prioridad nice 10 y guarda su PID en /root/nice.txt.', 'nice -n 10 sleep 600 &\necho $! > /root/nice.txt\nps -p "$(cat /root/nice.txt)" -o pid,ni,comm','pid=$(cat /root/nice.txt) && test "$(ps -p "$pid" -o ni= | xargs)" = 10 && test "$(ps -p "$pid" -o comm= | xargs)" = sleep'),
  item('target-i','Consulta el objetivo de arranque predeterminado y guarda su nombre en /root/target.txt.', 'systemctl get-default > /root/target.txt\ncat /root/target.txt','test "$(cat /root/target.txt)" = "$(systemctl get-default)"'),
  item('journal-i','Guarda los últimos diez registros de cron en /root/cron-journal.txt. En RHEL el servicio se llama crond.', 'journalctl -u cron -n 10 --no-pager > /root/cron-journal.txt\ncat /root/cron-journal.txt','test -s /root/cron-journal.txt && grep -Eq "cron|No entries" /root/cron-journal.txt'),
- item('servicio-i','Deja cron activo. En Debian el servicio se llama cron; en RHEL, crond.', 'systemctl start cron\nsystemctl is-active cron','systemctl is-active --quiet cron'),
- item('servicio-ii','Deja cron activo y habilitado. Deja apache2 detenido, sin cambiar su configuración.', 'systemctl enable --now cron\nsystemctl stop apache2\nsystemctl is-enabled cron','systemctl is-active --quiet cron && systemctl is-enabled --quiet cron && ! systemctl is-active --quiet apache2'),
+ item('servicio-i','Deja cron activo. En Debian el servicio se llama cron; en RHEL, crond.', 'systemctl start cron\nsystemctl is-active cron',[
+  ['El servicio cron no está activo.', 'systemctl is-active --quiet cron'],
+ ]),
+ item('servicio-ii','Deja cron activo y habilitado. Deja apache2 detenido, sin cambiar su configuración.', 'systemctl enable --now cron\nsystemctl stop apache2\nsystemctl is-enabled cron',[
+  ['El servicio cron no está activo.', 'systemctl is-active --quiet cron'],
+  ['Cron no está habilitado para el próximo arranque.', 'systemctl is-enabled --quiet cron'],
+  ['Apache2 sigue activo.', '! systemctl is-active --quiet apache2'],
+ ]),
  item('grub-i','Consulta la configuración de arranque: guarda las líneas activas GRUB_TIMEOUT y GRUB_CMDLINE_LINUX de /etc/default/grub en /root/grub-opciones.txt.',"grep -E '^GRUB_(TIMEOUT|CMDLINE_LINUX)=' /etc/default/grub > /root/grub-opciones.txt\ncat /root/grub-opciones.txt",'test -s /root/grub-opciones.txt && grep -E "^GRUB_(TIMEOUT|CMDLINE_LINUX)=" /etc/default/grub | cmp -s - /root/grub-opciones.txt'),
  item('grub-ii','Configura el tiempo de espera de GRUB a 5 segundos en /etc/default/grub y regenera su configuración, sin cambiar otros parámetros.',"vi /etc/default/grub\n# Cambia la línea a GRUB_TIMEOUT=5.\nupdate-grub\n# En RHEL se usa grub2-mkconfig -o /boot/grub2/grub.cfg.",'grep -Fxq GRUB_TIMEOUT=5 /etc/default/grub && grep -Eq "set timeout=5|timeout=5" /boot/grub/grub.cfg'),
  item('dns-i','Añade una resolución local para web-practica.lab a 192.0.2.10. No cambies el DNS de la red.',"echo '192.0.2.10 web-practica.lab' >> /etc/hosts\ngetent hosts web-practica.lab",'getent hosts web-practica.lab | awk \'$1 == "192.0.2.10" {ok=1} END {exit !ok}\''),
@@ -202,6 +208,16 @@ const diagnostics={
   ['Nombre actual','test "$(hostname)" = servidor.lab.local','El hostname actual no es servidor.lab.local.'],
   ['Nombre guardado','test "$(cat /etc/hostname)" = servidor.lab.local','Falta conservar servidor.lab.local en /etc/hostname.'],
   ['Resolución local','getent hosts servidor.lab.local | grep -q "^127.0.1.1"','servidor.lab.local todavía no se resuelve como 127.0.1.1.']
+ ],
+ 'particion-i':[
+  ['Primera partición','test -b /dev/sdb1','No aparece /dev/sdb1. Comprueba que se haya creado la partición de prácticas.'],
+  ['Tabla GPT','test "$(blkid -p -s PTTYPE -o value /dev/sdb)" = gpt','El disco /dev/sdb no tiene una tabla GPT.'],
+  ['Límites de la partición','test "$(cat /sys/class/block/sdb1/start)" = 2048 && test "$(cat /sys/class/block/sdb1/size)" = 524288','La primera partición debe empezar en 1 MiB y terminar en 257 MiB.',0],
+ ],
+ 'fstab-ii':[
+  ['Etiqueta del volumen','test "$(blkid -p -s LABEL -o value /dev/aprendizaje/documentos)" = DOCUMENTOS','El volumen documentos no tiene la etiqueta DOCUMENTOS.'],
+  ['Entrada persistente','awk \'$0 !~ /^#/ && $2=="/mnt/documentos" {n++; if($1=="LABEL=DOCUMENTOS" && $3=="ext4")ok=1} END {exit !(n==1 && ok)}\' /etc/fstab','/etc/fstab debe tener una sola entrada para /mnt/documentos, con LABEL=DOCUMENTOS y ext4.'],
+  ['Montaje actual','mountpoint -q /mnt/documentos','/mnt/documentos todavía no está montado.'],
  ]
 };
 export function buildRhcsaBank(base){
@@ -220,7 +236,7 @@ export function buildRhcsaBank(base){
    task.checks=task.checks.map(([label,command,...rest])=>[label,command.replace('= equipo','= equipo-sgid'),...rest]);
    task.note='El grupo equipo-sgid ya está disponible en la máquina de prácticas.';
   }
-  if(diagnostics[id]){task.checks=diagnostics[id].map(([label,command])=>[label,command]);task.checkFeedback=diagnostics[id].map(([, ,failed])=>({failed}));}
+  if(diagnostics[id]){task.checks=diagnostics[id].map(([label,command])=>[label,command]);task.checkFeedback=diagnostics[id].map(([, ,failed,dependsOn])=>({failed,dependsOn}));}
   result.push(task);
  }
  result.push(...linuxExamPractice);

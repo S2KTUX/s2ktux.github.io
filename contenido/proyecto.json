@@ -1,5 +1,5 @@
 {
-  "version": "3.11",
+  "version": "3.12",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -9,7 +9,7 @@
     {
       "id": "kubernetes-dos-practicas",
       "tema": "Kubernetes",
-      "texto": "Mantener dos prácticas por contenido, como en Linux y Docker: una sencilla y otra para aplicar lo aprendido. Revisar su relación con el curso, sin añadir una tercera práctica ni ejercicios a la clase 00."
+      "texto": "Al preparar cada clase de Kubernetes, revisar las prácticas que ya existen y escoger dos por contenido: una sencilla y otra para aplicar lo aprendido. En los temas con varias prácticas del mismo nivel, decidir cuáles encajan una vez escrita la clase. La clase 00 es teórica."
     },
     {
       "id": "escenarios-rotos",
@@ -44,15 +44,25 @@
     {
       "id": "diagnosticos-restantes",
       "tema": "Laboratorios",
-      "texto": "Ampliar las pistas de Comprobar a los requisitos que todavía dan un resultado genérico. Ya se indican recursos o archivos que faltan en varias prácticas; falta desglosar más condiciones sin revelar soluciones."
+      "texto": "Seguir ampliando las pistas de Comprobar en las prácticas que aún devuelven un resultado genérico. Priorizar ejercicios con varios requisitos y explicar cada fallo sin mostrar la solución."
     },
     {
       "id": "search-console-indexacion",
       "tema": "Página web",
-      "texto": "Resolver el error de reCAPTCHA al solicitar la indexación en Search Console. La prueba de acceso de Google funciona, pero el envío manual todavía no está confirmado; falta aislar si depende del navegador o del servicio de Google."
+      "texto": "Comprobar que Google procese el sitemap reenviado y que la portada aparezca en la búsqueda. Search Console ya confirmó la solicitud de indexación de la portada."
     }
   ],
   "versiones": [
+    {
+      "version": "3.12",
+      "fecha": "2026-12-04",
+      "resumen": "Al comprobar varias prácticas, ahora ves qué parte falta para completarlas.",
+      "cambios": [
+        "Linux distingue el estado de un servicio de su configuración de arranque, y separa el montaje actual de la entrada en fstab.",
+        "Docker señala si falta que arranque el contenedor, que esté conectado a la red o que responda el registro. En varias prácticas iniciales de Kubernetes se distingue si falta el recurso o si falla su estado o su respuesta.",
+        "El sitemap incluye las páginas de práctica de Linux y Docker y el simulacro de Linux."
+      ]
+    },
     {
       "version": "3.11",
       "fecha": "2026-12-03",

@@ -40,9 +40,10 @@ export function renderPracticeResult(root,result,task={}){
   for(const [index,condition]of (result.results||[]).entries()){
    if(condition.ok)continue;
    const detail=task.checkFeedback?.[index];
-   if(detail?.dependsOn!==undefined&&result.results[detail.dependsOn]?.ok===false)continue;
+   const dependencies=[detail?.dependsOn].flat();
+   if(dependencies.some(dependency=>result.results[dependency]?.ok===false))continue;
    const item=doc.createElement('li'),label=condition.label?.trim();
-   item.textContent=detail?.failed||(!label||label==='Resultado solicitado'?task.goal:'Revisa: '+label);
+   item.textContent=detail?.failed||(!label||label==='Resultado solicitado'?task.goal:label.endsWith('.')?label:'Revisa: '+label);
    if(item.textContent)list.append(item);
   }
   if(!list.children.length){const item=doc.createElement('li');item.textContent=result.msg||task.goal||'No se ha recibido el detalle de la comprobación.';list.append(item);}

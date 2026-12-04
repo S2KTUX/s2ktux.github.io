@@ -94,7 +94,10 @@ const head = ({ title, description, canonical, jsonLd, type = 'article', robots 
 </head>`;
 
 const routeData = { courses: {}, lessons: {} };
-const sitemapUrls = ['/', '/cursos.html', '/terminal.html', '/proyectos.html', '/proyecto-kubernetes.html', '/proyecto-proxmox.html', '/sobre.html'];
+const sitemapUrls = [
+  '/', '/cursos.html', '/terminal.html', '/proyectos.html', '/proyecto-kubernetes.html', '/proyecto-proxmox.html', '/sobre.html',
+  '/laboratorios/linux-real/', '/laboratorios/linux-real/examen.html', '/laboratorios/docker-real/',
+];
 
 for (const [key, cfg] of Object.entries(config)) {
   const data = courses[key];
