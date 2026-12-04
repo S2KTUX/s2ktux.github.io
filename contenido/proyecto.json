@@ -60,7 +60,8 @@
       "cambios": [
         "Linux distingue el estado de un servicio de su configuración de arranque, y separa el montaje actual de la entrada en fstab.",
         "Docker señala si falta que arranque el contenedor, que esté conectado a la red o que responda el registro. En varias prácticas iniciales de Kubernetes se distingue si falta el recurso o si falla su estado o su respuesta.",
-        "El sitemap incluye las páginas de práctica de Linux y Docker y el simulacro de Linux."
+        "El sitemap incluye las páginas de práctica de Linux y Docker y el simulacro de Linux.",
+        "Puedes abrir los laboratorios desde el selector y pasar directamente de los cursos de RHCSA 9 y Docker a sus prácticas."
       ]
     },
     {

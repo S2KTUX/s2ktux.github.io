@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://s2ktux.github.io/</loc><lastmod>2026-10-19</lastmod></url>
+  <url><loc>https://s2ktux.github.io/</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://s2ktux.github.io/cursos.html</loc><lastmod>2026-10-19</lastmod></url>
-  <url><loc>https://s2ktux.github.io/terminal.html</loc><lastmod>2026-10-19</lastmod></url>
+  <url><loc>https://s2ktux.github.io/terminal.html</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://s2ktux.github.io/proyectos.html</loc><lastmod>2026-10-19</lastmod></url>
   <url><loc>https://s2ktux.github.io/proyecto-kubernetes.html</loc><lastmod>2026-10-19</lastmod></url>
   <url><loc>https://s2ktux.github.io/proyecto-proxmox.html</loc><lastmod>2026-10-19</lastmod></url>
@@ -10,7 +10,7 @@
   <url><loc>https://s2ktux.github.io/laboratorios/linux-real/</loc></url>
   <url><loc>https://s2ktux.github.io/laboratorios/linux-real/examen.html</loc></url>
   <url><loc>https://s2ktux.github.io/laboratorios/docker-real/</loc></url>
-  <url><loc>https://s2ktux.github.io/cursos/rhcsa-9/</loc><lastmod>2026-10-19</lastmod></url>
+  <url><loc>https://s2ktux.github.io/cursos/rhcsa-9/</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://s2ktux.github.io/cursos/rhcsa-9/tema-1-herramientas-esenciales/</loc><lastmod>2026-10-19</lastmod></url>
   <url><loc>https://s2ktux.github.io/cursos/rhcsa-9/tema-2-administracion-del-software/</loc><lastmod>2026-10-19</lastmod></url>
   <url><loc>https://s2ktux.github.io/cursos/rhcsa-9/tema-3-crear-scripts-de-shell-simples/</loc><lastmod>2026-10-19</lastmod></url>
@@ -33,7 +33,7 @@
   <url><loc>https://s2ktux.github.io/cursos/lpic-1/tema-108-servicios-esenciales-del-sistema/</loc><lastmod>2026-10-19</lastmod></url>
   <url><loc>https://s2ktux.github.io/cursos/lpic-1/tema-109-fundamentos-de-redes/</loc><lastmod>2026-10-19</lastmod></url>
   <url><loc>https://s2ktux.github.io/cursos/lpic-1/tema-110-seguridad-del-sistema/</loc><lastmod>2026-10-19</lastmod></url>
-  <url><loc>https://s2ktux.github.io/cursos/docker/</loc><lastmod>2026-10-19</lastmod></url>
+  <url><loc>https://s2ktux.github.io/cursos/docker/</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://s2ktux.github.io/cursos/docker/clase-1-fundamentos-de-docker/</loc><lastmod>2026-10-19</lastmod></url>
   <url><loc>https://s2ktux.github.io/cursos/docker/clase-2-docker-para-el-dia-a-dia/</loc><lastmod>2026-10-19</lastmod></url>
   <url><loc>https://s2ktux.github.io/cursos/docker/clase-3-docker-profesional/</loc><lastmod>2026-10-19</lastmod></url>

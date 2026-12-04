@@ -20,8 +20,12 @@ for(const mode of ['linux','docker']){
  });
 }
 
-test('Entrada principal · Enter abre Linux real',async({page})=>{
- await page.goto('/terminal.html');await page.locator('[data-pick-mode="linux"]').focus();await page.keyboard.press('Enter');
+test('Entrada principal · flecha y Enter abren Linux real',async({page})=>{
+ await page.goto('/terminal.html');
+ await expect(page.locator('[data-pick-mode="lpic"]')).toBeFocused();
+ await page.keyboard.press('ArrowDown');
+ await expect(page.locator('[data-pick-mode="linux"]')).toBeFocused();
+ await page.keyboard.press('Enter');
  await expect(page).toHaveURL(/\/laboratorios\/linux-real\/(?:v86-test\.html)?(?:\?|$)/);
 });
 
@@ -41,4 +45,19 @@ test('Menú inicial · no ofrece alternativas simuladas de Linux ni Docker',asyn
 test('Entrada principal · Kubernetes abre el laboratorio y ofrece la simulada dentro',async({page})=>{
  await page.goto('/terminal.html');await page.locator('[data-pick-mode="kubernetes"]').click();
  await expect(page).toHaveURL(/laboratorios\/kubernetes-real/);await expect(page.locator('#practice-configuration')).toBeVisible();await expect(page.getByRole('link',{name:'versión simulada antigua'})).toBeVisible();
+});
+
+test.describe('Acceso a las prácticas con JavaScript desactivado',()=>{
+ test.use({javaScriptEnabled:false});
+ test('El selector y los cursos enlazan sus laboratorios',async({page})=>{
+  await page.goto('/terminal.html');
+  await expect(page.getByRole('navigation',{name:'Entornos disponibles'}).getByRole('link')).toHaveCount(4);
+  await page.getByRole('link',{name:/LINUX · RHCSA 9/}).click();
+  await expect(page).toHaveURL(/\/laboratorios\/linux-real\/$/);
+  await page.goto('/cursos/rhcsa-9/');
+  await expect(page.getByRole('link',{name:/Practicar RHCSA 9 en el laboratorio/})).toHaveAttribute('href','/laboratorios/linux-real/');
+  await page.goto('/cursos/docker/');
+  await page.getByRole('link',{name:/Practicar en el laboratorio Docker/}).click();
+  await expect(page).toHaveURL(/\/laboratorios\/docker-real\/$/);
+ });
 });
