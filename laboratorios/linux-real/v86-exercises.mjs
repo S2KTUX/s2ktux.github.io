@@ -3,7 +3,7 @@
 import { courseExercises } from './v86-course-exercises.mjs?v=20261018-aprender';
 import { extraExercises } from './v86-extra-exercises.mjs?v=20261105-auditoria';
 import {nativeLearningLinux} from '../learning-linux.mjs';
-import {buildRhcsaBank} from '../rhcsa-objectives.mjs?v=20261114';
+import {buildRhcsaBank} from '../rhcsa-objectives.mjs?v=20261204-diagnostico';
 export const introExercises = [
   {
     id: 'archivo', title: 'Archivo y permisos',

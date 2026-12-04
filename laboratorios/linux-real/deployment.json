@@ -8,38 +8,38 @@
     {
       "path": "index.html",
       "before": "4bfc8891ba06a56294a617a077e2f23efcc577b03a8e1c69189a19b26789aa2f",
-      "sha256": "9d8d417ef4e9e0fad55b75447f4521eaa27fff2a102dfb4d53d55f01f5762d4a",
-      "bytes": 5765
+      "sha256": "ec65a0c66bd4f7dd05734c5411a873a19b98ae607099001dc86d2eb89d263522",
+      "bytes": 5942
     },
     {
       "path": "v86-test.html",
       "before": "ebe0f96af6baeb2a084f2b0e8885ce543d4fd7de881b21a7ea921bbf4874e16d",
-      "sha256": "fee06a896ad656b6b50f2bc42dfbe8a4501dd47aebded987076e9e2dcce14cbb",
-      "bytes": 5436
+      "sha256": "4e9ee7fb7665c24495661b500e0c0f78773cce7ff03c21fa2506d164ac3cd154",
+      "bytes": 5448
     },
     {
       "path": "v86-test.mjs",
       "before": "19daeca171274eacbdd2b4d982aaf678dd9db0baeb42d00c68b08593b722475b",
-      "sha256": "bf7adc61a033ba41d75f7f944d1af268d27119eb7a6dc1e0c4237cd02ea67f89",
-      "bytes": 30214
+      "sha256": "33311c430a60be981278524e7ceb8358ed370c6e468617da5cc9891150a8aad8",
+      "bytes": 30228
     },
     {
       "path": "v86-exercise-panel.mjs",
       "before": "c55728a98f164a821d7d0791b96cdb16065202b2cd2f33f1ab60ab9b88858505",
-      "sha256": "e2f8d0ef023e0ce92ca07d42b835c97bffabd9508a6047db6e4dd22b668ae5cb",
-      "bytes": 5022
+      "sha256": "1b59e94529dccb13114038595eabbc6af46df06481c573b6d0d524ef3c1a09b6",
+      "bytes": 5396
     },
     {
       "path": "v86-check-runner.mjs",
       "before": "2edebe2280441661c34e3d9a2fc16d3255438c4a50e47d402a413fd3e9ae0400",
-      "sha256": "f1428daa63d46ffe6cd84b7ba39b33e8a294a4f26f969b5589c14e0c9ec0d036",
-      "bytes": 3056
+      "sha256": "60db66872171de57542f619dea1f476ab610e94706043cfed7a042534a07a6d3",
+      "bytes": 3058
     },
     {
       "path": "v86-exercises.mjs",
       "before": "172951a817f4989725d6c56308a126f890e6b650f1056f827ba6a7d00075ef04",
-      "sha256": "c84c77a6a5ad360b300875a831113cccb463efd745eee8138cf5805782f24d6f",
-      "bytes": 12200
+      "sha256": "04d5602cf49c552ae09241e6f991ded010f789064a1ff0831890040155ab3973",
+      "bytes": 13202
     },
     {
       "path": "v86-course-exercises.mjs",
@@ -113,8 +113,8 @@
     },
     {
       "path": "examen.html",
-      "sha256": "5c98d8f53b5ad78c52202a1f67cfeb0ef15955651e06dcbc46691f9c00db39ec",
-      "bytes": 4956
+      "sha256": "3e79e9d2c1d2e87e8f68be1eab6dcb1ce4e78bdbbf657f0518f569fed9ceb956",
+      "bytes": 5342
     },
     {
       "path": "v86-exam.mjs",

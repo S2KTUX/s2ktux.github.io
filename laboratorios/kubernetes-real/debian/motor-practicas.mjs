@@ -34,8 +34,8 @@ export async function comprobarPractica(task,run,{now=Date.now,sleep=ms=>new Pro
   if(result?.ok===false){
    let message='El resultado todavía no cumple el enunciado.';
    for(const diagnostic of task.diagnostics||[]){
-    if(!diagnostic.check?.trim()||!diagnostic.message?.trim())throw Error('Diagnóstico incompleto');
-    if(diagnostic.check===task.check){message=diagnostic.message;break;}
+    if(!diagnostic.message?.trim()||(diagnostic.check!==undefined&&!diagnostic.check.trim()))throw Error('Diagnóstico incompleto');
+    if(diagnostic.check===undefined||diagnostic.check===task.check){message=diagnostic.message;break;}
     const detail=await run('controlplane','Revisar '+task.title,'set -eu; '+diagnostic.check,90000);
     if(detail?.ok===false){message=diagnostic.message;break;}
     if(detail?.ok!==true)throw Error('No se ha recibido el diagnóstico');
