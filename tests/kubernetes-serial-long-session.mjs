@@ -25,5 +25,13 @@ for(const ending of ['[root@cka-cp1 ~]# ','\x1b[?2004h[root@cka-cp1 ~]# ','[alum
  const state=new EstadoConsola();state.receive(('registro\r\n').repeat(50000)+ending);assert.equal(state.idle,true);state.input('kubectl get pods\n');assert.equal(state.idle,false);state.receive('todavía ejecutando');assert.equal(state.idle,false);
 }
 const busy=new EstadoConsola();busy.receive('x'.repeat(300000)+'[root@cka-cp1 ~]# ');assert.equal(busy.idle,false,'No convertir el final de una línea de datos en un prompt');
+const interactive=new EstadoConsola();
+const rawPrompt='ok\x1b[?2004h[root@cka-cp1 ~]# ';
+interactive.receive(rawPrompt);assert.equal(interactive.idle,false,'El detector de preparación conserva su comportamiento');
+interactive.receiveInteractive(rawPrompt.slice(0,-1));assert.equal(interactive.idle,false);
+interactive.receiveInteractive(rawPrompt);assert.equal(interactive.idle,true,'Reconocer el prompt interactivo después de una respuesta sin salto de línea');
+for(const running of [rawPrompt+'kubectl get pods',rawPrompt+'\nregistro en curso',rawPrompt.replace('\x1b[?2004h','')]){
+ interactive.input('orden');interactive.receiveInteractive(running);assert.equal(interactive.idle,false);
+}
 for(const prefix of ['',('registro\r\n').repeat(30000),'x'.repeat(300000)])for(const tail of ['[root@cka-cp1 ~]# ','[alumno@cka-cp1 /tmp]$ ','\x1b[?2004h[root@cka-cp1 ~]# ','[root@cka-cp1 ~]# \r\n','registro incompleto']){const text=prefix+tail,state=new EstadoConsola();state.receive(text);const original=/(?:^|\n)\[[^\n@\]]+@[^\n\]]+ [^\n\]]*\][#$] $/.test(text.replace(/\r/g,'').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,''));assert.equal(state.idle,original);}
 console.log('Sesiones largas: salida continua sin límite de historial acumulado; diagnóstico acotado, resultados retenidos y códigos fallidos no sobrescritos.');

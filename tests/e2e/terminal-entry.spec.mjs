@@ -44,7 +44,28 @@ test('Menú inicial · no ofrece alternativas simuladas de Linux ni Docker',asyn
 
 test('Entrada principal · Kubernetes abre el laboratorio y ofrece la simulada dentro',async({page})=>{
  await page.goto('/terminal.html');await page.locator('[data-pick-mode="kubernetes"]').click();
- await expect(page).toHaveURL(/laboratorios\/kubernetes-real/);await expect(page.locator('#practice-configuration')).toBeVisible();await expect(page.getByRole('link',{name:'versión simulada antigua'})).toBeVisible();
+ await expect(page).toHaveURL(/laboratorios\/kubernetes-real/);await expect(page.locator('#practice-configuration')).toBeVisible();
+ await page.getByRole('link',{name:'versión simulada antigua'}).click();
+ await expect(page).toHaveURL(/terminal\.html\?mode=kubernetes$/);
+ await expect(page.locator('#chal-select-class')).toBeVisible();
+});
+
+test('CKA simulado · vuelve a prácticas y permite finalizar con informe',async({page})=>{
+ page.on('dialog',dialog=>dialog.accept());
+ await page.goto('/terminal.html?mode=kubernetes&exam=1&enter=1');
+ await expect(page.locator('#exam-finish')).toBeVisible();
+ await page.getByRole('link',{name:'Modo práctica',exact:true}).click();
+ await expect(page).toHaveURL(/terminal\.html\?mode=kubernetes$/);
+ await expect(page.locator('#chal-select-class')).toBeVisible();
+ await page.getByRole('link',{name:'Modo examen',exact:true}).click();
+ await expect(page.locator('#exam-finish')).toBeVisible();
+ await page.locator('#exam-finish').click();
+ await expect(page.locator('#chal-result')).toContainText('SIMULACRO FINALIZADO');
+ await expect(page.locator('#exam-clock')).toContainText('Resultado:');
+ await expect(page.locator('#exam-finish')).toBeHidden();
+ await page.getByRole('link',{name:'Modo práctica',exact:true}).click();
+ await expect(page).toHaveURL(/terminal\.html\?mode=kubernetes$/);
+ await expect(page.locator('#chal-select-class')).toBeVisible();
 });
 
 test.describe('Acceso a las prácticas con JavaScript desactivado',()=>{

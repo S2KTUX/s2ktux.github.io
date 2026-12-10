@@ -14,6 +14,21 @@ async function ready(page,mode){
  await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
  await expect(page.locator('#practice-panel')).toBeVisible();
 }
+for(const [course,mode] of [['rhcsa-9','linux'],['docker','docker'],['kubernetes-cka','kubernetes']]){
+ test('Acceso a la simulada desde el curso '+course,async({page})=>{
+  await page.goto('/cursos/'+course+'/');
+  await page.getByRole('link',{name:'Versión simulada',exact:true}).click();
+  await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
+  await expect(page).toHaveURL(new RegExp('terminal.html\\?mode='+mode+'$'));
+  await expect(page.locator('#terminal-shell')).toBeVisible();
+ });
+}
+test('CKA real · salida al simulacro ligero sin arrancar máquinas',async({page})=>{
+ await page.goto('/laboratorios/kubernetes-real/debian/examen.html');
+ await page.getByRole('link',{name:'Usar el CKA simulado'}).click();
+ await expect(page.locator('#exam-finish')).toBeVisible();
+ await expect(page.locator('#nodes iframe')).toHaveCount(0);
+});
 function solutionCommands(text){
  const source=text.split('\n'),commands=[];
  for(let index=0;index<source.length;index++){
@@ -32,7 +47,7 @@ for(const [path,mode,count] of [['/laboratorios/docker-real/','docker',15],['/la
   const link=page.locator('a[href="/terminal.html?mode='+mode+'&enter=1"]');
   await expect(link).toHaveCount(1);await expect(link).toBeVisible();
   expect(await link.evaluate(node=>parseFloat(getComputedStyle(node.closest('.lab-information')).fontSize))).toBeLessThanOrEqual(12);
-  if(mode==='docker')await expect(page.locator('.lab-information')).toContainText('32 bits');
+  if(mode==='docker')await expect(page.getByRole('complementary',{name:'Notas importantes'})).toContainText('32 bits');
   expect(await link.getAttribute('target')).toBeNull();const pages=page.context().pages().length;
   await expect(page.locator('main')).not.toContainText('Los ejercicios comunes comparten enunciado');
   await link.click();const alternative=page;

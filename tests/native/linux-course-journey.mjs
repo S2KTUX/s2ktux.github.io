@@ -9,7 +9,7 @@ const out=process.env.S2KTUX_QA_OUT||'test-results/linux-course-journey';await m
 const base=process.env.S2KTUX_LINUX_URL||'http://127.0.0.1:4185/laboratorios/linux-real/';
 const browser=await chromium.launchPersistentContext(out+'/perfil',{headless:true,viewport:{width:1200,height:950}});
 await browser.grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(base).origin});
-const page=browser.pages()[0]||await browser.newPage(),report={started:new Date().toISOString(),cases:[],errors:[]};
+const page=browser.pages()[0]||await browser.newPage(),report={started:new Date().toISOString(),boots:[],cases:[],errors:[]};
 page.on('pageerror',error=>report.errors.push(error.message));
 page.on('console',message=>{if(message.type()==='error')report.errors.push(message.text());});
 page.on('dialog',dialog=>dialog.accept()); // Solo Reset de esta máquina privada de QA.
@@ -59,7 +59,7 @@ async function check(){
  return {state:await page.locator('[data-exercise-feedback]').getAttribute('data-result'),text:await page.locator('[data-exercise-feedback]').innerText()};
 }
 async function save(){await prompt();await page.locator('#save').click();await page.waitForFunction(()=>/^(Sesión guardada:|No se pudo guardar)/.test(document.querySelector('#session-status').textContent),null,{timeout:240000});const s=await page.locator('#session-status').innerText();if(s.startsWith('No se pudo'))throw Error(s);}
-async function boot(){await page.goto(base);await page.waitForFunction(()=>!document.querySelector('#start').disabled);await page.locator('#start').click();await page.waitForFunction(()=>['shell','failed'].includes(document.documentElement.dataset.vmState),null,{timeout:240000});await prompt();}
+async function boot(){await page.goto(base);await page.waitForFunction(()=>!document.querySelector('#start').disabled);const start=performance.now();await page.locator('#start').click();await page.waitForFunction(()=>['shell','failed'].includes(document.documentElement.dataset.vmState),null,{timeout:240000});await prompt();report.boots.push({ms:Math.round(performance.now()-start),status:await page.locator('#session-status').innerText()});}
 const overrides={
  'repaso-cron':()=>cron('20 18 * * 1-5 logger "Revision del laboratorio"'),
  'repaso-almacenamiento':async()=>{await command('lsblk /dev/sdb\npvcreate /dev/sdb\nvgcreate repaso /dev/sdb\nlvcreate -L 128M -n archivos repaso\nmkfs.ext4 /dev/repaso/archivos\nmkdir -p /mnt/repaso');const t=await command('blkid -s UUID -o value /dev/repaso/archivos');const uuid=t.match(/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/)?.[0];if(!uuid)throw Error('No se ha visto el UUID de repaso');await edit('/etc/fstab','UUID='+uuid+' /mnt/repaso ext4 defaults 0 2',true);await command('systemctl daemon-reload\nmount -a\nfindmnt /mnt/repaso');},
@@ -114,7 +114,7 @@ try{
   if(result.recovered===false){report.fatal='El recorrido se detiene al perder el contexto de consola; las siguientes prácticas no se marcan como fallidas.';break;}
   lastClass=task.classes[0];
  }
- await command('echo auditoria > /root/auditoria-persistente.txt');await save();report.saved=true;
+ await command('echo auditoria > /root/auditoria-persistente.txt');const saving=performance.now();await save();report.saved=true;report.saveMs=Math.round(performance.now()-saving);
  if(process.env.S2KTUX_LINUX_RECOVER==='1'){
   await boot();const restored=await command('test "$(cat /root/auditoria-persistente.txt)" = auditoria && echo AUDITORIA_OK');
   if(!/^AUDITORIA_OK$/m.test(restored))throw Error('No se conserva el archivo tras recuperar');report.restored=true;

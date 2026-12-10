@@ -6,7 +6,7 @@ export function mountSimulatedLayout(mode){
  main.querySelector('#term-heading').textContent='Laboratorio '+name;
  main.querySelector('#term-eyebrow').hidden=main.querySelector('#term-description').hidden=true;
  const nav=document.createElement('nav');nav.className='lab-modes';nav.setAttribute('aria-label','Modo del laboratorio');
- const a=document.createElement('a');a.href=location.href;a.textContent='Modo práctica';a.setAttribute('aria-current','page');nav.append(a);
+ const a=document.createElement('a');a.href='/terminal.html?mode='+encodeURIComponent(mode)+'&enter=1';a.textContent='Modo práctica';a.setAttribute('aria-current','page');nav.append(a);
  if(mode!=='docker'){const exam=document.createElement('a');exam.textContent='Modo examen';exam.href=mode==='linux'?'/laboratorios/linux-real/examen.html':'/terminal.html?mode=kubernetes&exam=1&enter=1';nav.append(exam);}
  main.querySelector('.terminal-hero').after(nav);stage.before(practice);
  const previous=document.querySelector('#practice-panel'),panel=document.createElement('section');panel.id='practice-panel';panel.className='lab-practices';
@@ -33,5 +33,5 @@ export function mountSimulatedLayout(mode){
   reference.addEventListener('toggle',async()=>{if(!reference.open||reference.dataset.loaded)return;reference.dataset.loaded='loading';try{const {mountCommandReference}=await import('./command-reference.mjs');const holder=document.createElement('div');mountCommandReference(holder);reference.append(...[...holder.firstElementChild.children].slice(1));reference.dataset.loaded='true';}catch{delete reference.dataset.loaded;const error=document.createElement('p');error.textContent='No se pudo cargar la referencia. Ciérrala y vuelve a abrirla.';reference.append(error);}});
  }
  if(new URLSearchParams(location.search).get('exam')==='1'){main.classList.add('simulated-exam');nav.querySelector('[aria-current]').removeAttribute('aria-current');nav.lastElementChild.setAttribute('aria-current','page');}
- else import('./practice-progress.mjs?v=20261021-resueltas').then(({practiceProgress})=>practiceProgress({mode:mode+'-simulado',select,feedback:result}));
+ else import('./practice-progress.mjs?v=20261210-intentada').then(({practiceProgress})=>practiceProgress({mode:mode+'-simulado',select,feedback:result}));
 }

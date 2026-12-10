@@ -1,5 +1,5 @@
-import { createDefaultKubernetesState } from './terminal-kubernetes-state.js?v=20260827-block2-kubernetes';
-import { createKubectlCommand } from './terminal-kubernetes-command.js?v=20260827-block2-kubernetes';
+import { createDefaultKubernetesState } from './terminal-kubernetes-state.js?v=20261210-resourcequota';
+import { createKubectlCommand } from './terminal-kubernetes-command.js?v=20261210-resourcequota';
 import {CLASES} from './laboratorios/kubernetes-real/debian/clases-curso.mjs';
 
 const basePackages = [
@@ -13,7 +13,7 @@ export default {
   mode: 'kubernetes',
   practiceGroups:CLASES.map(lesson=>lesson.title),
   firstPracticeClass:0,
-  learningClasses:[1,2,4,6,10,11],
+  learningClasses:[1,2,3,4,6,8,9,10,11,16,17,18,19,29,30],
   loadLearningChallenges:async ctx=>(await import('./laboratorios/learning-kubernetes-sim.mjs')).simulatedLearningKubernetes(ctx),
   profile: {
     initialUser: 'root',

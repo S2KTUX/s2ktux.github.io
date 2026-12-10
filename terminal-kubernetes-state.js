@@ -25,7 +25,7 @@ export const createDefaultKubernetesState = (version) => ({
   services: [{name:'kubernetes',namespace:'default',type:'ClusterIP',clusterIp:'10.96.0.1',port:'443/TCP',selector:{}}],
   configmaps: [], secrets: [], serviceaccounts: [{name:'default',namespace:'default'}], roles: [], rolebindings: [],
   pvcs: [], pvs: [], storageclasses: [{name:'local-path',provisioner:'rancher.io/local-path',default:true}],
-  ingresses: [], networkpolicies: [],
+  ingresses: [], networkpolicies: [], resourcequotas: [],
   events: [
     {reason:'BackOff',object:'pod/api-broken',message:'Back-off restarting failed container api'},
     {reason:'NodeNotReady',object:'node/worker-2',message:'Node worker-2 status is now: NodeNotReady'},

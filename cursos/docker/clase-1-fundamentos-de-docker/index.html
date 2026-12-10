@@ -110,6 +110,7 @@ docker info</code></pre>
                 <p>Cuando ya tenemos instalado Docker, lo primero que nos interesa es lanzar contenedores. Podemos empezar buscando una imagen:</p>
                 <pre><code>docker search nginx</code></pre>
                 <p>Esto nos devuelve una lista de imágenes disponibles en DockerHub. Es solo una consulta: no podemos ejecutar un resultado directamente. Para ejecutar la imagen:</p>
+                <p>En el laboratorio del navegador, empieza con <code>alpine:3.23</code> o <code>s2ktux/nginx-lab:2</code>. Ya están disponibles en la máquina. Los ejemplos de búsqueda y descarga desde Docker Hub requieren Internet.</p>
                 <pre><code>docker run nginx</code></pre>
                 <p>Si no tenemos la imagen en local, Docker hace un <code>pull</code>, la descarga y ejecuta el contenedor en primer plano. Se queda escuchando, pero no podremos escribir nada ni acceder desde el navegador, porque no hemos publicado ningún puerto.</p>
                 <img class="u-inline-525b23bb9f" src="/images/Primer-paso-run.png" alt="Primer docker run" width="1009" height="989">

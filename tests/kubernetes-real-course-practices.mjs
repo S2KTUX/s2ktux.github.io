@@ -39,8 +39,15 @@ assert.equal((await comprobarPractica(fixture,async()=>({ok:false}))).state,'inc
 assert.equal((await comprobarPractica(fixture,async()=>{throw Error('timeout');})).passed,null);
 assert.equal((await comprobarPractica(fixture,async()=>undefined)).state,'unverified');
 let clock=0;const retryClock={now:()=>clock,sleep:async ms=>{clock+=ms;}};
-assert.equal((await comprobarPractica({...fixture,preflight:'health'},async()=>({ok:false}),retryClock)).state,'unverified');
+const unavailable=await comprobarPractica({...fixture,preflight:'health'},async()=>({ok:false}),retryClock);
+assert.equal(unavailable.state,'unverified');assert.equal(unavailable.reason,'api-unavailable');
 assert.equal(clock,180000);
+clock=0;
+const busy=await comprobarPractica({...fixture,preflight:'health'},async()=>{throw Error('Espera al prompt vacío.');},retryClock);
+assert.equal(busy.reason,'console-busy');assert.match(busy.message,/consola está ocupada/);
+assert.equal(clock,0,'El prompt ocupado no provoca reintentos de la API');
+const transport=await comprobarPractica({...fixture,preflight:'health'},async()=>{throw Error('No terminó a tiempo');},retryClock);
+assert.equal(transport.reason,'console-transport');assert.equal(clock,0);
 let recovering=0;assert.equal((await comprobarPractica({...fixture,preflight:'health'},async()=>({ok:++recovering>2}),retryClock)).state,'correct');
 let calls=0;
 assert.equal((await comprobarPractica({...fixture,preflight:'health'},async()=>({ok:++calls===1}))).state,'unverified');
