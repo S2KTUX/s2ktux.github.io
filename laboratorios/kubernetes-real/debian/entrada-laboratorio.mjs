@@ -12,9 +12,10 @@ function previewClass(){try{return preview===nivelDesdeURL(url.searchParams)?cla
 function available(){return nivelDisponible(preview)&&claseDisponible(previewClass());}
 function paint(){
  $('lab-entry').hidden=false;$('practice-configuration').hidden=mode!=='practice';$('exam-configuration').hidden=mode!=='exam';
+ $('mode-practice').disabled=$('mode-exam').disabled=loading;
  $('mode-practice').setAttribute('aria-pressed',String(mode==='practice'));$('mode-exam').setAttribute('aria-pressed',String(mode==='exam'));
  document.querySelector('main').dataset.level=preview;
- for(const button of document.querySelectorAll('[data-choose-stage]'))button.setAttribute('aria-pressed',String(button.dataset.chooseStage===preview));
+ for(const button of document.querySelectorAll('[data-choose-stage]')){button.disabled=loading;button.setAttribute('aria-pressed',String(button.dataset.chooseStage===preview));}
  $('entry-intro').hidden=available();$('entry-intro').textContent=available()?'':'Próximamente. Este laboratorio o la clase solicitada todavía no está disponible.';
  $('enter-lab').disabled=loading||!available();$('enter-lab').textContent=loading?'Abriendo laboratorio…':available()?'Abrir laboratorio '+NIVELES[preview].name.toLowerCase():'Próximamente';
  $('start-cluster').disabled=true;
@@ -33,13 +34,13 @@ for(const button of document.querySelectorAll('[data-exam-language]'))button.onc
 $('start-exam').onclick=()=>{if(!loading)location.assign(new URL('./examen.html?lang='+($('exam-configuration').lang==='en'?'en':'es'),import.meta.url));};
 async function open(){
  if(loading||mode!=='practice'||!available())return;
- loading=true;paint();$('lab-loading').hidden=true;$('lab-retry').hidden=true;
+ loading=true;paint();$('lab-loading').textContent='Abriendo laboratorio…';$('lab-loading').hidden=false;$('lab-retry').hidden=true;
  const target=new URL(location.href);target.searchParams.set('level',preview);target.searchParams.set('enter','1');
  target.search=parametrosPublicos(target.search).toString();
  const number=previewClass();
  target.searchParams.set('clase',String(number));history.replaceState(history.state,'',target.href);
- try{await import('./multinodo.mjs?v=78edf7835115f4be');}
+ try{await import('./multinodo.mjs?v=ae70616ca0f7e863');$('lab-loading').hidden=true;}
  catch(error){loading=false;paint();$('lab-loading').hidden=false;$('lab-loading').textContent='No se ha podido abrir el laboratorio. Vuelve a intentarlo.';$('lab-retry').hidden=false;console.error('Carga del laboratorio:',error);}
 }
-$('enter-lab').onclick=open;$('lab-retry').onclick=()=>location.reload();paint();
+$('enter-lab').onclick=open;$('lab-retry').onclick=()=>location.reload();paint();$('lab-loading').hidden=true;
 if(url.searchParams.get('enter')==='1')queueMicrotask(open);

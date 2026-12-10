@@ -28,6 +28,8 @@ export function revisionPreparacion(files,{policies,materials}){
   if(path==='debian/cliente.mjs'||path==='debian/estado-consola.mjs')source=source.replace(/^[ \t]*\/\/ Inicio prompt interactivo\n[\s\S]*?^[ \t]*\/\/ Fin prompt interactivo\n/gm,'');
   // Los atajos del examen solo se ejecutan después de abrir la terminal.
   if(path==='debian/cliente.mjs')source=source.replace(/^[ \t]*\/\/ Inicio perfil interactivo del examen\n[\s\S]*?^[ \t]*\/\/ Fin perfil interactivo del examen\n/gm,'');
+  // El estado del botón se fija antes de que haya una máquina.
+  if(path==='debian/cliente.mjs')source=source.replace(/^[ \t]*\/\/ Inicio estado de la interfaz del nodo\n[\s\S]*?^[ \t]*\/\/ Fin estado de la interfaz del nodo\n/gm,'');
   if(path==='debian/multinodo.mjs')source=source.replace(/const cleanRevision='[a-f0-9]+'/g,"const cleanRevision='' ").replace(/const nodeUIRevision='[a-f0-9]+'/g,"const nodeUIRevision='' ");
   return path+'\0'+source;
  }).sort();

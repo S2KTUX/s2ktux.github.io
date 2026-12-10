@@ -66,7 +66,7 @@
     {
       "version": "3.13",
       "fecha": "2026-12-10",
-      "resumen": "El laboratorio de Kubernetes explica mejor qué impide comprobar una práctica, y las preguntas solo se marcan como resueltas cuando corresponde.",
+      "resumen": "Docker y Kubernetes indican cuándo puedes iniciar el laboratorio, y las prácticas solo se marcan como resueltas cuando corresponde.",
       "cambios": [
         "Kubernetes reconoce el retorno de Bash aunque la salida del último comando no termine en un salto de línea. El corrector distingue una consola ocupada, un clúster que no responde y una práctica incompleta.",
         "En el CKA simulado puedes finalizar el intento y volver al modo práctica desde la misma terminal. El CKA real recomienda usar una ventana normal para conservar el intento.",
@@ -76,7 +76,8 @@
         "El navegador elimina las cachés antiguas de las páginas y conserva las bases de las máquinas y los guardados.",
         "Los tres cursos enlazan directamente con su versión simulada. Kubernetes simulado suma diez prácticas, entre ellas sondas de readiness, Jobs, Kustomize y la declaración de una cuota de Pods.",
         "Si falla el arranque de Kubernetes en modo práctica, puedes abrir la simulada desde el aviso de la máquina y conservar tus guardados.",
-        "Las primeras prácticas de imágenes de Docker usan el Alpine que ya trae la máquina. Puedes probar la búsqueda y la descarga de Docker Hub cuando tengas conexión."
+        "Las primeras prácticas de imágenes de Docker usan el Alpine que ya trae la máquina. Puedes probar la búsqueda y la descarga de Docker Hub cuando tengas conexión.",
+        "Docker y Kubernetes muestran que la interfaz está cargando y habilitan los botones cuando pueden responder al primer clic. Si falla la preparación del CKA real, el mensaje indica que puedes abrir el simulado."
       ]
     },
     {

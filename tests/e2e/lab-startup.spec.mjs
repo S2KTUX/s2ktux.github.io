@@ -1,0 +1,84 @@
+import {test,expect} from '@playwright/test';
+
+async function holdModule(page,path){
+ const loading=Promise.withResolvers(),release=Promise.withResolvers();
+ await page.route(url=>url.pathname===path,async route=>{
+  loading.resolve();
+  await release.promise;
+  await route.continue();
+ },{times:1});
+ return {loading:loading.promise,release:release.resolve};
+}
+
+async function clickDuringLoad(page,button){
+ const box=await button.boundingBox();
+ expect(box).not.toBeNull();
+ await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+ await expect(button).toBeDisabled();
+}
+
+test('Docker · el primer clic disponible inicia la descarga con el módulo servido tarde',async({page})=>{
+ const module=await holdModule(page,'/laboratorios/docker-real/docker.mjs');
+ const manifest='**/docker-real/artefactos/disco-v4/disco-fragmentado.json';
+ await page.route(manifest,route=>route.fulfill({status:503,body:'Base no disponible en esta prueba'}));
+ await page.goto('/laboratorios/docker-real/',{waitUntil:'commit'});
+ const start=page.getByRole('button',{name:'Iniciar laboratorio'});
+ try{
+  await module.loading;
+  await clickDuringLoad(page,start);
+  await expect(page.locator('#status')).toHaveText('Cargando interfaz…');
+ }finally{module.release();}
+ await expect(start).toBeEnabled();
+ await expect(page.locator('#status')).toHaveText('Listo para iniciar.');
+ await Promise.all([page.waitForRequest(manifest),start.click()]);
+ await expect(page.locator('#status')).toContainText('No se pudo descargar');
+ await expect(start).toBeEnabled();
+});
+
+test('Kubernetes · se puede elegir modo al terminar de cargar la entrada',async({page})=>{
+ const module=await holdModule(page,'/laboratorios/kubernetes-real/debian/entrada-laboratorio.mjs');
+ await page.goto('/laboratorios/kubernetes-real/',{waitUntil:'commit'});
+ const exam=page.getByRole('button',{name:'Modo examen',exact:true});
+ try{
+  await module.loading;
+  await clickDuringLoad(page,exam);
+  await expect(page.locator('#lab-loading')).toBeVisible();
+  await expect(page.locator('#lab-loading')).toHaveText('Cargando interfaz…');
+ }finally{module.release();}
+ await exam.click();
+ await expect(page.locator('#exam-configuration')).toBeVisible();
+ await expect(page.locator('#lab-loading')).toBeHidden();
+});
+
+test('Kubernetes · la terminal de un nodo espera a que su botón pueda iniciar el disco',async({page})=>{
+ const module=await holdModule(page,'/laboratorios/kubernetes-real/debian/cliente.mjs');
+ const manifest='**/debian/disco-v3/disco-fragmentado.json';
+ await page.route(manifest,route=>route.fulfill({status:503,body:'Base no disponible en esta prueba'}));
+ await page.goto('/laboratorios/kubernetes-real/debian/index.html',{waitUntil:'commit'});
+ const start=page.getByRole('button',{name:'Iniciar terminal'});
+ try{
+  await module.loading;
+  await clickDuringLoad(page,start);
+  await expect(page.locator('#status')).toHaveText('Cargando interfaz…');
+ }finally{module.release();}
+ await Promise.all([page.waitForRequest(manifest),start.click()]);
+ await expect(page.locator('#status')).toContainText('Base Debian no disponible');
+});
+
+test('CKA · el primer clic disponible prepara el examen y un fallo deja acceso al simulado',async({page})=>{
+ const module=await holdModule(page,'/laboratorios/kubernetes-real/debian/examen-cka-ui.mjs');
+ const cluster='**/debian/multinodo.mjs*';
+ await page.route(cluster,route=>route.abort());
+ await page.goto('/laboratorios/kubernetes-real/debian/examen.html',{waitUntil:'commit'});
+ const start=page.getByRole('button',{name:'Preparar e iniciar'});
+ try{
+  await module.loading;
+  await clickDuringLoad(page,start);
+  await expect(page.locator('#cluster-status')).toHaveText('Cargando interfaz…');
+ }finally{module.release();}
+ await expect(start).toBeEnabled();
+ await Promise.all([page.waitForRequest(cluster),start.click()]);
+ await expect(page.locator('#exam-error')).toContainText('No se pudo preparar el CKA real');
+ await page.getByRole('link',{name:'Usar el CKA simulado'}).click();
+ await expect(page.locator('#exam-finish')).toBeVisible();
+});
