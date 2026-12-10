@@ -60,9 +60,29 @@ test('CKA simulado · vuelve a prácticas y permite finalizar con informe',async
  await page.getByRole('link',{name:'Modo examen',exact:true}).click();
  await expect(page.locator('#exam-finish')).toBeVisible();
  await page.locator('#exam-finish').click();
- await expect(page.locator('#chal-result')).toContainText('SIMULACRO FINALIZADO');
- await expect(page.locator('#exam-clock')).toContainText('Resultado:');
+ await expect(page.locator('#chal-result')).toHaveText('SIMULACRO FINALIZADO · 0%');
+ await expect(page.locator('#exam-clock')).toHaveText('Resultado: 0%');
  await expect(page.locator('#exam-finish')).toBeHidden();
+ await page.locator('#exam-start').click();
+ await expect(page.locator('#exam-finish')).toBeVisible();
+ await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
+ await page.locator('.xterm-helper-textarea').focus();
+ for(const command of ['kubectl config current-context','kubectl config get-contexts','kubectl cluster-info','kubectl get nodes']){
+  await page.keyboard.type(command);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>{
+   const input=document.querySelector('#term-input');
+   return input&&!input.disabled&&!input.readOnly&&input.value==='';
+  });
+ }
+ await page.getByRole('link',{name:'Modo práctica',exact:true}).click();
+ await expect(page.locator('#chal-select-class')).toBeVisible();
+ await page.getByRole('link',{name:'Modo examen',exact:true}).click();
+ await expect(page.locator('#exam-finish')).toBeVisible();
+ await page.locator('#exam-finish').click();
+ await expect(page.locator('#exam-clock')).toHaveText('Resultado: 6%');
+ const scores=await page.evaluate(()=>JSON.parse(localStorage.getItem('s2ktux-reports-v2-kubernetes-exam')).filter(row=>row.type==='exam').map(row=>row.score));
+ expect(scores).toEqual([100,...Array(16).fill(0)]);
  await page.getByRole('link',{name:'Modo práctica',exact:true}).click();
  await expect(page).toHaveURL(/terminal\.html\?mode=kubernetes$/);
  await expect(page.locator('#chal-select-class')).toBeVisible();
