@@ -5,7 +5,7 @@ import {ChunkDisk} from '../disco-kubernetes.mjs?v=a4680d3c99966a44';
 import {createEthernetInternet} from '/laboratorios/docker-real/ethernet-internet.mjs';
 import {attachTerminalClipboard} from '/laboratorios/docker-real/v86-clipboard.mjs';
 import {createKubeChecks} from '../serial-checks.mjs?v=87535b5febf9085c';
-import {EstadoConsola} from './estado-consola.mjs?v=260cd7eea01d1e54';
+import {EstadoConsola} from './estado-consola.mjs?v=7f2561f5d8fbb267';
 import {cargarFabricaDebian,perfilFabricaDebian} from './fabrica.mjs?v=f8890388a14d848d';
 import {liberarEstadoInicial} from '../liberar-arranque.mjs';
 import {KubeSessions} from '../kube-sessions.mjs?v=601d790381d8bc16';
@@ -139,6 +139,14 @@ globalThis.kubeDebianExamShortcuts=async()=>{
  try{
   const marker='__CKA_SHORTCUTS_'+crypto.randomUUID().replaceAll('-','')+'__';
   const command=`alias k=kubectl; export do='--dry-run=client -o yaml'; printf '\\n${marker}\\n'\n`;
+  // Inicio perfil interactivo del examen
+  if(/\bFirefox\/\d/.test(navigator.userAgent)){
+   // Evitar los cortes HTTP/2 reproducidos en Firefox. Mantener HTTPS y la CA.
+   // El prefijo se ejecuta en el mismo Bash y antes de confirmar sus atajos.
+   const transport='case "${GODEBUG-}" in http2client=0|*,http2client=0) ;; *) export GODEBUG="${GODEBUG:+$GODEBUG,}http2client=0";; esac; ';
+   consoleState.input(transport);vm.serial0_send(transport);
+  }
+  // Fin perfil interactivo del examen
   consoleState.input(command);vm.serial0_send(command);const deadline=Date.now()+30000;
   while(!kubeDebianTranscript.replace(/\r/g,'').split('\n').includes(marker)||!consoleState.idle){
    if(Date.now()>deadline)throw Error('Bash no confirmó los atajos del examen');await new Promise(resolve=>setTimeout(resolve,100));
@@ -211,6 +219,9 @@ function flush(){
  // Una línea asíncrona del kernel no significa que el usuario haya empezado
  // una orden. Solo el envío de entrada deja de estar en un prompt vacío.
  consoleState.receive(kubeDebianTranscript);
+ // Inicio prompt interactivo
+ if(presentation.opened)consoleState.receiveInteractive(kubeDebianTranscript);
+ // Fin prompt interactivo
  if(!checks.receive(text)){if(!presentation.opened)terminal.write(text);else presentation.write(text);}
  if(panicDeArranque(kubeDebianTranscript,kubeDebianReady))fail(Error('El kernel no ha podido arrancar.'));
  if(!kubeDebianReady&&prompt())prepare();

@@ -32,5 +32,18 @@ test('Kubernetes · se consultan prácticas y soluciones mientras arranca',async
  await page.locator('#mode-practice').click();await page.locator('#enter-lab').click();await page.evaluate(()=>{uiState.busy=true;ui.update();});
  await expect(page.locator('#start-cluster')).toBeDisabled();await expect(page.locator('#exercise-check')).toBeDisabled();
  await page.selectOption('#exercise-class-select','5');await page.selectOption('#exercise-select','1');await page.locator('#exercise-solution-toggle').click();await expect(page.locator('#exercise-help')).toBeVisible();await expect(page.locator('#exercise-title')).not.toBeEmpty();await expect(page.locator('#nodes iframe')).toHaveCount(0);
+ const alternative=page.getByRole('link',{name:'práctica simulada',exact:true});
+ await page.evaluate(()=>{uiState.nodeCount=1;ui.update();});
+ await expect(alternative).toBeHidden();
+ await page.evaluate(()=>{uiState.busy=false;uiState.initialized=true;ui.update();});
+ await expect(alternative).toBeHidden();
+ await page.evaluate(()=>{uiState.initialized=false;ui.update();});
+ await expect(page.locator('#exercise-check')).toBeDisabled();
+ await alternative.click();
+ const leave=page.getByRole('dialog',{name:'Salir del laboratorio'});
+ await expect(leave.getByRole('button',{name:'Guardar y salir'})).toBeDisabled();
+ await leave.getByRole('button',{name:'Salir sin guardar'}).click();
+ await expect(page).toHaveURL(/terminal\.html\?mode=kubernetes$/);
+ await expect(page.locator('#terminal-shell')).toBeVisible();
 });
 test('Laboratorios · móvil sin desbordamiento @mobile',async({page})=>{for(const [name,path,select,value,toggle]of cases){await enter(page,name,path);await page.selectOption(select,value);await page.locator(toggle).click();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);}});

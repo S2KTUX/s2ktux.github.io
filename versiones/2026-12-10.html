@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../site-shell.css?v=ac5aee15ea13">
+<link rel="stylesheet" href="../fonts.css?v=20260822-local">
+<link rel="stylesheet" href="../visual-system.css?v=dc5253bb5de9">
+<title>Novedades de la versión 3.13 · S2KTUX</title>
+<meta name="description" content="El laboratorio de Kubernetes explica mejor qué impide comprobar una práctica, y las preguntas solo se marcan como resueltas cuando corresponde.">
+<meta name="robots" content="index,follow">
+<meta http-equiv="content-language" content="es">
+<meta name="theme-color" content="#f6ecd9">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/icon-192.png">
+<link rel="apple-touch-icon" href="../assets/icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('../sw.js').catch(function(){});});}</script>
+<link rel="canonical" href="https://s2ktux.github.io/versiones/2026-12-10.html">
+<meta property="og:url" content="https://s2ktux.github.io/versiones/2026-12-10.html">
+<meta property="og:site_name" content="S2KTUX">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:title" content="Novedades de la versión 3.13 · S2KTUX">
+<meta name="twitter:description" content="El laboratorio de Kubernetes explica mejor qué impide comprobar una práctica, y las preguntas solo se marcan como resueltas cuando corresponde.">
+<meta name="author" content="S2KTUX">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Novedades de la versión 3.13 · S2KTUX">
+<meta property="og:description" content="El laboratorio de Kubernetes explica mejor qué impide comprobar una práctica, y las preguntas solo se marcan como resueltas cuando corresponde.">
+<meta property="og:image" content="https://s2ktux.github.io/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://s2ktux.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+  <style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);font-family:'Space Mono',monospace;color:var(--text)}
+  :root{--bg:#f6ecd9;--surface:#fbf3e2;--surface2:#e7d3ae;--line:#4a3627;--text:#6b543f;--head:#7a4a2b;--muted:#8a7259;--soft2:#d0b58a}
+  html.dark{--bg:#1e1811;--surface:#2a2219;--surface2:#382d20;--line:#7a6449;--text:#e6d5b8;--head:#f8cf90;--muted:#c4ab89;--soft2:#0f0b06}
+  html,body{transition:background-color .25s ease,color .25s ease}
+  a{color:#d97757;text-decoration:none}
+  a:hover{color:#c2650a}
+  html.dark a{color:#ef8a5f}
+  html.dark a:hover{color:#f2a071}
+  ::selection{background:#d97757;color:#fff}
+  a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #d97757;outline-offset:2px}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+  .navlink{color:var(--text);font-size:20px;transition:color .15s}
+  .navlink:hover{color:var(--head)}
+
+</style>
+<link rel="stylesheet" href="../sobre.css?v=20261022-notas-version">
+<script>try{if(localStorage.getItem('s2ktux-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<script defer src="../site-shell.js?v=85774ad6facf"></script>
+
+</head>
+<body>
+
+<div class="site-page-shell site-app-shell">
+<a class="skip-link" href="#main-content">Saltar al contenido</a>
+<div class="site-header" role="banner">
+  <div class="site-header-inner">
+    <a class="site-logo" href="../index.html">S2KTUX</a>
+    <div class="site-nav" role="navigation" aria-label="Navegación principal">
+      <a class="navlink nav-home" href="../index.html">Inicio</a>
+      <a class="navlink" href="../cursos.html">Cursos</a>
+      <a class="navlink" href="../terminal.html">Terminal</a>
+      <a class="navlink" href="../proyectos.html">Proyectos</a>
+      <button type="button" class="site-theme-toggle" data-theme-toggle aria-label="Cambiar tema claro u oscuro"><span data-theme-icon>&#9790;</span></button>
+    </div>
+  </div>
+</div>
+
+<main id="main-content"><section class="about-page about-release">
+<a href="../sobre.html#version-3.13">← Volver al historial</a>
+<h1>Versión 3.13</h1>
+<p class="about-small"><time datetime="2026-12-10">10/12/2026</time></p>
+<p>El laboratorio de Kubernetes explica mejor qué impide comprobar una práctica, y las preguntas solo se marcan como resueltas cuando corresponde.</p>
+<h2>Qué ha cambiado</h2>
+<p>Kubernetes reconoce el retorno de Bash aunque la salida del último comando no termine en un salto de línea. El corrector distingue una consola ocupada, un clúster que no responde y una práctica incompleta.</p>
+<p>En el CKA simulado puedes finalizar el intento y volver al modo práctica desde la misma terminal. El CKA real recomienda usar una ventana normal para conservar el intento.</p>
+<p>El CKA real ajusta la conexión de la terminal principal en Firefox y mantiene HTTPS y la validación del certificado.</p>
+<p>Las comprobaciones fallidas marcan la práctica como Intentada. Puedes resolverla y volver a comprobar para que pase a Resuelta, o marcarla tú.</p>
+<p>Docker comprueba que el primer contenedor siga en marcha y use la imagen Alpine de la práctica.</p>
+<p>El navegador elimina las cachés antiguas de las páginas y conserva las bases de las máquinas y los guardados.</p>
+<p>Los tres cursos enlazan directamente con su versión simulada. Kubernetes simulado suma diez prácticas, entre ellas sondas de readiness, Jobs, Kustomize y la declaración de una cuota de Pods.</p>
+<p>Si falla el arranque de Kubernetes en modo práctica, puedes abrir la simulada desde el aviso de la máquina y conservar tus guardados.</p>
+<p>Las primeras prácticas de imágenes de Docker usan el Alpine que ya trae la máquina. Puedes probar la búsqueda y la descarga de Docker Hub cuando tengas conexión.</p>
+</section></main>
+
+<footer class="site-footer">
+  <div class="site-footer-brand">S2KTUX</div>
+  <div class="site-footer-tagline">Aprender, practicar y compartir.</div>
+  <div class="site-footer-links">
+    <a href="../sobre.html">Sobre</a>
+    <a href="https://www.youtube.com/@S2KTUX/featured" target="_blank" rel="noopener">YouTube</a>
+    <a href="https://www.linkedin.com/in/alai-molina-delgado-563b70184" target="_blank" rel="noopener">LinkedIn</a>
+  </div>
+  <div data-copyright class="site-footer-copy">© 2026 S2KTUX · Aprende Linux, gratis · Comunidad abierta</div>
+</footer>
+</div>
+
+</body>
+</html>

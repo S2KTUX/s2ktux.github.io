@@ -1,5 +1,5 @@
 {
-  "version": "3.12",
+  "version": "3.13",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -37,6 +37,16 @@
       "texto": "Revisar si la validación con OpenAPI mejora el simulador de Kubernetes, aprovechando sus objetos y controladores actuales sin reconstruirlo innecesariamente."
     },
     {
+      "id": "kubernetes-cobertura-simulada",
+      "tema": "Kubernetes",
+      "texto": "Revisar las clases prácticas que aún quedan sin ejercicios en la versión simulada y añadir solo los que su terminal pueda comprobar."
+    },
+    {
+      "id": "red-laboratorios-relay",
+      "tema": "Laboratorios",
+      "texto": "Recuperar la conexión a Internet de las máquinas cuando se renueve el certificado del servicio de red y comprobar el acceso desde los tres laboratorios."
+    },
+    {
       "id": "aws-preguntas",
       "tema": "Más adelante",
       "texto": "Cuando exista un curso de AWS, plantear un banco de preguntas con explicaciones como el de LPIC-1."
@@ -53,6 +63,22 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.13",
+      "fecha": "2026-12-10",
+      "resumen": "El laboratorio de Kubernetes explica mejor qué impide comprobar una práctica, y las preguntas solo se marcan como resueltas cuando corresponde.",
+      "cambios": [
+        "Kubernetes reconoce el retorno de Bash aunque la salida del último comando no termine en un salto de línea. El corrector distingue una consola ocupada, un clúster que no responde y una práctica incompleta.",
+        "En el CKA simulado puedes finalizar el intento y volver al modo práctica desde la misma terminal. El CKA real recomienda usar una ventana normal para conservar el intento.",
+        "El CKA real ajusta la conexión de la terminal principal en Firefox y mantiene HTTPS y la validación del certificado.",
+        "Las comprobaciones fallidas marcan la práctica como Intentada. Puedes resolverla y volver a comprobar para que pase a Resuelta, o marcarla tú.",
+        "Docker comprueba que el primer contenedor siga en marcha y use la imagen Alpine de la práctica.",
+        "El navegador elimina las cachés antiguas de las páginas y conserva las bases de las máquinas y los guardados.",
+        "Los tres cursos enlazan directamente con su versión simulada. Kubernetes simulado suma diez prácticas, entre ellas sondas de readiness, Jobs, Kustomize y la declaración de una cuota de Pods.",
+        "Si falla el arranque de Kubernetes en modo práctica, puedes abrir la simulada desde el aviso de la máquina y conservar tus guardados.",
+        "Las primeras prácticas de imágenes de Docker usan el Alpine que ya trae la máquina. Puedes probar la búsqueda y la descarga de Docker Hub cuando tengas conexión."
+      ]
+    },
     {
       "version": "3.12",
       "fecha": "2026-12-04",

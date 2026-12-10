@@ -2,7 +2,7 @@ import { exercises } from './v86-exercises.mjs?v=20261204-diagnostico';
 import {renderSolutions} from '../lab-solutions.mjs?v=20261114';
 import {solutionsFor} from '../solution-options.mjs?v=20261020-aprendizaje';
 import {mountGroups} from '../lab-groups.mjs?v=20261020-aprendizaje';
-import {practiceProgress} from '../practice-progress.mjs?v=20261021-resueltas';
+import {practiceProgress} from '../practice-progress.mjs?v=20261210-intentada';
 import {renderPracticeResult} from '../practice-feedback.mjs?v=20261204-diagnostico';
 
 export function mountExercisePanel(root, runCheck) {

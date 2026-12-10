@@ -2,14 +2,17 @@ import {extraExercises} from './docker-exercises-extra.mjs';
 import {commonPractice} from '../../practice-common.mjs';
 import {withHTTPWait} from '../solution-options.mjs?v=20261018';
 import {learningDocker} from '../learning-docker.mjs?v=20261021-resueltas';
-import {buildDockerBank} from '../docker-objectives.mjs?v=20261204-diagnostico';
+import {buildDockerBank} from '../docker-objectives.mjs?v=20261210-imagen-local';
 const running=name=>`test "$(docker inspect -f '{{.State.Running}}' ${name})" = true`;
 const published=(name,port)=>`docker inspect -f '{{range (index .HostConfig.PortBindings "80/tcp")}}{{.HostPort}}{{end}}' ${name} | grep -qx ${port}`;
 const mounted=(name,type,source,target)=>`docker inspect -f '{{range .Mounts}}{{.Type}} {{if .Name}}{{.Name}}{{else}}{{.Source}}{{end}} {{.Destination}}{{println}}{{end}}' ${name} | grep -Fxq '${type} ${source} ${target}'`;
 const nginx='s2ktux/nginx-lab:2',alpine='alpine:3.23';
 export const exercises=buildDockerBank([
- {id:'alpine',class:1,title:'Prepara Alpine',goal:'Localiza Alpine en Docker Hub y comprueba que tienes disponible alpine:3.23.',solution:'docker search alpine\ndocker images alpine\n# Para descargar otra copia o actualizar esa etiqueta:\ndocker pull --platform linux/386 alpine:3.23',checks:[['Imagen disponible','docker image inspect alpine:3.23 >/dev/null']]},
- {id:'primer',class:1,solution:`docker run -d --name primer-alpine ${alpine} sleep 3600\ndocker ps`,checks:[['Contenedor activo',running('primer-alpine')]]},
+ {id:'alpine',class:1,title:'Prepara Alpine',goal:'Comprueba que la imagen alpine:3.23 que trae el laboratorio está disponible. Si tienes Internet, puedes buscarla también en Docker Hub.',solution:'docker image ls alpine\ndocker image inspect alpine:3.23',checks:[['Imagen disponible','docker image inspect alpine:3.23 >/dev/null']]},
+ {id:'primer',class:1,solution:`docker run -d --name primer-alpine ${alpine} sleep 3600\ndocker ps`,checks:[
+  ['El contenedor primer-alpine debe estar en ejecución.',running('primer-alpine')],
+  ['El contenedor debe usar la imagen Alpine del laboratorio.',`image=$(docker image inspect -f '{{.Id}}' ${alpine}) && test "$(docker container inspect -f '{{.Image}}' primer-alpine)" = "$image"`],
+ ],checkFeedback:[null,{dependsOn:0}]},
  {id:'ciclo',class:1,solution:`docker run -d --name ciclo ${alpine} sleep 3600\ndocker stop ciclo\ndocker start ciclo\ndocker restart ciclo\ndocker ps`,checks:[['Estado final activo',running('ciclo')]]},
  {id:'web',class:1,solution:`docker run -d --name web -p 8080:80 ${nginx}\ncurl http://localhost:8080`,checks:[['Contenedor activo',running('web')],['Puerto publicado',published('web',8080)],['Servicio HTTP','curl -fsS --max-time 5 http://127.0.0.1:8080/ >/dev/null']]},
  {id:'diagnostico',class:1,solution:'docker inspect web\ndocker logs web\ndocker top web\ndocker port web',checks:[]},

@@ -1,11 +1,11 @@
 import {NIVELES,urlNivel,cambiarNivel} from './niveles.mjs';
 import {clasesNivel,claseDesdeURL} from './clases-curso.mjs';
 import {ejerciciosClase,ejerciciosExamen} from './ejercicios-niveles.mjs?v=526ec4ae7cd223ed';
-import {comprobarPractica,prepararPractica} from './motor-practicas.mjs?v=c1895842b4b59a97';
+import {comprobarPractica,prepararPractica} from './motor-practicas.mjs?v=3e7fb95f619f5d49';
 import {claseDisponible,nivelDisponible} from './disponibilidad-curso.mjs?v=88821d6eaeb21bd5';
 import {renderSolutions} from '../../lab-solutions.mjs?v=20261020-aprendizaje';
 import {solutionsFor} from '../../solution-options.mjs?v=20261020-aprendizaje';
-import {practiceProgress} from '../../practice-progress.mjs?v=20261021-resueltas';
+import {practiceProgress} from '../../practice-progress.mjs?v=20261210-intentada';
 import {urlEscenarioCurso,entornoEjercicio,clasePermitidaEscenario} from './escenarios-curso.mjs?v=4fe1a4528b2e23b6';
 
 export function solicitarPersistenciaEnSegundoPlano(request=()=>navigator.storage?.persist?.()){
@@ -110,6 +110,7 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
   $('exercise-setup').hidden=$('exercise-prepare').hidden=!needsPreparation;$('exercise-prepare').disabled=blocked||!state.initialized||prepared.has(current?.id);
   $('start-cluster').hidden=false;
   $('start-cluster').disabled=blocked||learningMode!=='practice'||!nivelDisponible(level)||!claseDisponible(activeClass)||state.nodeCount>0;
+  $('startup-alternative').hidden=state.busy||state.initialized||state.nodeCount===0;
   $('nodes').hidden=false;$('lab-idle').hidden=$('nodes').childElementCount>0;
   $('node-controls').hidden=state.nodeCount===0;
   document.querySelector('.lab-controls').setAttribute('aria-busy',String(state.busy));

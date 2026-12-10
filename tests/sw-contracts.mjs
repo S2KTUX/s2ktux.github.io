@@ -180,12 +180,21 @@ for(const lab of ['linux-real','docker-real'])assert.equal(await dispatchFetch({
 
 await memoryCaches.open('unrelated-app-v1');
 await memoryCaches.open('s2ktux-v12');
+await memoryCaches.open('s2ktux-static-v41-012345abcdef');
+await memoryCaches.open('s2ktux-pages-v41-012345abcdef');
+await memoryCaches.open('s2ktux-media-v41-012345abcdef');
 await memoryCaches.open('s2ktux-kubernetes-base-v6');
+await memoryCaches.open('s2ktux-kubernetes-base-v6-012345abcdef');
+const activeVersion=source.match(/const VERSION = '([^']+)'/)[1];
+await memoryCaches.open('s2ktux-static-'+activeVersion);
 const activateEvent = lifetimeEvent();
 handlers.activate(activateEvent);
 await activateEvent.done();
 assert.ok(buckets.has('unrelated-app-v1'), 'Activation must preserve caches not owned by S2KTUX');
 assert.ok(!buckets.has('s2ktux-v12'), 'Activation must remove obsolete S2KTUX caches');
+for(const kind of ['static','pages','media'])assert.ok(!buckets.has('s2ktux-'+kind+'-v41-012345abcdef'));
+assert.ok(buckets.has('s2ktux-static-'+activeVersion));
 assert.ok(buckets.has('s2ktux-kubernetes-base-v6'), 'Una actualización del shell no borra las bases de los laboratorios');
+assert.ok(buckets.has('s2ktux-kubernetes-base-v6-012345abcdef'));
 
 console.log('service worker contracts: versioning, routing, fallback and bounded caches are valid');

@@ -13,7 +13,7 @@ for(const mode of ['linux','docker','kubernetes'])test(mode+' simulado · clase,
   await page.evaluate(()=>globalThis.__s2ktuxTestSolve());await page.selectOption('#chal-select-class','1');
   await expect(page.locator('[data-practice-title]')).toHaveText('Redirecciones · I');await page.click('#chal-check');await expect(page.locator('#chal-result')).toContainText('TODAVÍA NO');
   await command(page,'echo Hola > /root/salida.txt');await page.click('#chal-check');await expect(page.locator('#chal-result')).toContainText('CONSEGUIDO');await expect(page.locator('#chal-select')).toHaveAttribute('data-progress','completed');await expect(page.locator('#chal-select option:checked')).toContainText('Resuelta · ');
-  await command(page,'echo Distinto > /root/salida.txt');await page.click('#chal-check');await expect(page.locator('#chal-result')).toContainText('TODAVÍA NO');await expect(page.locator('#chal-result')).toContainText('El contenido de /root/salida.txt no coincide');await expect(page.locator('#chal-select')).toHaveAttribute('data-progress','completed');await expect(page.locator('#chal-select option:checked')).toContainText('Resuelta · ');
+  await command(page,'echo Distinto > /root/salida.txt');await page.click('#chal-check');await expect(page.locator('#chal-result')).toContainText('TODAVÍA NO');await expect(page.locator('#chal-result')).toContainText('El contenido de /root/salida.txt no coincide');await expect(page.locator('#chal-select')).toHaveAttribute('data-progress','attempted');await expect(page.locator('#chal-select option:checked')).toContainText('Intentada · ');
   const filter=page.locator('#chal-select option[data-source-id="grep-i"]');await page.selectOption('#chal-select',await filter.getAttribute('value'));await page.click('#chal-solution');await expect(page.locator('#chal-solution-body')).not.toContainText('printf');await expect(page.locator('#chal-solution-body')).toContainText('# Solución 1\n\n');
   await page.selectOption('#chal-select-class','exam');await expect(page.locator('#chal-select option').first()).toHaveAttribute('data-source-id','repaso-usuarios');
   await expect(page.locator('#chal-body')).toContainText('Cuentas de un equipo');
@@ -39,6 +39,39 @@ for(const mode of ['linux','docker','kubernetes'])test(mode+' simulado · clase,
   await page.selectOption('#chal-select-class','13');await page.click('#chal-solution');await expect(page.locator('#chal-solution-body')).toContainText('kubectl config current-context');
  }
  await page.selectOption('#chal-select-class','free');await expect(page.locator('#chal-select').locator('..')).toBeHidden();await expect(page.locator('#chal-body')).toBeEmpty();await expect(page.locator('#chal-check')).toBeHidden();expect(errors).toEqual([]);
+});
+test('Kubernetes simulado · las prácticas añadidas rechazan el inicio y aceptan su solución',async({page})=>{
+ await page.goto('/terminal.html?mode=kubernetes&enter=1');
+ await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
+ for(const [lesson,id] of [[3,'replicaset'],[8,'resourcequota'],[9,'readiness'],[16,'daemonset'],[17,'statefulset'],[18,'job'],[18,'cronjob'],[19,'node-selector'],[29,'hpa'],[30,'kustomize-resources']]){
+  await test.step(id,async()=>{
+   await page.selectOption('#chal-select-class',String(lesson));
+   const entry=page.locator(`#chal-select option[data-source-id="sim-k8s-${id}"]`);
+   await expect(entry).toHaveCount(1);
+   await page.selectOption('#chal-select',await entry.getAttribute('value'));
+   await page.click('#chal-check');await expect(page.locator('#chal-result')).toContainText('TODAVÍA NO');
+   if(id==='resourcequota'){
+    await command(page,'kubectl create quota dos-pods --hard=pods=2 --dry-run=client -o json');
+    await expect(page.locator('#term-body')).toContainText('"kind": "ResourceQuota"');
+    await page.click('#chal-check');await expect(page.locator('#chal-result')).toContainText('TODAVÍA NO');
+    await command(page,'kubectl create quota dos-pods --hard=pods=3');
+    await page.click('#chal-check');await expect(page.locator('#chal-result')).toContainText('TODAVÍA NO');
+    await command(page,'kubectl delete quota dos-pods');
+   }
+   await page.click('#chal-solution');
+   const solution=await page.locator('#chal-solution-body pre code').first().textContent();
+   const source=solution.replace(/^# Solución \d+\n\n/,'').trim();
+   const heredoc=source.match(/^cat > (\S+) <<'EOF'\n([\s\S]+?)\nEOF\n/m);
+   const remaining=heredoc?source.slice(heredoc.index+heredoc[0].length):source;
+   if(heredoc){
+    for(const line of source.slice(0,heredoc.index).split('\n').filter(Boolean))await command(page,line);
+    const yaml=heredoc[2].replaceAll('\\','\\\\').replaceAll('%','%%').replaceAll('\n','\\n');
+    await command(page,`printf '${yaml}\\n' > ${heredoc[1]}`);
+   }
+   for(const line of remaining.split('\n'))await command(page,line);
+   await expect(async()=>{await page.click('#chal-check');await expect(page.locator('#chal-result')).toContainText('CONSEGUIDO',{timeout:500});}).toPass({timeout:5000});
+  });
+ }
 });
 test('Linux · títulos del curso, parejas y referencia sin arrancar',async({page})=>{
  const navigations=[];page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations.push(frame.url());});await page.goto('/laboratorios/linux-real/');

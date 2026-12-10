@@ -72,7 +72,7 @@ self.addEventListener('activate', event => {
     await Promise.all(names
       // Solo las cachés del shell. Las bases de las máquinas tienen su propia
       // gestión y no deben borrarse al cambiar las estadísticas de la web.
-      .filter(name => name.startsWith(CACHE_PREFIX) && /^s2ktux-(?:(?:static|pages|media)-)?v\d+$/.test(name) && !CURRENT_CACHES.has(name))
+      .filter(name => name.startsWith(CACHE_PREFIX) && /^s2ktux-(?:v\d+|(?:static|pages|media)-v\d+(?:-[a-f0-9]{12})?)$/.test(name) && !CURRENT_CACHES.has(name))
       .map(name => caches.delete(name)));
   })());
 });

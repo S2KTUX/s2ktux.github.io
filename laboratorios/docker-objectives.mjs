@@ -2,7 +2,7 @@ const alpine='alpine:3.23',nginx='s2ktux/nginx-lab:2';
 const active=name=>`test "$(docker inspect -f '{{.State.Running}}' ${name})" = true`;
 const newTasks=[];
 const add=(id,goal,solution,check)=>newTasks.push({id,goal,solution,checks:typeof check==='string'?[[goal,check]]:check});
-add('imagen-etiqueta','Descarga Alpine 3.23 y añade la etiqueta practica/alpine:1, conservando la original.',`docker pull ${alpine}\ndocker tag ${alpine} practica/alpine:1\ndocker images`,`test "$(docker image inspect -f '{{.Id}}' ${alpine})" = "$(docker image inspect -f '{{.Id}}' practica/alpine:1)"`);
+add('imagen-etiqueta','Usa la imagen Alpine 3.23 que trae el laboratorio y añade la etiqueta practica/alpine:1. Conserva la original.',`docker tag ${alpine} practica/alpine:1\ndocker images`,`test "$(docker image inspect -f '{{.Id}}' ${alpine})" = "$(docker image inspect -f '{{.Id}}' practica/alpine:1)"`);
 add('dos-contenedores','Deja activos primero y segundo desde Alpine 3.23 con sleep 3600. Deben ser dos contenedores distintos que usan la misma imagen.',`docker run -d --name primero ${alpine} sleep 3600\ndocker run -d --name segundo ${alpine} sleep 3600\ndocker ps`,[
  ['El contenedor primero debe estar en ejecución.',active('primero')],
  ['El contenedor segundo debe estar en ejecución.',active('segundo')],

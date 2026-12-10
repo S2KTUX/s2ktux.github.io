@@ -63,6 +63,12 @@ for(const task of tasks){
  const partial=await comprobarPractica(task,async(node,label)=>({ok:!label.startsWith('Comprobar '+task.title)&&!label.startsWith('Revisar '+task.title)}));assert.equal(partial.state,'incomplete');
  let clock=0;
  const failure=await comprobarPractica(task,async()=>{throw Error('UART sin respuesta');},{now:()=>clock,sleep:async ms=>{clock+=ms;}});assert.equal(failure.state,'unverified');
- if(task.preflight)assert.equal(clock,180000,'Agotar el plazo virtual de recuperación sin esperas reales en la prueba');
+ assert.equal(failure.reason,'console-transport');
+ assert.equal(clock,0,'Un fallo de transporte no es una caída de la API');
+ if(task.preflight){
+  const unavailable=await comprobarPractica(task,async()=>({ok:false}),{now:()=>clock,sleep:async ms=>{clock+=ms;}});
+  assert.equal(unavailable.reason,'api-unavailable');
+  assert.equal(clock,180000,'Reintentar solo cuando la consola confirma que la API no está disponible');
+ }
 }
 console.log('Banco conjunto 29–34: 18 candidatos, API caída solo en copia desechable, sintaxis shell, límites UART y resultados de transporte. No sustituye la aceptación nativa.');

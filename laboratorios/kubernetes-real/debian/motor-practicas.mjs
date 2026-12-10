@@ -1,26 +1,26 @@
 // Un fallo de transporte no equivale a un ejercicio mal resuelto.
 export async function comprobarPractica(task,run,{now=Date.now,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
+ if(!task?.id||typeof task.check!=='string'||!task.check.trim())throw Error('Práctica sin comprobador');
+ const unverified=(reason,message)=>({id:task.id,state:'unverified',passed:null,reason,message});
+ const recoveringMessage='El clúster se está recuperando, vuelve a intentarlo';
  const deadline=now()+180000;
  const health=async()=>{
+  const script=("set -eu; "+task.preflight).replaceAll("'","'\\''");
   let recovering=false;
-  do{
-   try{
-    const remaining=deadline-now();
-    const seconds=Math.max(1,Math.min(25,Math.floor((remaining-2000)/1000)));
-    const script=("set -eu; "+task.preflight).replaceAll("'","'\\''");
-    const result=await run('controlplane',recovering?'El clúster se está recuperando, vuelve a intentarlo':'Comprobar disponibilidad antes de corregir',"timeout -k 2 "+seconds+" sh -c '"+script+"'",Math.max(1,Math.min(45000,remaining)));
-    if(result?.ok===true)return true;
-   }catch{}
+  for(let remaining=deadline-now();remaining>=1000;remaining=deadline-now()){
+   const seconds=Math.max(1,Math.min(25,Math.floor((remaining-2000)/1000)));
+   const result=await run('controlplane',recovering?recoveringMessage:'Comprobar disponibilidad antes de corregir',"timeout -k 2 "+seconds+" sh -c '"+script+"'",Math.min(45000,remaining));
+   if(result?.ok===true)return true;
+   if(result?.ok!==false)throw Error('La consola no devolvió el resultado de la comprobación de salud');
    recovering=true;
-   if(now()>=deadline)return false;
-   await sleep(Math.min(5000,deadline-now()));
-  }while(now()<deadline);
+   const pause=Math.min(5000,deadline-now());
+   if(pause>0)await sleep(pause);
+  }
   return false;
  };
- if(!task?.id||typeof task.check!=='string'||!task.check.trim())throw Error('Práctica sin comprobador');
  try{
   if(task.preflight){
-   if(!await health())return {id:task.id,state:'unverified',passed:null,message:'El clúster se está recuperando, vuelve a intentarlo'};
+   if(!await health())return unverified('api-unavailable',recoveringMessage);
   }
   let result=await run('controlplane','Comprobar '+task.title,'set -eu; '+task.check,180000);
   // Una incorporación no queda acreditada solo por ver Ready desde el CP:
@@ -42,12 +42,17 @@ export async function comprobarPractica(task,run,{now=Date.now,sleep=ms=>new Pro
    }
    if(task.preflight){
     const health=await run('controlplane','Comprobar disponibilidad después de corregir','set -eu; '+task.preflight,45000);
-    if(health?.ok!==true)return {id:task.id,state:'unverified',passed:null,message:'El clúster dejó de responder durante la comprobación. No se ha calificado el ejercicio.'};
+    if(health?.ok===false)return unverified('api-unavailable','El clúster dejó de responder durante la comprobación. No se ha calificado el ejercicio.');
+    if(health?.ok!==true)throw Error('La consola no devolvió el resultado de la comprobación de salud');
    }
    return {id:task.id,state:'incomplete',passed:false,message};
   }
   throw Error('El comprobador no ha recibido un resultado válido');
- }catch(error){return {id:task.id,state:'unverified',passed:null,message:'No se ha podido comprobar el ejercicio: '+String(error.message||error)};}
+ }catch(error){
+  const message=String(error?.message||error);
+  if(/^Espera al prompt vacío\b/.test(message))return unverified('console-busy','La consola está ocupada. Termina el comando o sal del editor y vuelve a comprobar.');
+  return unverified('console-transport','No se ha podido comprobar el ejercicio desde la consola: '+message);
+ }
 }
 export async function prepararPractica(task,run,{environment='course'}={}){
  if(task.environment&&task.environment!==environment)throw Error('Esta práctica necesita un entorno independiente: '+task.environment+'. No se modifica la sesión actual.');

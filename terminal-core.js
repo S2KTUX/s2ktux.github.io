@@ -18933,7 +18933,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
     let examState = null,
       examTimer = null;
     try {
-      examState = JSON.parse(localStorage.getItem(EXAM_KEY) || "null");
+      if (IS_EXAM) examState = JSON.parse(localStorage.getItem(EXAM_KEY) || "null");
     } catch (e) {}
     if (MODE === "kubernetes" && examPanel) examPanel.dataset.show = "1";
     if (
@@ -18995,7 +18995,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
       examActive = false;
       if (examTimer) clearInterval(examTimer);
       btnEl.style.display = "";
-      if (examFinish) examFinish.style.display = "none";
+      if (examFinish) examFinish.hidden = true;
       if (examStart) examStart.style.display = "";
       if (examClock) examClock.textContent = "Resultado: " + total + "%";
       resEl.innerHTML =
@@ -19020,11 +19020,11 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
       if (left <= 0) finishExam(true);
     };
     const syncExamUI = () => {
-      if (MODE !== "kubernetes") return;
+      if (!IS_EXAM) return;
       if (examActive) {
         btnEl.style.display = "none";
         if (examStart) examStart.style.display = "none";
-        if (examFinish) examFinish.style.display = "";
+        if (examFinish) examFinish.hidden = false;
         tickExam();
         examTimer = setInterval(tickExam, 1000);
       } else if (examState && examState.score != null && examClock)
