@@ -74,9 +74,10 @@ async function saveAttempt(){
 $('save-exam').onclick=()=>saveAttempt();
 async function begin(resume){
  $('begin-exam').disabled=$('resume-exam').disabled=true;$('exam-error').textContent='';
+ $('cluster-status').textContent=say('Abriendo el simulacro…','Opening the mock exam…');
  try{
   globalThis.kubeDebianExamResumeRequested=resume;
-  await import('./multinodo.mjs?v=78edf7835115f4be');
+  await import('./multinodo.mjs?v=ae70616ca0f7e863');
   document.querySelector('h1').textContent=say('Simulacro CKA','CKA mock exam');
   await $('start-cluster').onclick();
   if(!globalThis.kubeDebianClusterReady||globalThis.kubeDebianClusterErrors?.length)throw Error(say('El clúster no está disponible. No ha comenzado el tiempo.','The cluster is not ready. The timer has not started.'));
@@ -95,7 +96,7 @@ async function begin(resume){
   globalThis.ckaExam={get attempt(){return attempt;},finish,save:saveAttempt,get tasks(){return TAREAS_CKA;}};
   if(attempt.finishedAt&&results){finishing=true;$('exam-attempt').hidden=true;showResults(informeCKA(results,attempt));$('cluster-status').textContent=say('Evaluación finalizada.','Assessment complete.');return;}
   clock();if(!finishing){interval=setInterval(clock,1000);autosave=setInterval(()=>{if(!finishing&&[...globalThis.kubeDebianClusterNodes.values()].every(node=>node.window.kubeDebianSnapshot.idle))saveAttempt();},300000);if(!resume)await saveAttempt();else $('exam-save-status').textContent=say('Intento recuperado del último guardado.','Attempt restored from the last save.');}
- }catch(error){$('exam-error').textContent=String(error.message||error);}
+ }catch(error){$('exam-error').textContent=say('No se pudo preparar el CKA real. Puedes usar el CKA simulado. ','Could not prepare the real CKA lab. You can use the simulated CKA. ')+String(error.message||error);}
 }
 $('begin-exam').onclick=()=>{if(!$('resume-exam').hidden&&!confirm(say('¿Empezar otro examen? Su primer guardado sustituirá el intento anterior.','Start another exam? Its first save will replace the previous attempt.')))return;return begin(false);};
 $('resume-exam').onclick=()=>begin(true);
@@ -104,3 +105,5 @@ window.addEventListener('beforeunload',event=>{if(attempt&&!attempt.finishedAt){
 // El acceso se habilita en la portada después de la aceptación nativa.
 document.querySelector('#save-cluster').style.display='none';document.querySelector('#reset-cluster').style.display='none';
 renderIndex();
+$('cluster-status').textContent=say('Listo para preparar.','Ready to prepare.');
+$('begin-exam').disabled=$('resume-exam').disabled=false;

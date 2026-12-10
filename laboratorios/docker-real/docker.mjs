@@ -98,3 +98,5 @@ practiceProgress({mode:'docker-real',select:choose,feedback});
 toggle.onclick=()=>{solution.hidden=!solution.hidden;toggle.textContent=solution.hidden?'Ver solución':'Ocultar solución';toggle.setAttribute('aria-expanded',String(!solution.hidden));};
 globalThis.dockerCheck=async id=>{const e=exercises.find(e=>e.id===id);if(!e)throw Error('Ejercicio desconocido.');const promise=checker.run(e);busy=true;save.disabled=true;reset.disabled=true;choose.disabled=classChoose.disabled=true;check.disabled=true;toggle.disabled=true;try{return await promise;}finally{busy=false;save.disabled=!vm;reset.disabled=false;choose.disabled=classChoose.disabled=false;toggle.disabled=false;syncPractice();}};
 check.onclick=async()=>{feedback.dataset.result='pending';feedback.textContent='Comprobando…';try{const exercise=selected(),result=await dockerCheck(exercise.id);renderPracticeResult(feedback,result,exercise);}catch(e){feedback.dataset.result='error';feedback.textContent=e.message;}};
+status.textContent='Listo para iniciar.';
+start.disabled=reset.disabled=false;

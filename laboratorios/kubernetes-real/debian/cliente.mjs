@@ -339,3 +339,7 @@ reset.onclick=async()=>{
  catch(error){status.textContent='No se ha borrado: '+(error.message||error);busy=false;save.disabled=!kubeDebianReady;reset.disabled=false;}
 };
 window.addEventListener('pagehide',()=>{internet?.destroy();vm?.destroy();});
+// Inicio estado de la interfaz del nodo
+status.textContent='Listo para iniciar.';
+start.disabled=false;
+// Fin estado de la interfaz del nodo

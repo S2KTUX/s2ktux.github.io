@@ -16,6 +16,8 @@ assert.equal(revisionPreparacion(transport,profile),hash,'Cambiar el transporte 
 const examConsole=[...files,{path:'debian/cliente.mjs',source:'arranque nativo\n'}];
 const examWithTransport=[...files,{path:'debian/cliente.mjs',source:'arranque nativo\n// Inicio perfil interactivo del examen\nexportar ajuste después de abrir la consola\n// Fin perfil interactivo del examen\n'}];
 assert.equal(revisionPreparacion(examWithTransport,profile),revisionPreparacion(examConsole,profile),'El transporte de la consola del examen conserva la revisión de la base');
+const nodeInterface=[...files,{path:'debian/cliente.mjs',source:'arranque nativo\n// Inicio estado de la interfaz del nodo\nstart.disabled=false;\n// Fin estado de la interfaz del nodo\n'}];
+assert.equal(revisionPreparacion(nodeInterface,profile),revisionPreparacion(examConsole,profile),'Habilitar el botón del nodo antes de iniciar la VM no cambia la base');
 assert.notEqual(revisionPreparacion(files,{...profile,materials:true}),hash,'Activar materiales modifica la preparación');
 assert.notEqual(revisionPreparacion(files,{...profile,policies:true}),hash);
 const optional=[...files,{path:'debian/gateway-curso.mjs',source:'addon1'},{path:'debian/materiales-curso.mjs',source:'archive1'}],editedOptional=optional.map(file=>({...file,source:file.source.replace('addon1','addon2').replace('archive1','archive2')}));
