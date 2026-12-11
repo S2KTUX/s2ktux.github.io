@@ -1,5 +1,5 @@
 {
-  "version": "3.13",
+  "version": "3.14",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -63,6 +63,15 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.14",
+      "fecha": "2026-12-11",
+      "resumen": "El simulacro CKA reduce la espera antes de abrir las terminales de sus dos nodos.",
+      "cambios": [
+        "El CKA crea los espacios del examen reutilizando la conexión con la API. Los controladores empiezan a crear las cuentas mientras se ajusta su carga, y el reloj arranca cuando las tareas están preparadas.",
+        "Puedes recuperar los intentos guardados y seguir usando una base limpia que ya tengas en el navegador."
+      ]
+    },
     {
       "version": "3.13",
       "fecha": "2026-12-10",
