@@ -21,7 +21,7 @@ export function validarBaseExamen(manifest,revision){
  return manifest;
 }
 export async function cargarBaseExamen(config,{revision,compatibleRevisions=[],sessions,notify=()=>{},fetcher=fetch,download}={}){
- if(!sha(config?.sha256)||!sha(revision)||!Array.isArray(compatibleRevisions)||compatibleRevisions.length>4||compatibleRevisions.some(value=>!sha(value))||config.revision!==revision&&!compatibleRevisions.includes(config.revision))throw Error('Revisión de examen no autorizada');
+ if(!sha(config?.sha256)||!sha(revision)||!Array.isArray(compatibleRevisions)||compatibleRevisions.length>8||compatibleRevisions.some(value=>!sha(value))||config.revision!==revision&&!compatibleRevisions.includes(config.revision))throw Error('Revisión de examen no autorizada');
  const url=new URL(config.url);
  if(url.origin!=='https://raw.githubusercontent.com'||!/^\/S2KTUX\/s2ktux\.github\.io\/[a-f0-9]{40}\/kubernetes\/examen-v1\/cluster\.json$/.test(url.pathname)||url.search||url.hash)throw Error('Origen del examen no autorizado');
  const response=await fetcher(url,{signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Base de examen no disponible');

@@ -32,7 +32,6 @@ export async function prepararExamenCKA(run,context){
  await prepararCredencialExamen(run);
  if(context.prepared===true){
   await comprobarRuntimeExamen(run);
-  await prepararCargaControladoresExamen(run,{scenario:'cka-exam',fresh:true,studentSession:false});
   await prepararEjerciciosCKA(run,{fresh:true,prepared:true});
   return;
  }
@@ -63,8 +62,11 @@ export async function prepararEjerciciosCKA(run,context){
  // El servidor mantiene la validación estricta. Evitar que el cliente Go
  // descargue otra vez todo OpenAPI para construir una lista de namespaces.
  const names=TAREAS_CKA.map(task=>'examen-'+task.id).join(' ');
- const created=await run('controlplane','Crear los namespaces del simulacro',`set -eu; for name in ${names}; do curl --fail --silent --show-error --max-time 20 --cacert /etc/kubernetes/pki/ca.crt --cert "$S2KTUX_CKA_CERT" --key "$S2KTUX_CKA_KEY" -H 'Content-Type: application/json' --data '{"apiVersion":"v1","kind":"Namespace","metadata":{"name":"'"$name"'"}}' 'https://127.0.0.1:6443/api/v1/namespaces?fieldValidation=Strict' >/dev/null; done`,120000);
+ const created=await run('controlplane','Crear los namespaces del simulacro',`set -eu; set --; for name in ${names}; do if test "$#" -gt 0; then set -- "$@" --next; fi; set -- "$@" --fail --silent --show-error --max-time 20 --cacert /etc/kubernetes/pki/ca.crt --cert "$S2KTUX_CKA_CERT" --key "$S2KTUX_CKA_KEY" -H 'Content-Type: application/json' --data '{"apiVersion":"v1","kind":"Namespace","metadata":{"name":"'"$name"'"}}' 'https://127.0.0.1:6443/api/v1/namespaces?fieldValidation=Strict'; done; curl --fail-early "$@" >/dev/null`,120000);
  if(created?.ok!==true)throw Error('No se han creado los namespaces del simulacro');
+ // Los controladores recuperados pueden empezar a crear las cuentas mientras
+ // se aplica el límite de carga. Confirmar ambos pasos antes de cargar las tareas.
+ if(context.prepared===true)await prepararCargaControladoresExamen(run,{scenario:'cka-exam',fresh:true,studentSession:false});
  const accounts=await run('controlplane','Esperar las cuentas de los namespaces',`deadline=$(($(date +%s)+180)); until object=$(curl --fail --silent --show-error --max-time 10 --cacert /etc/kubernetes/pki/ca.crt --cert "$S2KTUX_CKA_CERT" --key "$S2KTUX_CKA_KEY" https://127.0.0.1:6443/api/v1/serviceaccounts) && test -n "$object" && printf '%s\\n' "$object" | jq -e '[.items[] | select(.metadata.name=="default" and (.metadata.namespace|startswith("examen-")))] | length==12'; do test "$(date +%s)" -lt "$deadline" || exit 1; sleep 1; done`,240000);
  if(accounts?.ok!==true)throw Error('No se han preparado las cuentas de los namespaces');
  // Los controladores reales crean las ServiceAccounts de estos namespaces.

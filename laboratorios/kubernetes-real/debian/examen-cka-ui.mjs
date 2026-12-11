@@ -1,6 +1,6 @@
 import {renderSolutions} from '../../lab-solutions.mjs';
 import {TAREAS_CKA} from './examen-cka-banco.mjs?v=146843198f26771b';
-import {nuevoIntento,informeCKA,prepararExamenCKA,prepararCredencialExamen,corregirExamenCKA,CKA_CREDENTIAL_DIR} from './examen-cka-motor.mjs?v=8586ddf673b18865';
+import {nuevoIntento,informeCKA,prepararExamenCKA,prepararCredencialExamen,corregirExamenCKA,CKA_CREDENTIAL_DIR} from './examen-cka-motor.mjs?v=0d7210b1b33860e4';
 import {SesionesExamen} from './sesiones-examen.mjs?v=0fb81b015ee71b34';
 const $=id=>document.getElementById(id),english=new URL(location.href).searchParams.get('lang')==='en',lang=english?'en':'es';
 const say=(es,en)=>english?en:es;
@@ -77,7 +77,7 @@ async function begin(resume){
  $('cluster-status').textContent=say('Abriendo el simulacro…','Opening the mock exam…');
  try{
   globalThis.kubeDebianExamResumeRequested=resume;
-  await import('./multinodo.mjs?v=ae70616ca0f7e863');
+  await import('./multinodo.mjs?v=fe0410b445af81c7');
   document.querySelector('h1').textContent=say('Simulacro CKA','CKA mock exam');
   await $('start-cluster').onclick();
   if(!globalThis.kubeDebianClusterReady||globalThis.kubeDebianClusterErrors?.length)throw Error(say('El clúster no está disponible. No ha comenzado el tiempo.','The cluster is not ready. The timer has not started.'));
