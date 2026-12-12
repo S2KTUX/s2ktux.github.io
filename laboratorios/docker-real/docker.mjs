@@ -27,6 +27,47 @@ globalThis.dockerTranscript='';globalThis.dockerErrors=[];globalThis.dockerShell
 function fail(error){dockerErrors.push(error.message||String(error));status.textContent='No se pudo continuar: '+(error.message||error);vm?.stop();save.disabled=true;}
 const display=text=>{visibleTranscript=(visibleTranscript+text).slice(-100000);terminal.write(text);};
 const checker=createDockerChecks(command=>vm.serial0_send(command),()=>!!vm&&!busy&&atPrompt(),display);
+class DockerBootDisk extends ChunkDisk{
+ warming=new Map();
+ restoreFactory=false;
+ async warm(index){
+  const reading=super.chunk(index);
+  this.warming.set(index,reading);
+  try{await reading;}catch{}finally{this.warming.delete(index);}
+ }
+ chunk(index){
+  const speculative=this.warming.get(index);
+  return speculative?speculative.catch(()=>super.chunk(index)):super.chunk(index);
+ }
+ set_state(state){
+  // La restauración instala las escrituras de la VM. Los bloques inmutables
+  // verificados del disco base se pueden conservar en esta primera lectura.
+  const warm=this.restoreFactory?[...this.clean]:[];
+  this.restoreFactory=false;
+  super.set_state(state);
+  for(const [index,bytes] of warm)this.clean.set(index,bytes);
+ }
+}
+// Bloques que el daemon lee al arrancar con esta pareja de disco y checkpoint.
+// Las lecturas de la VM comparten la misma caché, la misma promesa y los mismos SHA.
+const bootDiskBlocks=[
+ 46,33,34,35,405,407,122,148,149,150,151,152,123,124,125,126,127,129,130,131,132,
+ 137,138,139,140,141,142,143,144,145,133,134,135,136,146,147,
+ 236,242,243,244,245,246,237,238,239,240,241,47,247,263,269,219,220,221,222,223,224,225,
+];
+function prefetchBootDisk(disk,factory){
+ if(disk.manifest.sha256!=='7daa60058d6130f440c35dcf10d0206a0852e28c53490ff57b74a92945c80130'||factory.sha256!=='cc71cc22e6b0ea9b317c1c3b37b356c9d9a441d623ea897273918bd9c0efe436')return;
+ disk.restoreFactory=true;
+ let next=0;
+ // Un bloque que no llegue se volverá a solicitar si la máquina lo necesita.
+ async function warm(){
+  while(next<bootDiskBlocks.length){
+   const index=bootDiskBlocks[next++];
+   await disk.warm(index);
+  }
+ }
+ for(let i=0;i<4;i++)void warm();
+}
 function prepareSession(){
  if(initializing||dockerShellReady)return;initializing=true;
  const clock=record?`date -u -s @${Math.floor(Date.now()/1000)} >/dev/null; `:'';
@@ -44,7 +85,7 @@ start.onclick=async()=>{
   const manifest=await (await get('artefactos/disco-v4/disco-fragmentado.json')).json();
   const factory=await (await get('factory.json?v=20261117-release')).json();
   identity=await hashBytes(new TextEncoder().encode(JSON.stringify({manifest,factory:factory.sha256,memory:1024,motor:'c064c94714c4b8eeace32782a4013b6132a2331ba5c008abfd67274cc2d29caf',wasm:'abd512988f39f5c81d4930f564bafa1a6e1e0d5210de9b20e2bdec13fbc318d9',kernel:'65632160583cddbf3f1fbd3749468b3af526d5db75a99c7109e8b4672e23b762',initrd:'7d5b72edc78cab2709ffbf8a67e958a8b34dc769b7b43bbb6eeed1c8ef817965',version:1})));
-  disk=new ChunkDisk(manifest,new URL('artefactos/disco-v4/',import.meta.url),fail);
+  disk=new DockerBootDisk(manifest,new URL('artefactos/disco-v4/',import.meta.url),fail);
   record=await sessions.get(sessionKey);
   previousSessionSha=record?.sha256||null;
   if(record&&record.identity!==identity){
@@ -53,6 +94,7 @@ start.onclick=async()=>{
   }
   let initial=record?{buffer:await sessions.unpack(record,identity)}:undefined;
   if(!initial){
+   prefetchBootDisk(disk,factory);
    const base=new URL(document.querySelector('meta[name=docker-assets-base]').content);
    const chunks=[];
    for(const part of factory.parts){

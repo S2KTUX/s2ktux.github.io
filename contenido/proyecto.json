@@ -1,5 +1,5 @@
 {
-  "version": "3.14",
+  "version": "3.15",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -63,6 +63,15 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.15",
+      "fecha": "2026-12-12",
+      "resumen": "Docker abre antes la terminal cuando tarda en leer el disco.",
+      "cambios": [
+        "Al pulsar Iniciar, el laboratorio descarga en paralelo los bloques de disco que Docker necesita para arrancar.",
+        "Cada bloque se verifica antes de usarlo. Si falla una descarga, la máquina vuelve a pedir el bloque cuando lo necesita."
+      ]
+    },
     {
       "version": "3.14",
       "fecha": "2026-12-11",
