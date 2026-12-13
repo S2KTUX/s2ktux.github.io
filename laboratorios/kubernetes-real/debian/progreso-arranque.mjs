@@ -17,17 +17,20 @@ if (status && nodes) {
   meter.setAttribute('aria-labelledby', phase.id);
   const actions = document.createElement('div');
   actions.className = 'startup-progress-actions';
-  const fallback = document.createElement('a');
-  fallback.href = '/terminal.html?mode=kubernetes&enter=1' + (exam ? '&exam=1' : '');
-  fallback.textContent = exam
-    ? say('Usar el CKA simulado', 'Open the simulated CKA')
-    : 'Usar la práctica simulada';
+  const examFallback = document.getElementById('simulated-exam-link');
+  const fallback = examFallback || document.createElement('a');
+  const fallbackSlot = examFallback?.parentElement;
+  if (!examFallback) {
+    fallback.href = '/terminal.html?mode=kubernetes&enter=1';
+    fallback.textContent = 'Usar la práctica simulada';
+    actions.append(fallback);
+  }
   const retry = document.createElement('button');
   retry.type = 'button';
   retry.hidden = true;
   retry.textContent = say('Volver a intentar', 'Retry');
   retry.onclick = () => location.reload();
-  actions.append(fallback,retry);
+  actions.append(retry);
   panel.append(phase,meter,actions);
   status.parentElement.after(panel);
 
@@ -49,6 +52,10 @@ if (status && nodes) {
     panel.hidden = !failed;
     retry.hidden = !failed;
     if (failed) setPhase(say('El arranque se ha detenido. Tus guardados se conservan.', 'Startup stopped. Your saved sessions are kept.'));
+    else if (fallbackSlot) {
+      fallbackSlot.append(fallback);
+      fallbackSlot.hidden = false;
+    }
   }
 
   function update() {
@@ -56,6 +63,10 @@ if (status && nodes) {
     if (!interval && !done && /^(Recuperando cka-cp1|Abriendo el simulacro|Opening the mock exam)/.test(message)) {
       panel.hidden = false;
       status.setAttribute('aria-live','off');
+      if (fallbackSlot) {
+        actions.prepend(fallback);
+        fallbackSlot.hidden = true;
+      }
       interval = setInterval(update, 350);
     }
     if (!interval) return;

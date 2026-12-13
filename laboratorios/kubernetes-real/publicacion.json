@@ -144,7 +144,7 @@
     {
       "path": "debian/multinodo.html",
       "bytes": 9120,
-      "sha256": "60bdd6f642b38c039779b58e6e31af3fab608c02f482073dac74dd9cb62f765a"
+      "sha256": "036f3996fa75339dd88d11431cf5d2bf737c3bd12f3028dc95804b24afa94118"
     },
     {
       "path": "debian/multinodo.mjs",
@@ -699,7 +699,7 @@
     {
       "path": "debian/examen.html",
       "bytes": 3929,
-      "sha256": "e679bdb219802d8dda0fa23ce721b8177e82569cb4e4e5d2ceebd897c30baeca"
+      "sha256": "d57478e583ea32b8cebe8c6b82c7ed1d39e8a83f251d6436a4f42d816f381396"
     },
     {
       "path": "debian/examen-cka.css",
@@ -748,8 +748,8 @@
     },
     {
       "path": "debian/progreso-arranque.mjs",
-      "bytes": 4379,
-      "sha256": "42b655e06737bf3110fcc3638fe35563f87348e01c0eaeb48a187453f1cb4226"
+      "bytes": 4685,
+      "sha256": "76330253755dc002b27df76bdd001eae659c43f88fcc0f967f6aee85631d7eff"
     }
   ]
 }

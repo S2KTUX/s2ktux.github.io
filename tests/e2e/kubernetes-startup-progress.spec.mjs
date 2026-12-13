@@ -41,6 +41,7 @@ test('el indicador móvil del examen ofrece reintento y simulación al fallar @m
  await expect(page.getByRole('progressbar')).toBeHidden();
  await expect(page.locator(panel)).toContainText('Your saved sessions are kept.');
  await expect(page.locator(panel).getByRole('button',{name:'Retry'})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Open the simulated CKA'})).toHaveCount(1);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth));
  await expect(page.locator('#exam-attempt')).toBeHidden();
  await page.locator(panel).getByRole('link',{name:'Open the simulated CKA'}).click();
