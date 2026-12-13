@@ -21,6 +21,7 @@ const repairKubernetesState=(state,version)=>{
   for(const pod of state.pods||[]){
     if(pod.status==='ErrImagePull'){pod.status='ImagePullBackOff';pod.ready='0/1';pod.lastState='Waiting: ImagePullBackOff';}
     else if(pod.status==='Pending'||pod.status==='ContainerCreating'){
+      if(state.profile==='light'&&['Unschedulable','FailedMount'].includes(pod.reason))continue;
       if(/missing|notfound|does-not-exist/i.test(pod.image||'')){pod.status='ImagePullBackOff';pod.ready='0/1';pod.lastState='Waiting: ImagePullBackOff';}
       else if(/broken|crash/i.test(pod.image||'')){pod.status='CrashLoopBackOff';pod.ready='0/1';pod.restarts=Math.max(1,pod.restarts||0);pod.lastState='Terminated: Error (exit code 1)';}
       else{pod.status='Running';pod.ready='1/1';if(!pod.ip||pod.ip==='<none>')pod.ip='10.244.1.'+(state.nextIp++);}
@@ -28,7 +29,7 @@ const repairKubernetesState=(state,version)=>{
   }
   for(const deployment of state.deployments||[]){
     const owned=(state.pods||[]).filter(pod=>pod.namespace===deployment.namespace&&(pod.owner===deployment.name||(!pod.owner&&pod.name.startsWith(deployment.name+'-'))));
-    for(let index=owned.length;index<(deployment.replicas||1);index+=1){const name=deployment.name+'-'+Math.random().toString(36).slice(2,10);state.pods.push({name,namespace:deployment.namespace||'default',image:deployment.image||'nginx:latest',status:'Running',ready:'1/1',restarts:0,node:'worker-1',ip:'10.244.1.'+(state.nextIp++),owner:deployment.name,labels:deployment.selector||{app:deployment.name},createdAt:Date.now(),lastState:''});state.events.push({reason:'SuccessfulCreate',object:'replicaset/'+deployment.name,message:'Created pod '+name+' while recovering desired state'});}
+    for(let index=owned.length;index<(deployment.replicas||1)&&state.profile!=='light';index+=1){const name=deployment.name+'-'+Math.random().toString(36).slice(2,10);state.pods.push({name,namespace:deployment.namespace||'default',image:deployment.image||'nginx:latest',status:'Running',ready:'1/1',restarts:0,node:'worker-1',ip:'10.244.1.'+(state.nextIp++),owner:deployment.name,labels:deployment.selector||{app:deployment.name},createdAt:Date.now(),lastState:''});state.events.push({reason:'SuccessfulCreate',object:'replicaset/'+deployment.name,message:'Created pod '+name+' while recovering desired state'});}
   }
   return state;
 };

@@ -143,8 +143,8 @@
     },
     {
       "path": "debian/multinodo.html",
-      "bytes": 9120,
-      "sha256": "036f3996fa75339dd88d11431cf5d2bf737c3bd12f3028dc95804b24afa94118"
+      "bytes": 9588,
+      "sha256": "a6029aa492e32bd3483c11d393ae835d2b8814589eb415fa1e9cc4f9dee2661b"
     },
     {
       "path": "debian/multinodo.mjs",

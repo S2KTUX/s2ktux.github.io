@@ -39,7 +39,7 @@
     {
       "id": "kubernetes-cobertura-simulada",
       "tema": "Kubernetes",
-      "texto": "Preparar una práctica ligera de Kubernetes con hasta dos nodos. Ampliar la simulación clase a clase con comprobaciones que reflejen el resultado. Mantener el laboratorio real para las prácticas que necesitan controladores, red o almacenamiento reales y dejar la alta disponibilidad como práctica avanzada."
+      "texto": "Ampliar la práctica ligera de Kubernetes clase a clase con comprobaciones que reflejen el resultado. Mantener el laboratorio real para los ejercicios que necesitan controladores, tráfico o almacenamiento de verdad y dejar alta disponibilidad como práctica avanzada."
     },
     {
       "id": "red-laboratorios-relay",
@@ -66,10 +66,12 @@
     {
       "version": "3.16",
       "fecha": "2026-12-13",
-      "resumen": "Kubernetes y el simulacro CKA muestran qué está pasando mientras arrancan.",
+      "resumen": "Kubernetes muestra cómo arranca y tiene una práctica simulada ligera para empezar enseguida.",
       "cambios": [
         "La barra indica el avance de las descargas que podemos medir. Durante la preparación, el arranque de los nodos y la comprobación del clúster muestra la fase en curso.",
-        "Si el arranque falla, puedes volver a intentarlo o abrir la simulación. Tus guardados se conservan."
+        "Si el arranque falla, puedes volver a intentarlo o abrir la simulación. Tus guardados se conservan.",
+        "La práctica ligera usa dos nodos simulados e incluye ejercicios de Services, recursos, volúmenes, permisos, Ingress y diagnóstico. El simulacro real sigue disponible para trabajar con un clúster de verdad.",
+        "El repaso cronometrado reúne seis tareas de la simulación en 45 minutos. El intento, el tiempo y la nota quedan guardados en el mismo navegador."
       ]
     },
     {

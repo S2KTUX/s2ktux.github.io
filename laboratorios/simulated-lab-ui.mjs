@@ -1,8 +1,9 @@
-export function mountSimulatedLayout(mode){
+export function mountSimulatedLayout(mode,{light=false}={}){
  const main=document.querySelector('#main-content');if(!main||main.dataset.labLayout)return;
  main.dataset.labLayout='shared';main.classList.add('lab-page','simulated-lab-page');
  const name={linux:'Linux',docker:'Docker',kubernetes:'Kubernetes'}[mode];
  const stage=main.querySelector('.terminal-stage'),practice=main.querySelector('.terminal-practice-section');
+ const isExam=new URLSearchParams(location.search).get('exam')==='1';
  main.querySelector('#term-heading').textContent='Laboratorio '+name;
  main.querySelector('#term-eyebrow').hidden=main.querySelector('#term-description').hidden=true;
  const nav=document.createElement('nav');nav.className='lab-modes';nav.setAttribute('aria-label','Modo del laboratorio');
@@ -12,7 +13,7 @@ export function mountSimulatedLayout(mode){
  const previous=document.querySelector('#practice-panel'),panel=document.createElement('section');panel.id='practice-panel';panel.className='lab-practices';
  const practiceLabel=document.createElement('span');practiceLabel.id='practice-title';practiceLabel.className='lab-practice-label';practiceLabel.textContent='Prácticas:';
  const select=document.querySelector('#chal-select'),body=document.querySelector('#chal-body'),check=document.querySelector('#chal-check'),help=document.querySelector('#chal-solution'),solutions=document.querySelector('#chal-solution-body'),result=document.querySelector('#chal-result'),exam=document.querySelector('#exam-panel');
- panel.append(practiceLabel,select,body,check,help,solutions,result);if(exam){exam.hidden=new URLSearchParams(location.search).get('exam')!=='1';panel.prepend(exam);}previous.replaceWith(panel);
+ panel.append(practiceLabel,select,body,check,help,solutions,result);if(exam){exam.hidden=!isExam;panel.prepend(exam);}previous.replaceWith(panel);
  const actionRow=document.createElement('div');actionRow.className='lab-practice-actions';
  document.querySelector('#chal-body').after(actionRow);actionRow.append(document.querySelector('#chal-check'),document.querySelector('#chal-solution'));
  document.querySelector('#chal-solution-body').className='lab-solutions';
@@ -26,12 +27,12 @@ export function mountSimulatedLayout(mode){
  const label=document.createElement('span');label.textContent='Terminal';chrome.prepend(label);
  const footer=document.querySelector('.site-footer');footer.innerHTML='<div class="site-footer-inner"><a class="site-footer-brand" href="/">S2KTUX</a><p>Aprender practicando</p></div>';
  const note=document.createElement('p');note.className='lab-information';
- const small=document.createElement('small');small.textContent='* Versión simulada antigua: no ejecuta programas reales ni reproduce todas sus opciones, tiempos o acceso a Internet. '+(mode==='linux'?'Todas las prácticas se hacen en una misma máquina simulada. Empieza recuperando el acceso a root desde GRUB. ':'');const real=document.createElement('a');real.textContent='Usar el laboratorio real';real.href='/laboratorios/'+mode+'-real/';small.append(real);note.append(small);main.append(note);
+ const small=document.createElement('small');small.dataset.simulatedScope='';small.textContent='* Versión simulada antigua: no ejecuta programas reales ni reproduce todas sus opciones, tiempos o acceso a Internet. '+(mode==='linux'?'Todas las prácticas se hacen en una misma máquina simulada. Empieza recuperando el acceso a root desde GRUB. ':'');const real=document.createElement('a');real.textContent='Usar el laboratorio real';real.href='/laboratorios/'+mode+'-real/';small.append(real);note.append(small);main.append(note);
  const course=document.createElement('p');course.className='lab-information';const courseSmall=document.createElement('small');courseSmall.append('* Tienes el ');const courseLink=document.createElement('a');courseLink.href='/cursos/'+({linux:'rhcsa-9',kubernetes:'kubernetes-cka'}[mode]||mode)+'/';courseLink.textContent='curso de '+name;courseSmall.append(courseLink,' disponible para seguir las prácticas.');course.append(courseSmall);main.append(course);
  if(mode==='linux'){
   const reference=document.createElement('details');reference.className='lab-reference';const summary=document.createElement('summary');summary.textContent='Referencia breve de comandos';reference.append(summary);main.insertBefore(reference,course);
   reference.addEventListener('toggle',async()=>{if(!reference.open||reference.dataset.loaded)return;reference.dataset.loaded='loading';try{const {mountCommandReference}=await import('./command-reference.mjs');const holder=document.createElement('div');mountCommandReference(holder);reference.append(...[...holder.firstElementChild.children].slice(1));reference.dataset.loaded='true';}catch{delete reference.dataset.loaded;const error=document.createElement('p');error.textContent='No se pudo cargar la referencia. Ciérrala y vuelve a abrirla.';reference.append(error);}});
  }
- if(new URLSearchParams(location.search).get('exam')==='1'){main.classList.add('simulated-exam');nav.querySelector('[aria-current]').removeAttribute('aria-current');nav.lastElementChild.setAttribute('aria-current','page');}
- else import('./practice-progress.mjs?v=20261210-intentada').then(({practiceProgress})=>practiceProgress({mode:mode+'-simulado',select,feedback:result}));
+ if(isExam){main.classList.add('simulated-exam');nav.querySelector('[aria-current]').removeAttribute('aria-current');nav.lastElementChild.setAttribute('aria-current','page');}
+ else import('./practice-progress.mjs?v=20261210-intentada').then(({practiceProgress})=>practiceProgress({mode:light?'kubernetes-ligero':mode+'-simulado',select,feedback:result}));
 }

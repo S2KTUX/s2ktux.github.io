@@ -27,10 +27,13 @@ assert.equal(solutionsFor('linux',linux.find(task=>task.sourceId==='sim-01'&&!ta
 // deben consultar el estado actual, no una referencia capturada al cargar la clase.
 const state={k8s:createDefaultKubernetesState('v1.35.0')},tasks=simulatedLearningKubernetes({state,getNode:()=>null});
 const pod=tasks.find(task=>task.title==='Pods · II');assert.equal(pod.check().ok,false);
-state.k8s={...state.k8s,pods:[{name:'herramientas',namespace:'default',status:'Running',fs:{'/tmp/mensaje':'Aprendiendo\n'}}]};assert.equal(pod.check().ok,true);
+state.k8s={...state.k8s,pods:[{name:'herramientas',namespace:'default',status:'Running',image:'busybox',fs:{'/tmp/mensaje':'Aprendiendo\n'}}]};assert.equal(pod.check().ok,false);
+state.k8s.pods[0].image='nginx';assert.equal(pod.check().ok,true);
 state.k8s.pods[0].fs['/tmp/mensaje']='Otro\n';assert.equal(pod.check().ok,false);
 const replicas=tasks.find(task=>task.title==='Deployment · II');assert.equal(replicas.check().ok,false);
-state.k8s={...state.k8s,deployments:[{name:'despliegue',namespace:'default',replicas:2}],pods:[{owner:'despliegue',status:'Running'},{owner:'despliegue',status:'Running'}]};assert.equal(replicas.check().ok,true);
+state.k8s={...state.k8s,deployments:[{name:'despliegue',namespace:'default',replicas:2,image:'nginx'}],pods:Array.from({length:2},()=>({owner:'despliegue',namespace:'default',status:'Running',ready:'1/1',image:'nginx'}))};assert.equal(replicas.check().ok,true);
+state.k8s.pods[0].ready='0/1';assert.equal(replicas.check().ok,false);
+state.k8s.pods[0].ready='1/1';
 state.k8s.pods.pop();assert.equal(replicas.check().ok,false);
 const files={'/tmp/dato':'Conservar'},current={pods:[{name:'util',namespace:'default',createdAt:1,fs:files}]};
 const refreshed=retainPodFiles(current,{pods:[{name:'util',namespace:'default',createdAt:1,status:'Running',fs:{}}]});assert.equal(refreshed.pods[0].fs,files);assert.equal(refreshed.pods[0].status,'Running');

@@ -8,7 +8,8 @@ export function retainPodFiles(current,next){
  }
  return next;
 }
-export const createDefaultKubernetesState = (version) => ({
+export const createDefaultKubernetesState = (version, {light=false}={}) => {
+ const state = {
   namespace: 'default',
   nextIp: 10,
   nodes: [
@@ -31,4 +32,14 @@ export const createDefaultKubernetesState = (version) => ({
     {reason:'NodeNotReady',object:'node/worker-2',message:'Node worker-2 status is now: NodeNotReady'},
   ],
   actions: [], etcdSnapshot: false, upgraded: false,
-});
+ };
+ if (light) {
+   state.profile='light';
+   state.nodes.pop();
+   state.nodes[0].ip='10.10.0.10';
+   state.nodes[1].ip='10.10.0.11';
+   state.events=state.events.filter(event=>event.object!=='node/worker-2');
+   state.pods.find(pod=>pod.name==='api-broken').createdAt=0;
+ }
+ return state;
+};

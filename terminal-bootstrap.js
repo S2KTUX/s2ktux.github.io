@@ -36,7 +36,7 @@ if (!requested || !allowed.has(requested)) {
     const workerUrl=production?new URL('./terminal-simulation-worker.min.js',import.meta.url):undefined;
     const simulation=await labelledImport('aislamiento de simulación',()=>createTerminalSimulationClient(mode,{workerUrl}));
     loadStage = 'motor';
-    startTerminal(engine, runtime, { simulation });
+    await startTerminal(engine, runtime, { simulation });
     document.documentElement.dataset.terminalEngineThread=simulation.kind;
     try {
       loadStage = 'renderizador';

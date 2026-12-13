@@ -70,9 +70,12 @@
   var internalReload=false;
   try{ var rawInternal=sessionStorage.getItem(INTERNAL_RELOAD_KEY); sessionStorage.removeItem(INTERNAL_RELOAD_KEY); var internalData=rawInternal?JSON.parse(rawInternal):null; internalReload=!!(internalData&&internalData.mode===active&&Date.now()-internalData.at<10000); }catch(e){}
   var explicitEntry=params.get('enter')==='1';
-  if(active&&!explicitEntry&&!internalReload){ clearAllTerminalSessions(); location.replace(selectionUrl()); return; }
+  function isLight(p){ return getMode(p)==='kubernetes'&&p.get('perfil')==='ligero'; }
+  if(!isLight(params)){
+    if(active&&!explicitEntry&&!internalReload){ clearAllTerminalSessions(); location.replace(selectionUrl()); return; }
+  }
   if(explicitEntry){ params.delete('enter'); history.replaceState(history.state,'','terminal.html?'+params.toString()); }
-  window.addEventListener('pageshow',function(e){ var restored=getMode(new URLSearchParams(location.search)); if(e.persisted&&restored){ clearAllTerminalSessions(); location.replace(selectionUrl()); } });
+  window.addEventListener('pageshow',function(e){ var p=new URLSearchParams(location.search); if(e.persisted&&getMode(p)&&!isLight(p)){ clearAllTerminalSessions(); location.replace(selectionUrl()); } });
   document.addEventListener('click', function(e){
     var cm = e.target && e.target.closest && e.target.closest('[data-change-mode]');
     if(cm){ location.href=selectionUrl(); }
@@ -173,8 +176,8 @@
     <summary id="practice-title">PRÁCTICAS GUIADAS · RHCSA 9</summary>
     <div class="u-inline-ea4b23665b">
       <div id="exam-panel" class="exam-panel">
-        <div class="u-inline-dee9d19e68">SIMULACRO CKA</div>
-        <div class="u-inline-6178006f9c">Dos horas, objetivos visibles y sin validaciones durante el examen. Al finalizar recibirás una puntuación global.</div>
+        <div class="u-inline-dee9d19e68" data-sim-exam-title>SIMULACRO CKA</div>
+        <div class="u-inline-6178006f9c" data-sim-exam-copy>Dos horas, objetivos visibles y sin validaciones durante el examen. Al finalizar recibirás una puntuación global.</div>
         <div class="workbench-row"><button id="exam-start" class="mini-btn pxbtn" type="button">INICIAR 2H</button><button id="exam-finish" class="mini-btn pxbtn" type="button" hidden>FINALIZAR</button><span id="exam-clock" class="exam-running"></span></div>
       </div>
       <div class="u-inline-904cf8e39d">Elige un reto, resuélvelo en la terminal de arriba y pulsa <b>Comprobar</b>. El sistema mira el estado real de tu máquina y te dice si lo has conseguido.</div>
