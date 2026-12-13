@@ -1,0 +1,51 @@
+import {test, expect} from '@playwright/test';
+
+const root = '/laboratorios/kubernetes-real/debian/';
+const panel = '.lab-startup-progress';
+const setStatus = (page,text) => page.locator('#cluster-status').evaluate((node,value) => { node.textContent=value; },text);
+
+test('el indicador distingue transferencia medida de preparación y espera a la terminal',async({page})=>{
+ await page.goto(root+'multinodo.html');
+ await page.locator('#enter-lab').click();
+ await expect(page.locator('#start-cluster')).toBeEnabled();
+ await expect(page.locator(panel)).toBeHidden();
+ await setStatus(page,'Recuperando cka-cp1…');
+ const bar=page.getByRole('progressbar');
+ await expect(bar).toBeVisible();
+ await expect(bar).not.toHaveAttribute('value');
+ await setStatus(page,'Descargando base preparada… 36 %');
+ await expect(bar).toHaveAttribute('value','36');
+ await setStatus(page,'Descargando base preparada… 100 %');
+ await expect(bar).not.toHaveAttribute('value');
+ await setStatus(page,'cka-cp1 · Cargando el nodo Debian…');
+ await expect(bar).toHaveAccessibleName('Arrancando cka-cp1');
+ await setStatus(page,'Esperar a que la API y los nodos recuperados estén disponibles…');
+ await expect(bar).toHaveAccessibleName('Comprobando la disponibilidad del clúster');
+ await page.evaluate(()=>{
+  globalThis.kubeDebianClusterReady=true;
+  globalThis.kubeDebianClusterNodes.set('controlplane',{window:{kubeDebianSnapshot:{terminalOpened:false}}});
+ });
+ await expect(bar).toBeVisible();
+ await page.evaluate(()=>{globalThis.kubeDebianClusterNodes.get('controlplane').window.kubeDebianSnapshot.terminalOpened=true;});
+ await expect(bar).toBeHidden();
+});
+
+test('el indicador móvil del examen ofrece reintento y simulación al fallar @mobile',async({page})=>{
+ page.on('dialog',dialog=>dialog.accept());
+ await page.goto(root+'examen.html?lang=en');
+ await expect(page.locator('#begin-exam')).toBeEnabled();
+ await setStatus(page,'Opening the mock exam…');
+ await setStatus(page,'Descargando el examen preparado… 7 %');
+ await expect(page.getByRole('progressbar')).toHaveAttribute('value','7');
+ await page.locator('#exam-error').evaluate(node=>{node.textContent='Unavailable';});
+ await expect(page.getByRole('progressbar')).toBeHidden();
+ await expect(page.locator(panel)).toContainText('Your saved sessions are kept.');
+ await expect(page.locator(panel).getByRole('button',{name:'Retry'})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Open the simulated CKA'})).toHaveCount(1);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth));
+ await expect(page.locator('#exam-attempt')).toBeHidden();
+ await page.locator(panel).getByRole('link',{name:'Open the simulated CKA'}).click();
+ await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
+ await page.getByRole('button',{name:'Finalizar'}).click();
+ await expect(page.locator('#exam-clock')).toHaveText('Resultado: 0%');
+});

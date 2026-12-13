@@ -1,5 +1,5 @@
 {
-  "version": "3.15",
+  "version": "3.16",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -39,7 +39,7 @@
     {
       "id": "kubernetes-cobertura-simulada",
       "tema": "Kubernetes",
-      "texto": "Revisar las clases prácticas que aún quedan sin ejercicios en la versión simulada y añadir solo los que su terminal pueda comprobar."
+      "texto": "Preparar una práctica ligera de Kubernetes con hasta dos nodos. Ampliar la simulación clase a clase con comprobaciones que reflejen el resultado. Mantener el laboratorio real para las prácticas que necesitan controladores, red o almacenamiento reales y dejar la alta disponibilidad como práctica avanzada."
     },
     {
       "id": "red-laboratorios-relay",
@@ -63,6 +63,15 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.16",
+      "fecha": "2026-12-13",
+      "resumen": "Kubernetes y el simulacro CKA muestran qué está pasando mientras arrancan.",
+      "cambios": [
+        "La barra indica el avance de las descargas que podemos medir. Durante la preparación, el arranque de los nodos y la comprobación del clúster muestra la fase en curso.",
+        "Si el arranque falla, puedes volver a intentarlo o abrir la simulación. Tus guardados se conservan."
+      ]
+    },
     {
       "version": "3.15",
       "fecha": "2026-12-12",

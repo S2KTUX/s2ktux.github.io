@@ -143,8 +143,8 @@
     },
     {
       "path": "debian/multinodo.html",
-      "bytes": 9042,
-      "sha256": "479a63709fd37cbe6c988aeded428ccf1139a80573a64ff14f39de2c7c0f392d"
+      "bytes": 9120,
+      "sha256": "036f3996fa75339dd88d11431cf5d2bf737c3bd12f3028dc95804b24afa94118"
     },
     {
       "path": "debian/multinodo.mjs",
@@ -153,8 +153,8 @@
     },
     {
       "path": "debian/niveles.css",
-      "bytes": 8438,
-      "sha256": "da987294841581d22fd687c91fcf45a44ebdb8ab059b3b98987a8ed6f69dfd53"
+      "bytes": 9001,
+      "sha256": "0af6b64f496bce9c066570cf819866e162598fdedfc905b89b05125c79c93727"
     },
     {
       "path": "debian/niveles.mjs",
@@ -698,8 +698,8 @@
     },
     {
       "path": "debian/examen.html",
-      "bytes": 3851,
-      "sha256": "c2e12298463ac6ca972c1f553426002f53f511a1ba87aa2fbd53181af151b386"
+      "bytes": 3929,
+      "sha256": "d57478e583ea32b8cebe8c6b82c7ed1d39e8a83f251d6436a4f42d816f381396"
     },
     {
       "path": "debian/examen-cka.css",
@@ -745,6 +745,11 @@
       "path": "debian/fabrica-ha-compacta.mjs",
       "bytes": 7630,
       "sha256": "7528cebaa2fe774681a4b72c006836e26dec0d8b0a2ecc1dd834ca06862e2c87"
+    },
+    {
+      "path": "debian/progreso-arranque.mjs",
+      "bytes": 4685,
+      "sha256": "76330253755dc002b27df76bdd001eae659c43f88fcc0f967f6aee85631d7eff"
     }
   ]
 }
