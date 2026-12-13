@@ -60,6 +60,16 @@ test('Kubernetes ligero corrige las ocho prácticas y conserva estados al recarg
   await expect(output(page)).toContainText('control-plane');
   await expect(output(page)).toContainText('worker-1');
   await expect(output(page)).not.toContainText('worker-2');
+  await page.selectOption('#chal-select-class','1');
+  const wide=page.locator('#chal-select option[data-exercise-id="inicio-k8s-4"]');
+  await expect(wide).toHaveCount(1);
+  await page.selectOption('#chal-select',await wide.getAttribute('value'));
+  await command(page,'kubectl get nodes > /root/nodos-ampliados.txt');
+  await check(page,false);
+  await solve(page);
+  await expect(output(page)).toContainText('10.10.0.10');
+  await expect(output(page)).toContainText('10.10.0.11');
+  await check(page,true);
   await command(page,'kubeadm join 10.10.0.10:6443');
   await expect(output(page)).toContainText('Usa el laboratorio real');
   for(const [lesson,id] of [[5,'servicio'],[7,'recursos'],[12,'pvc'],[14,'cuenta'],[13,'rol'],[15,'ingress'],[32,'recuperar'],[20,'taint']]){
