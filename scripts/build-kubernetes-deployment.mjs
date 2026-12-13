@@ -9,6 +9,7 @@ if(!manifest.files.some(record=>record.path==='debian/examen-base-publicada.mjs'
 if(!manifest.files.some(record=>record.path==='debian/base-avanzada-publicada.mjs'))manifest.files.push({path:'debian/base-avanzada-publicada.mjs',bytes:0,sha256:''});
 for(const path of ['checkpoint-discos.mjs','debian/sesiones-checkpoint.mjs','debian/sesiones-ha-discos.mjs','debian/examen-cka-banco.mjs','debian/examen-cka-motor.mjs','debian/examen-cka-ui.mjs','debian/examen-runtime.mjs','debian/examen-cache.mjs','debian/examen.html','debian/examen-cka.css'])if(!manifest.files.some(record=>record.path===path))manifest.files.push({path,bytes:0,sha256:''});
 if(!manifest.files.some(record=>record.path==='debian/sesiones-examen.mjs'))manifest.files.push({path:'debian/sesiones-examen.mjs',bytes:0,sha256:''});
+if(!manifest.files.some(record=>record.path==='debian/progreso-arranque.mjs'))manifest.files.push({path:'debian/progreso-arranque.mjs',bytes:0,sha256:''});
 const haFiles=['perfil-ha','ha-configuracion','tiempos-etcd','configuracion-admin-curso','perfil-controlplane','ha-rutas','archivo-http-local','kubeadm-ha','ha-curso','sesiones-ha','ejercicios-ha','fabrica-ha','fabrica-ha-compacta','esperar-firma-ha','inicializacion-ha','incorporacion-ha','salud-ha','arranque-ha-discos'];
 for(const path of [...haFiles.map(name=>'debian/'+name+'.mjs'),'debian/base-ha-publicada.mjs','debian/materiales-ha/kubeadm.yaml','debian/materiales-ha/etcd-strategic.yaml','debian/vendor/fetch-network.mjs','debian/vendor/LICENSE-v86-network.txt'])if(!manifest.files.some(record=>record.path===path))manifest.files.push({path,bytes:0,sha256:''});
 for(const path of ['debian/cni-montaje-curso.mjs','debian/montaje-manual-curso.mjs','debian/leer-join-curso.mjs','debian/esperar-nodo-curso.mjs','debian/ejercicios-montaje.mjs'])if(!manifest.files.some(record=>record.path===path))manifest.files.push({path,bytes:0,sha256:''});
@@ -127,7 +128,10 @@ await replaceRequired('debian/multinodo.mjs',/from '\.\/examen-cache\.mjs(?:\?v=
 await replaceRequired('debian/multinodo.mjs',/const cleanRevision='[a-f0-9]+'/,"const cleanRevision='"+revisionPreparacion(preparation,{policies:false,materials:false})+"'");
 await replaceRequired('debian/entrada-laboratorio.mjs',/import\('\.\/multinodo\.mjs(?:\?v=[a-f0-9]+)?'\)/,"import('./multinodo.mjs?v="+await revision('debian/multinodo.mjs')+"')");
 await replaceRequired('debian/multinodo.html',/src="entrada-laboratorio\.mjs(?:\?v=[a-f0-9]+)?"/,'src="entrada-laboratorio.mjs?v='+await revision('debian/entrada-laboratorio.mjs')+'"');
-await replaceRequired('debian/multinodo.html',/href="niveles\.css(?:\?v=[a-f0-9]+)?"/,'href="niveles.css?v='+await revision('debian/niveles.css')+'"');
+for(const parent of ['debian/multinodo.html','debian/examen.html']){
+ await replaceRequired(parent,/href="niveles\.css(?:\?v=[a-f0-9]+)?"/,'href="niveles.css?v='+await revision('debian/niveles.css')+'"');
+ await replaceRequired(parent,/src="progreso-arranque\.mjs(?:\?v=[a-f0-9]+)?"/,'src="progreso-arranque.mjs?v='+await revision('debian/progreso-arranque.mjs')+'"');
+}
 for(const child of ['examen-cka-banco','examen-cka-motor'])await replaceRequired('debian/examen-cka-ui.mjs',new RegExp("from '\\./"+child+"\\.mjs(?:\\?v=[a-f0-9]+)?'"),"from './"+child+".mjs?v="+await revision('debian/'+child+'.mjs')+"'");
 await replaceRequired('debian/examen-cka-ui.mjs',/import\('\.\/multinodo\.mjs(?:\?v=[a-f0-9]+)?'\)/,"import('./multinodo.mjs?v="+await revision('debian/multinodo.mjs')+"')");
 await replaceRequired('debian/examen.html',/src="examen-cka-ui\.mjs(?:\?v=[a-f0-9]+)?"/,'src="examen-cka-ui.mjs?v='+await revision('debian/examen-cka-ui.mjs')+'"');

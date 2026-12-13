@@ -32,6 +32,12 @@
 .lab-footnote{font-size:11px;line-height:1.6;opacity:.75;margin:24px 0 0;max-width:80ch}
 .course-index button:disabled{opacity:.5;cursor:wait}
 .entry-enter:disabled{cursor:default}
+.lab-startup-progress{max-inline-size:37rem;margin-block:1rem 1.5rem;padding:1rem;border:1px solid var(--line);background:var(--surface)}
+.lab-startup-progress[hidden],.lab-startup-progress [hidden]{display:none}
+.lab-startup-progress p{margin:0 0 .65rem;color:var(--text);line-height:1.55}
+.lab-startup-progress progress{display:block;inline-size:100%;block-size:.7rem;accent-color:var(--head)}
+.startup-progress-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1rem;margin-block-start:.8rem}
+.startup-progress-actions a{overflow-wrap:anywhere}
 .exercise-nav label{font-size:12px}.exercise-nav #exercise-class-select{min-width:0}
 #exercise-result[data-result=correct]{font-weight:bold}
 @media(max-width:600px){.exercise-nav #exercise-class-select{flex-basis:100%}}
