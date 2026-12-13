@@ -62,7 +62,16 @@ export function createKubectlCommand(ctx){
       const requested=args[2]&&!args[2].startsWith('-')?args[2]:'';
       const selectedRows=(items)=>items.filter(item=>!requested||(typeof item==='string'?item:item.name)===requested);
       const requireRequested=(items)=>{if(requested&&!selectedRows(items).length){err('Error from server (NotFound): '+rawRes+' "'+requested+'" not found');return false;}return true;};
-      if(res==='nodes'){ if(!requireRequested(k8s.nodes))break;out('NAME'.padEnd(18)+'STATUS'.padEnd(12)+'ROLES'.padEnd(18)+'AGE   VERSION'); selectedRows(k8s.nodes).forEach(n=>out(n.name.padEnd(18)+n.status.padEnd(12)+n.role.padEnd(18)+'12d   '+n.version)); act('get-nodes'); break; }
+      if(res==='nodes'){
+        if(!requireRequested(k8s.nodes))break;
+        const wide=output==='wide';
+        out('NAME'.padEnd(18)+'STATUS'.padEnd(12)+'ROLES'.padEnd(18)+'AGE   VERSION'+(wide?'  INTERNAL-IP':''));
+        for(const node of selectedRows(k8s.nodes)){
+          out(node.name.padEnd(18)+node.status.padEnd(12)+node.role.padEnd(18)+'12d   '+node.version+(wide?'  '+(node.ip||'<none>'):''));
+        }
+        act('get-nodes');
+        break;
+      }
       if(res==='namespaces'){ if(!requireRequested(k8s.namespaces))break;out('NAME'.padEnd(24)+'STATUS   AGE'); selectedRows(k8s.namespaces).forEach(n=>out(n.padEnd(24)+'Active   12d')); break; }
       if(res==='events'||rawRes==='events'){ out('LAST SEEN   TYPE      REASON          OBJECT              MESSAGE'); k8s.events.forEach(e=>out('42s'.padEnd(12)+((/BackOff|NotReady|Failed|Unhealthy/.test(e.reason))?'Warning':'Normal').padEnd(10)+e.reason.padEnd(18)+e.object.padEnd(22)+e.message)); act('events'); break; }
       if(res==='pods'){ const rows=namespaced(k8s.pods);if(!requireRequested(rows))break;out((all?'NAMESPACE'.padEnd(16):'')+'NAME'.padEnd(34)+'READY   STATUS'.padEnd(21)+'RESTARTS   NODE'); selectedRows(rows).forEach(p=>out((all?(p.namespace||'default').padEnd(16):'')+p.name.padEnd(34)+(p.ready||'1/1').padEnd(8)+(p.status||'Running').padEnd(21)+String(p.restarts||0).padEnd(11)+(p.node||'worker-1'))); act('get-pods'); break; }
