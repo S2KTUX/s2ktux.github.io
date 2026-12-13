@@ -5,7 +5,6 @@ import {
 } from "./terminal-shell-parser.js";
 import { validateCommandInvocation } from "./terminal-command-schema.js?v=20260825-phase1-main";
 import { retainPodFiles } from "./terminal-kubernetes-state.js";
-import {practiceFeedback} from './laboratorios/practice-feedback.mjs';
 import {
   canTraverseVirtualPath,
   createDirectory,
@@ -42,7 +41,6 @@ import { createTerminalFidelity } from "./terminal-fidelity.js?v=20260826-block1
 import {dockerHttpRoot,dockerHttpDocument} from './terminal-docker-http.js';
 import {mountSimulatedLayout} from './laboratorios/simulated-lab-ui.mjs';
 import {mountGroups} from './laboratorios/lab-groups.mjs';
-import {renderSolutions} from './laboratorios/lab-solutions.mjs';
 import {
   dnfVersionLines,
   evaluateVirtualWrite,
@@ -50,7 +48,7 @@ import {
   terminalSignalResult,
 } from "./terminal-core-behavior.js";
 
-export function startTerminal(engine, runtime = {}, adapters = {}) {
+export async function startTerminal(engine, runtime = {}, adapters = {}) {
   const body = document.querySelector("#term-body");
   const line = document.querySelector("#term-input-line");
   const input = document.querySelector("#term-input");
@@ -69,9 +67,15 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
   if (runtime.mode && runtime.mode !== MODE)
     throw new Error("Runtime incompatible con el motor " + MODE);
   const PROFILE = runtime.profile || {};
-  const IS_EXAM =
-    MODE === "kubernetes" &&
-    new URLSearchParams(location.search).get("exam") === "1";
+  const entryParams = new URLSearchParams(location.search);
+  const IS_EXAM = MODE === "kubernetes" && entryParams.get("exam") === "1";
+  const LIGHT = MODE === "kubernetes" && entryParams.get("perfil") === "ligero";
+  const lightKey = LIGHT ? "s2ktux-k8s-ligero-v1-" + (IS_EXAM ? "examen" : "practica") : "";
+  const resetLight = () => {
+    for (const suffix of ["-state","-state-backup","-checked","-reports","-clock"])
+      localStorage.removeItem(lightKey+suffix);
+    location.reload();
+  };
   const ENV = engine.environment;
   const SYSTEM = engine.system || {};
   const DISTRO = SYSTEM.distribution || "Rocky Linux",
@@ -578,7 +582,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
         ];
   const defaultK8s = () =>
     typeof runtime.createState === "function"
-      ? runtime.createState({ version: K8S_FULL })
+      ? runtime.createState({ version: K8S_FULL, light: LIGHT })
       : null;
   const stateNode = (segs) => {
     let n = fs;
@@ -1161,8 +1165,8 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
   };
 
   // ---------------- persistence (localStorage: sobrevive a F5 / recarga) ----------------
-  const STORE = "s2ktux-term-state-v15-" + MODE + (IS_EXAM ? "-exam" : "");
-  const LEGACY_STORES = IS_EXAM
+  const STORE = LIGHT ? lightKey + "-state" : "s2ktux-term-state-v15-" + MODE + (IS_EXAM ? "-exam" : "");
+  const LEGACY_STORES = LIGHT ? [] : IS_EXAM
     ? [
         "s2ktux-term-state-v13-" + MODE + "-exam",
         "s2ktux-term-state-v12-" + MODE + "-exam",
@@ -1367,6 +1371,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
     });
     if (!kubernetesWorkerEnabled && k8s && Array.isArray(k8s.pods))
       k8s.pods.forEach((p) => {
+        if (LIGHT && ["Unschedulable", "FailedMount"].includes(p.reason)) return;
         if (p.status === "ErrImagePull") {
           p.status = "ImagePullBackOff";
           p.ready = "0/1";
@@ -1390,6 +1395,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
       });
     if (
       !kubernetesWorkerEnabled &&
+      !LIGHT &&
       k8s &&
       Array.isArray(k8s.deployments) &&
       Array.isArray(k8s.pods)
@@ -6310,7 +6316,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
     } else if (MODE === "kubernetes") {
       out("CKA Lab · control-plane", "#e0a458");
       out(
-        "Cluster activo: 3 nodos · avisos pendientes en worker-2 y pod/api-broken.",
+        "Clúster simulado · " + k8s.nodes.length + " nodos.",
         "#a2957d",
       );
       out(
@@ -18811,6 +18817,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
         }
         clearTimeout(resetArmTimer);
         resetArmed = false;
+        if (LIGHT) return resetLight();
         booting = true;
         recovery = null;
         grubState = null;
@@ -18902,13 +18909,12 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
   }, 100);
 
   // ---------------- prácticas guiadas (propiedad del runtime elegido) ----------------
-  mountSimulatedLayout(MODE);
-  const CH =
-    typeof runtime.createChallenges === "function"
-      ? runtime.createChallenges(runtimeContext)
-      : [];
+  mountSimulatedLayout(MODE,{light:LIGHT});
+  const CH = LIGHT
+    ? await runtime.loadLightChallenges(runtimeContext,IS_EXAM)
+    : runtime.createChallenges?.(runtimeContext)||[];
   // ---------------- evaluación del trabajo realizado ----------------
-  const REPORT_KEY = "s2ktux-reports-v2-" + MODE + (IS_EXAM ? "-exam" : "");
+  const REPORT_KEY = LIGHT ? lightKey + "-reports" : "s2ktux-reports-v2-" + MODE + (IS_EXAM ? "-exam" : "");
   let reports = [];
   try {
     reports = JSON.parse(localStorage.getItem(REPORT_KEY) || "[]") || [];
@@ -18929,7 +18935,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
       examStart = document.querySelector("#exam-start"),
       examFinish = document.querySelector("#exam-finish"),
       examClock = document.querySelector("#exam-clock");
-    const EXAM_KEY = "s2ktux-exam-v2";
+    const EXAM_KEY = LIGHT ? lightKey + "-clock" : "s2ktux-exam-v2";
     let examState = null,
       examTimer = null;
     try {
@@ -18944,7 +18950,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
       examState = {
         active: true,
         started: Date.now(),
-        ends: Date.now() + 7200000,
+        ends: Date.now() + (LIGHT ? 45 * 60 * 1000 : 7200000),
       };
       try {
         localStorage.setItem(EXAM_KEY, JSON.stringify(examState));
@@ -18976,7 +18982,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
       reports.push({
         type: "exam-summary",
         index: -1,
-        title: "Simulacro CKA",
+        title: LIGHT ? "Repaso cronometrado simulado" : "Simulacro CKA",
         score: total,
         message:
           (automatic ? "Tiempo agotado. " : "") +
@@ -18994,7 +19000,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
       } catch (e) {}
       examActive = false;
       if (examTimer) clearInterval(examTimer);
-      btnEl.style.display = "";
+      btnEl.style.display = LIGHT ? "none" : "";
       if (examFinish) examFinish.hidden = true;
       if (examStart) examStart.style.display = "";
       if (examClock) examClock.textContent = "Resultado: " + total + "%";
@@ -19021,6 +19027,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
     };
     const syncExamUI = () => {
       if (!IS_EXAM) return;
+      if (LIGHT) btnEl.style.display = "none";
       if (examActive) {
         btnEl.style.display = "none";
         if (examStart) examStart.style.display = "none";
@@ -19034,10 +19041,12 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
       examStart.addEventListener("click", () => {
         if (
           !confirm(
-            "El simulacro abrirá un clúster limpio. Tendrás dos horas y las comprobaciones quedarán ocultas hasta el final.",
+            LIGHT ? "Empezarás un intento nuevo de 45 minutos." :
+              "El simulacro abrirá un clúster limpio. Tendrás dos horas y las comprobaciones quedarán ocultas hasta el final.",
           )
         )
           return;
+        if (LIGHT) return resetLight();
         try {
           localStorage.removeItem("s2ktux-term-state-v11-kubernetes-exam");
           localStorage.removeItem("s2ktux-chal-done-v12-kubernetes-exam");
@@ -19052,10 +19061,10 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
         if (confirm("¿Finalizar y corregir ahora el simulacro?"))
           finishExam(false);
       });
-    const CHKEY = "s2ktux-chal-done-v12-" + MODE + (IS_EXAM ? "-exam" : "");
+    const CHKEY = LIGHT ? lightKey + "-checked" : "s2ktux-chal-done-v12-" + MODE + (IS_EXAM ? "-exam" : "");
     let chalDone = {};
     try {
-      const legacy = !IS_EXAM
+      const legacy = !IS_EXAM && !LIGHT
         ? localStorage.getItem("s2ktux-chal-done-v11-" + MODE + "-principal") ||
           localStorage.getItem("s2ktux-chal-done-v10-" + MODE)
         : null;
@@ -19069,6 +19078,7 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
       o.textContent = (chalDone[i] ? "✔ " : "") + (i + 1) + ". " + c.title;
       selEl.appendChild(o);
     });
+    let practiceFeedback=()=>null;
     const publicResult = (r) => r.ok||examActive?r:{ok:false,msg:
       practiceFeedback(MODE,CH[Number(selEl.value)],runtimeState,getNode)||
       (MODE==='linux'?r.msg:'El estado actual todavía no cumple todos los requisitos del enunciado.')};
@@ -19088,11 +19098,11 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
       btnEl.hidden=false;btnEl.disabled=false;
       bodyEl.innerHTML = '<h2 data-practice-title>'+c.title+'</h2><p data-practice-goal>'+c.goal+'</p>';
       if (solutionBtn && solutionBody) {
-        const hasSolution = !!(c.solution||c.loadSolution) && !examActive;
+        const hasSolution = !!(c.solution||c.loadSolution) && !examActive && !(LIGHT && IS_EXAM);
         solutionBtn.hidden = !hasSolution;
         solutionBtn.textContent = "Ver solución";
         solutionBody.hidden = true;
-        renderSolutions(solutionBody,hasSolution&&c.solution?[{code:c.solution,blocks:c.solutionBlocks},...(c.solutions||[])]:[]);
+        solutionBody.replaceChildren();
       }
       if (examActive) {
         resEl.innerHTML =
@@ -19103,18 +19113,25 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
         resEl.innerHTML = "";
       }
     };
-    selEl.addEventListener("change", renderChal);
+    selEl.addEventListener("change", () => {
+      if (LIGHT && examState) {
+        examState.question = selEl.value;
+        try { localStorage.setItem(EXAM_KEY,JSON.stringify(examState)); } catch {}
+      }
+      renderChal();
+    });
     if (solutionBtn && solutionBody)
       solutionBtn.addEventListener("click", async () => {
-        const current=CH[Number(selEl.value)];if(!current||selEl.value===''||examActive)return;
-        if((!current.solution&&current.loadSolution)||(MODE==='linux'&&!current.studentSolutionReady)){
+        const current=CH[Number(selEl.value)];if(!current||selEl.value===''||examActive||(LIGHT&&IS_EXAM))return;
+        if(solutionBody.hidden&&!solutionBody.childElementCount){
           const selected=selEl.value;solutionBtn.disabled=true;
           try{
-            const loaded=current.solution?[{code:current.solution},...(current.solutions||[])]:await current.loadSolution();
+            const {renderSolutions}=await import('./laboratorios/lab-solutions.mjs');
+            const loaded=current.solution?[{code:current.solution,blocks:current.solutionBlocks},...(current.solutions||[])]:await current.loadSolution();
             let options=Array.isArray(loaded)?loaded:[{code:loaded}];
-            if(MODE==='linux'){const {studentSolution}=await import('./laboratorios/student-solutions.mjs');options=options.map(studentSolution);}
+            if(MODE==='linux'&&!current.studentSolutionReady){const {studentSolution}=await import('./laboratorios/student-solutions.mjs');options=options.map(studentSolution);}
             if(selEl.value!==selected)return;
-            current.solution=options[0].code;current.solutionBlocks=options[0].blocks;current.solutions=options.slice(1);current.studentSolutionReady=true;renderSolutions(solutionBody,options);
+            current.solution=options[0].code;current.solutionBlocks=options[0].blocks;current.solutions=options.slice(1);current.studentSolutionReady=true;renderSolutions(solutionBody,options,{copy:LIGHT});
           }
           catch{solutionBody.textContent='No se pudo cargar la solución. Vuelve a intentarlo.';solutionBody.hidden=false;return;}
           finally{solutionBtn.disabled=false;}
@@ -19123,14 +19140,19 @@ export function startTerminal(engine, runtime = {}, adapters = {}) {
         solutionBody.hidden = !isHidden;
         solutionBtn.textContent = isHidden ? "Ocultar solución" : "Ver solución";
       });
-    const free=document.createElement('option');free.value='';free.textContent='Práctica libre';selEl.prepend(free);selEl.value='';
-    if(!IS_EXAM)mountGroups({select:selEl,mode:MODE,tasks:CH,indexed:true,onChange:renderChal,loadTasks:runtime.loadLearningChallenges?()=>runtime.loadLearningChallenges(runtimeContext,CH):undefined,groups:runtime.practiceGroups,firstClass:runtime.firstPracticeClass,learningClasses:runtime.learningClasses});
-    renderChal();
-    btnEl.addEventListener("click", () => {
+    if (LIGHT && IS_EXAM) {
+      selEl.value = examState?.question || "0";
+    } else {
+      const free=document.createElement('option');free.value='';free.textContent='Práctica libre';selEl.prepend(free);selEl.value='';
+    }
+    if(!IS_EXAM)mountGroups({select:selEl,mode:MODE,tasks:CH,indexed:true,onChange:renderChal,loadTasks:runtime.loadLearningChallenges?()=>runtime.loadLearningChallenges(runtimeContext,CH,{light:LIGHT}):undefined,groups:runtime.practiceGroups,firstClass:runtime.firstPracticeClass,learningClasses:runtime.learningClasses,examGroup:!LIGHT&&MODE!=='docker'});
+    btnEl.addEventListener("click", async () => {
       if (examActive) return;
       const i = selEl.value;
       const c = CH[i];
       if (!c) return;
+      try { ({practiceFeedback}=await import('./laboratorios/practice-feedback.mjs')); } catch {}
+      if (selEl.value!==i) return;
       let r;
       try {
         r = c.check();

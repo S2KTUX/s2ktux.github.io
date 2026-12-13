@@ -14,7 +14,15 @@ export default {
   practiceGroups:CLASES.map(lesson=>lesson.title),
   firstPracticeClass:0,
   learningClasses:[1,2,3,4,6,8,9,10,11,16,17,18,19,29,30],
-  loadLearningChallenges:async ctx=>(await import('./laboratorios/learning-kubernetes-sim.mjs')).simulatedLearningKubernetes(ctx),
+  async loadLightChallenges(ctx,exam){
+    const {configurarInterfazLigera,tareasKubernetesLigero}=await import('./laboratorios/kubernetes-ligero.mjs');
+    configurarInterfazLigera(exam);
+    return tareasKubernetesLigero(ctx,{exam});
+  },
+  async loadLearningChallenges(ctx,_existing,{light=false}={}){
+    const tasks=(await import('./laboratorios/learning-kubernetes-sim.mjs')).simulatedLearningKubernetes(ctx);
+    return light?tasks.filter(task=>!task.practiceExam):tasks;
+  },
   profile: {
     initialUser: 'root',
     cwd: ['root'],
@@ -42,8 +50,8 @@ export default {
     crictl:['ps','pods','images','logs','inspect','exec','stats','version'],
     etcdctl:['endpoint','snapshot']
   },
-  createState({version}) {
-    return createDefaultKubernetesState(version);
+  createState({version,light=false}) {
+    return createDefaultKubernetesState(version,{light});
   },
   createCommands(ctx) {
     const s=ctx.state, {out,outMany,err}=ctx.io;
@@ -73,6 +81,10 @@ export default {
         else out('NAME:\n   crictl - client for CRI-compatible container runtimes\n\nCOMMANDS:\n   ps, pods, images, logs, inspect, inspectp, stats, exec, info, version');
       },
       kubeadm({args}) {
+        if(s.k8s.profile==='light'&&['join','init','reset','upgrade'].includes(args[0])){
+          err('Usa el laboratorio real para modificar los nodos o actualizar el clúster.');
+          return;
+        }
         if(args[0]==='version'||args[0]==='--version')out('kubeadm version: &version.Info{Major:"'+K8S_MAJOR+'", Minor:"'+K8S_MINOR+'", GitVersion:"'+K8S_FULL+'", GitCommit:"rocky-lab", GitTreeState:"clean", BuildDate:"2026-08-01T00:00:00Z", GoVersion:"go1.25", Compiler:"gc", Platform:"linux/'+(ARCH==='x86_64'?'amd64':ARCH)+'"}');
         else if(args[0]==='upgrade'&&args[1]==='plan'){outMany(['[upgrade/config] Making sure the configuration is correct:','[preflight] Running pre-flight checks.','[upgrade] Fetching available versions to upgrade to','Components that must be upgraded manually after you have upgraded the control plane with kubeadm upgrade apply:','COMPONENT   CURRENT       TARGET','kubelet     3 x '+K8S_FULL+'  '+K8S_UPGRADE,'','You can now apply the upgrade by executing:','  kubeadm upgrade apply '+K8S_UPGRADE]);if(!s.k8s.actions.includes('upgrade-plan'))s.k8s.actions.push('upgrade-plan');}
         else if(args[0]==='upgrade'&&args[1]==='apply'){const v=args[2]||K8S_UPGRADE;out('[upgrade/successful] SUCCESS! Your cluster was upgraded to "'+v+'". Enjoy!','#8fa876');s.k8s.nodes[0].version=v;s.k8s.upgraded=true;if(!s.k8s.actions.includes('upgrade'))s.k8s.actions.push('upgrade');}

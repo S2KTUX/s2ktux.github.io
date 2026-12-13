@@ -1,3 +1,15 @@
+function deploymentResources(value){
+  if(!value)return null;
+  const resources={};
+  for(const entry of value.split(',')){
+    if(!/^(?:cpu=(?:\d+m|\d+(?:\.\d+)?)|memory=\d+(?:Ki|Mi|Gi)?)$/.test(entry))return null;
+    const [kind,quantity]=entry.split('=');
+    if(resources[kind])return null;
+    resources[kind]=quantity;
+  }
+  return resources;
+}
+
 export function createKubectlCommand(ctx){
   const k8s=ctx.state.k8s,{out,outMany,err,ok}=ctx.io,{norm,getParent,file}=ctx.fs,{K8S_FULL}=ctx.system,getNode=ctx.getNode;
   const {containerBaseFs,eventAdd,save,dispatch,runCommandSeq,editorEnter,enterContainerShell,executeContainerCommand,getCurrentUser}=ctx.helpers.kubernetes;
@@ -10,8 +22,27 @@ export function createKubectlCommand(ctx){
     const val=(key,def='')=>{ const eq=args.find(a=>a.startsWith(key+'=')); if(eq)return eq.slice(key.length+1); const i=args.indexOf(key); return i!==-1?(args[i+1]||def):def; };
     const apiObject=(kind,item)=>{
       if(kind==='resourcequotas')return {apiVersion:'v1',kind:'ResourceQuota',metadata:{name:item.name,namespace:item.namespace},spec:{hard:item.hard}};
-      if(kind==='pods')return{apiVersion:'v1',kind:'Pod',metadata:{name:item.name,namespace:item.namespace,labels:item.labels||{},ownerReferences:item.owner?[{kind:'ReplicaSet',name:item.replicaSet||item.owner,controller:true}]:[]},spec:{nodeName:item.node,nodeSelector:item.nodeSelector||{},containers:[{name:item.name,image:item.image}]},status:{phase:item.status,podIP:item.ip,containerStatuses:[{name:item.name,ready:podReady(item),restartCount:item.restarts||0}]}};if(kind==='deployments')return{apiVersion:'apps/v1',kind:'Deployment',metadata:{name:item.name,namespace:item.namespace,generation:item.revision||1},spec:{replicas:item.replicas,selector:{matchLabels:item.selector||{app:item.name}},template:{metadata:{labels:item.selector||{app:item.name}},spec:{containers:[{name:item.name,image:item.image}]}}},status:{replicas:deploymentPods(item).length,readyReplicas:readyForDeployment(item)}};return{apiVersion:'v1',kind:kind.replace(/s$/,'').replace(/^./,c=>c.toUpperCase()),metadata:{name:item.name,namespace:item.namespace},spec:Object.fromEntries(Object.entries(item).filter(([key])=>!['name','namespace','status','createdAt'].includes(key))),status:item.status?{phase:item.status}:undefined};};
+      if(kind==='ingresses'&&item.rule){
+        const {host,path,service,port}=item.rule;
+        const backend={service:{name:service,port:{number:port}}};
+        return {apiVersion:'networking.k8s.io/v1',kind:'Ingress',metadata:{name:item.name,namespace:item.namespace},
+          spec:{rules:[{host,http:{paths:[{path,pathType:'Prefix',backend}]}}]}};
+      }
+      if(kind==='deployments'){
+        const labels=item.selector||{app:item.name};
+        return {apiVersion:'apps/v1',kind:'Deployment',metadata:{name:item.name,namespace:item.namespace,generation:item.revision||1},
+          spec:{replicas:item.replicas,selector:{matchLabels:labels},template:{metadata:{labels},
+            spec:{containers:[{name:item.name,image:item.image,resources:item.resources}]}}},
+          status:{replicas:deploymentPods(item).length,readyReplicas:readyForDeployment(item)}};
+      }
+      if(kind==='pods')return{apiVersion:'v1',kind:'Pod',metadata:{name:item.name,namespace:item.namespace,labels:item.labels||{},ownerReferences:item.owner?[{kind:'ReplicaSet',name:item.replicaSet||item.owner,controller:true}]:[]},spec:{nodeName:item.node,nodeSelector:item.nodeSelector||{},containers:[{name:item.name,image:item.image}]},status:{phase:item.status,podIP:item.ip,containerStatuses:[{name:item.name,ready:podReady(item),restartCount:item.restarts||0}]}};return{apiVersion:'v1',kind:kind.replace(/s$/,'').replace(/^./,c=>c.toUpperCase()),metadata:{name:item.name,namespace:item.namespace},spec:Object.fromEntries(Object.entries(item).filter(([key])=>!['name','namespace','status','createdAt'].includes(key))),status:item.status?{phase:item.status}:undefined};};
     const yamlDump=(value,indent=0)=>{const pad=' '.repeat(indent),rows=[];if(Array.isArray(value)){value.forEach(item=>{if(item&&typeof item==='object'){rows.push(pad+'-');rows.push(...yamlDump(item,indent+2));}else rows.push(pad+'- '+String(item));});return rows;}Object.entries(value||{}).forEach(([key,item])=>{if(item===undefined)return;if(item&&typeof item==='object'){rows.push(pad+key+':');rows.push(...yamlDump(item,indent+2));}else rows.push(pad+key+': '+(typeof item==='string'&&/[#:{}\[\],&*!|>'"%@`]/.test(item)?JSON.stringify(item):String(item)));});return rows;};
+    const printPreview=(kind,item,message)=>{
+      const format=val('-o');
+      if(format==='json')out(JSON.stringify(apiObject(kind,item),null,2));
+      else if(format==='yaml')outMany(yamlDump(apiObject(kind,item)));
+      else ok(message+' (dry run)');
+    };
     const act=(a)=>{ if(!k8s.actions.includes(a))k8s.actions.push(a); };
     const arrFor=(r)=>({pods:k8s.pods,deployments:k8s.deployments,replicasets:k8s.replicasets,daemonsets:k8s.daemonsets,statefulsets:k8s.statefulsets,jobs:k8s.jobs,cronjobs:k8s.cronjobs,hpas:k8s.hpas,services:k8s.services,configmaps:k8s.configmaps,secrets:k8s.secrets,serviceaccounts:k8s.serviceaccounts,roles:k8s.roles,rolebindings:k8s.rolebindings,pvs:k8s.pvs,pvcs:k8s.pvcs,storageclasses:k8s.storageclasses,ingresses:k8s.ingresses,networkpolicies:k8s.networkpolicies,resourcequotas:k8s.resourcequotas||[]}[r]);
     const namespaced=(a)=>all?a:a.filter(x=>(x.namespace||'default')===ns);
@@ -49,6 +80,20 @@ export function createKubectlCommand(ctx){
     if(sub==='create'){
       if(args[1]==='token'){const sa=args[2];if(!k8s.serviceaccounts.some(x=>x.name===sa&&x.namespace===ns)){err('error: failed to create token: serviceaccounts "'+(sa||'')+'" not found');break;}out('eyJhbGciOiJSUzI1NiIsImtpZCI6InMyayJ9.'+btoa(JSON.stringify({sub:'system:serviceaccount:'+ns+':'+sa})).replace(/=+$/,'')+'.c2t0dXgtY2thLXRva2Vu');break;}
       const kind=aliases[args[1]]||args[1]; const nm=args[2]; if(kind==='namespaces'){ if(!k8s.namespaces.includes(nm))k8s.namespaces.push(nm); ok('namespace/'+nm+' created'); break; }
+      if(kind==='ingresses'&&k8s.profile==='light'){
+        const rule=/^([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)(\/[a-zA-Z0-9/_-]*)\*=([a-z0-9](?:[a-z0-9-]*[a-z0-9])?):(\d+)$/.exec(val('--rule'));
+        const port=Number(rule?.[4]);
+        if(!nm||!rule||port<1||port>65535){err('Usa --rule=host/ruta*=servicio:puerto.');break;}
+        const item={name:nm,namespace:ns,rule:{host:rule[1],path:rule[2],service:rule[3],port}};
+        if(val('--dry-run')==='client'){
+          printPreview(kind,item,'ingress.networking.k8s.io/'+nm+' created');
+          break;
+        }
+        if(k8s.ingresses.some(ingress=>ingress.namespace===ns&&ingress.name===nm)){err('Error from server (AlreadyExists): ingress "'+nm+'" already exists');break;}
+        k8s.ingresses.push(item);
+        ok('ingress.networking.k8s.io/'+nm+' created');
+        break;
+      }
       if(kind==='deployments'){
         const replicas=parseInt(val('--replicas','1'))||1,image=val('--image','nginx:latest'),dryRun=val('--dry-run','none'),output=val('-o',val('--output',''));
         if(dryRun!=='none'){
@@ -73,9 +118,7 @@ export function createKubectlCommand(ctx){
         if(!k8s.namespaces.includes(ns)){err('Error from server (NotFound): namespaces "'+ns+'" not found');break;}
         const quota={name:nm,namespace:ns,hard:{pods}};
         if(val('--dry-run','none')!=='none'){
-          if(val('-o')==='json')out(JSON.stringify(apiObject(kind,quota),null,2));
-          else if(val('-o')==='yaml')outMany(yamlDump(apiObject(kind,quota)));
-          else ok('resourcequota/'+nm+' created (dry run)');
+          printPreview(kind,quota,'resourcequota/'+nm+' created');
           break;
         }
         const quotas=k8s.resourcequotas ||= [];
@@ -101,7 +144,29 @@ export function createKubectlCommand(ctx){
         else if(kind==='service'){const port=(doc.match(/port:\s*(\d+)/i)||[])[1]||'80',app=(doc.match(/selector:\s*[\r\n]+\s+app:\s*([^\s#]+)/i)||[])[1]||nm;upsert(k8s.services,{name:nm,namespace:ns,type:(doc.match(/type:\s*([^\s#]+)/i)||[])[1]||'ClusterIP',clusterIp:'10.96.0.'+(20+k8s.services.length),port:port+'/TCP',selector:{app}});act('service');}
         else if(kind==='configmap'){upsert(k8s.configmaps,{name:nm,namespace:ns,data:{configured:'true'}});act('configmap');}
         else if(kind==='secret'){upsert(k8s.secrets,{name:nm,namespace:ns,data:{secret:'c2VjcmV0'}});act('secret');}
-        else if(kind==='persistentvolumeclaim'){const cap=(doc.match(/storage:\s*([^\s#]+)/i)||[])[1]||'1Gi',sc=(doc.match(/storageClassName:\s*([^\s#]+)/i)||[])[1]||'local-path',storageClass=k8s.storageclasses.find(x=>x.name===sc),staticPv=k8s.pvs.find(p=>p.status==='Available'&&(!p.storageClass||p.storageClass===sc)),dynamic=storageClass&&storageClass.provisioner!=='kubernetes.io/no-provisioner',volume=staticPv?.name||(dynamic?'pvc-'+Math.random().toString(36).slice(2,10):'');if(dynamic&&!k8s.pvs.some(p=>p.name===volume))k8s.pvs.push({name:volume,status:'Bound',capacity:cap,access:'RWO',storageClass:sc,claim:ns+'/'+nm,data:{}});if(staticPv){staticPv.status='Bound';staticPv.claim=ns+'/'+nm;staticPv.data=staticPv.data||{};}upsert(k8s.pvcs,{name:nm,namespace:ns,status:volume?'Bound':'Pending',volume,capacity:cap,storageClass:sc});k8s.events.push({reason:volume?'ProvisioningSucceeded':'ProvisioningFailed',object:'persistentvolumeclaim/'+nm,message:volume?'Successfully bound volume '+volume:(storageClass?'no persistent volumes available for this claim':'storageclass.storage.k8s.io "'+sc+'" not found')});act('pvc');}
+        else if(kind==='persistentvolumeclaim'){
+          const cap=(doc.match(/storage:\s*([^\s#]+)/i)||[])[1]||'1Gi';
+          const sc=(doc.match(/storageClassName:\s*([^\s#]+)/i)||[])[1]||'local-path';
+          const storageClass=k8s.storageclasses.find(x=>x.name===sc);
+          const access=(doc.match(/accessModes:[ \t]*\[\s*(\w+)\s*\]|accessModes:[ \t]*\r?\n[ \t]*-[ \t]*(\w+)[ \t]*(?:#.*)?\r?\n(?![ \t]*-)/)||[]).slice(1).find(Boolean);
+          if(k8s.profile==='light'&&!access){err('Declara un modo de acceso para el PVC.');return;}
+          const canBind=k8s.profile!=='light'||access==='ReadWriteOnce';
+          const staticPv=canBind&&k8s.pvs.find(p=>p.status==='Available'&&(!p.storageClass||p.storageClass===sc));
+          const dynamic=canBind&&!staticPv&&storageClass&&storageClass.provisioner!=='kubernetes.io/no-provisioner';
+          const existing=k8s.pvcs.find(p=>p.name===nm&&p.namespace===ns);
+          if(k8s.profile==='light'&&existing?.status==='Bound'){
+            if(existing.capacity!==cap||existing.storageClass!==sc||existing.access!==access){
+              err('El PVC ya está enlazado.');
+              return;
+            }
+          }
+          const volume=(k8s.profile==='light'&&existing?.volume)||staticPv?.name||(dynamic?'pvc-'+Math.random().toString(36).slice(2,10):'');
+          if(dynamic&&!k8s.pvs.some(p=>p.name===volume))k8s.pvs.push({name:volume,status:'Bound',capacity:cap,access:'RWO',storageClass:sc,claim:ns+'/'+nm,data:{}});
+          if(staticPv){staticPv.status='Bound';staticPv.claim=ns+'/'+nm;staticPv.data=staticPv.data||{};}
+          upsert(k8s.pvcs,{name:nm,namespace:ns,status:volume?'Bound':'Pending',volume,capacity:cap,storageClass:sc,access});
+          k8s.events.push({reason:volume?'ProvisioningSucceeded':'ProvisioningFailed',object:'persistentvolumeclaim/'+nm,message:volume?'Successfully bound volume '+volume:(storageClass?'no persistent volumes available for this claim':'storageclass.storage.k8s.io "'+sc+'" not found')});
+          act('pvc');
+        }
         else if(kind==='persistentvolume'){const cap=(doc.match(/storage:\s*([^\s#]+)/i)||[])[1]||'1Gi',sc=(doc.match(/storageClassName:\s*([^\s#]+)/i)||[])[1]||'';const pv={name:nm,status:'Available',capacity:cap,access:'RWO',storageClass:sc,data:{}};upsert(k8s.pvs,pv);const claim=k8s.pvcs.find(p=>p.status==='Pending'&&(!sc||p.storageClass===sc));if(claim){pv.status='Bound';pv.claim=claim.namespace+'/'+claim.name;claim.status='Bound';claim.volume=nm;}act('pv');}
         else if(kind==='storageclass'){upsert(k8s.storageclasses,{name:nm,provisioner:(doc.match(/provisioner:\s*([^\s#]+)/i)||[])[1]||'kubernetes.io/no-provisioner'});act('storageclass');}
         else if(kind==='ingress'){upsert(k8s.ingresses,{name:nm,namespace:ns});act('ingress');}
@@ -118,6 +183,28 @@ export function createKubectlCommand(ctx){
       break;
     }
     if(sub==='expose'){ const nm=args[2]; const d=k8s.deployments.find(x=>x.name===nm&&x.namespace===ns); if(!d){err('Error from server (NotFound): deployments.apps "'+nm+'" not found');break;} const port=val('--port','80'),targetPort=val('--target-port',port),type=val('--type','ClusterIP'),dryRun=val('--dry-run','none'),output=val('-o',val('--output','')); if(dryRun!=='none'){const manifest={apiVersion:'v1',kind:'Service',metadata:{name:nm,namespace:ns},spec:{ports:[{port:Number(port)||port,protocol:'TCP',targetPort:Number(targetPort)||targetPort}],selector:{app:nm},type}};if(output==='json')out(JSON.stringify(manifest,null,2));else if(output==='yaml')outMany(yamlDump(manifest));else out('service/'+nm+' exposed (dry run)');break;} k8s.services.push({name:nm,namespace:ns,type,clusterIp:'10.96.0.'+(20+k8s.services.length),port:port+'/TCP',targetPort,selector:{app:nm}}); ok('service/'+nm+' exposed'); act('service'); break; }
+    if(sub==='set'&&args[1]==='resources'&&k8s.profile==='light'){
+      const ref=args[2]||'';
+      const [kind,name]=ref.includes('/')?ref.split('/'):[ref,args[3]];
+      const item=k8s.deployments.find(deployment=>deployment.name===name&&deployment.namespace===ns);
+      if(aliases[kind]!=='deployments'||!item){err('Indica un Deployment existente.');break;}
+      const requests=val('--requests'),limits=val('--limits');
+      const parsedRequests=deploymentResources(requests),parsedLimits=deploymentResources(limits);
+      if((!requests&&!limits)||(requests&&!parsedRequests)||(limits&&!parsedLimits)){
+        err('Usa --requests o --limits.');
+        break;
+      }
+      const resources={...item.resources};
+      if(parsedRequests)resources.requests={...resources.requests,...parsedRequests};
+      if(parsedLimits)resources.limits={...resources.limits,...parsedLimits};
+      if(val('--dry-run')==='client'){
+        printPreview('deployments',{...item,resources},'deployment.apps/'+name+' resource requirements updated');
+        break;
+      }
+      item.resources=resources;
+      ok('deployment.apps/'+name+' resource requirements updated');
+      break;
+    }
     if(sub==='scale'){ const nm=args[2]; const d=k8s.deployments.find(x=>x.name===nm&&x.namespace===ns); if(!d){err('Error from server (NotFound): deployments.apps "'+nm+'" not found');break;} const n=Math.max(0,parseInt(val('--replicas','1'))||0); d.replicas=n; const rs=k8s.replicasets.find(r=>r.name===d.activeReplicaSet&&r.namespace===ns);if(rs)rs.replicas=n; const pods=deploymentPods(d); while(pods.length<n){const p=createPod(nm+'-'+Math.random().toString(36).slice(2,10),d.image,'Pending',nm,d.selector||{app:nm});p.replicaSet=d.activeReplicaSet;pods.push(p);} while(pods.length>n){ const p=pods.pop(); k8s.pods.splice(k8s.pods.indexOf(p),1); } ok('deployment.apps/'+nm+' scaled'); act('scale'); break; }
     if(sub==='autoscale'){const ref=args[1]||'',nm=res==='deployments'?args[2]||'':ref.split('/').pop(),d=k8s.deployments.find(x=>x.name===nm&&x.namespace===ns);if(!d){err('Error from server (NotFound): deployments.apps "'+nm+'" not found');break;}const min=parseInt(val('--min','1'))||1,max=parseInt(val('--max','10'))||10,cpu=parseInt(val('--cpu-percent','80'))||80;const old=k8s.hpas.find(x=>x.name===nm&&x.namespace===ns),h={name:nm,namespace:ns,min,max,replicas:d.replicas,target:nm,cpu};if(old)Object.assign(old,h);else k8s.hpas.push(h);ok('horizontalpodautoscaler.autoscaling/'+nm+' created');act('autoscale');break;}
     if(sub==='events'){out('LAST SEEN   TYPE      REASON          OBJECT              MESSAGE');k8s.events.forEach(e=>out('42s'.padEnd(12)+((/BackOff|NotReady|Failed|Unhealthy/.test(e.reason))?'Warning':'Normal').padEnd(10)+e.reason.padEnd(18)+e.object.padEnd(22)+e.message));act('events');break;}
@@ -127,10 +214,26 @@ export function createKubectlCommand(ctx){
     if(sub==='label'&&res==='nodes'){ const n=k8s.nodes.find(x=>x.name===args[2]); const kv=args[3]||''; if(!n||!kv.includes('=')){err('error: node and label key=value required');break;} const z=kv.split('=');n.labels[z[0]]=z.slice(1).join('=');ok('node/'+n.name+' labeled');act('label-node');break; }
     if(sub==='taint'&&res==='nodes'){ const n=k8s.nodes.find(x=>x.name===args[2]),spec=args[3]||''; if(!n){err('Error from server (NotFound): node not found');break;} n.taints=n.taints||[];if(spec.endsWith('-')){const key=spec.slice(0,-1);const before=n.taints.length;n.taints=n.taints.filter(t=>!t.startsWith(key+':')&&!t.startsWith(key+'='));if(before===n.taints.length){err('error: taint "'+key+'" not found');break;}reconcilePendingPods();}else{const key=spec.split(/[=:]/)[0];n.taints=n.taints.filter(t=>!t.startsWith(key+'=')&&!t.startsWith(key+':'));n.taints.push(spec);} ok('node/'+n.name+' tainted'); act('taint-node'); break; }
     if(['cordon','uncordon','drain'].includes(sub)){ const n=k8s.nodes.find(x=>x.name===args[1]); if(!n){err('Error from server (NotFound): nodes "'+(args[1]||'')+'" not found');break;} if(sub==='drain'){const victims=k8s.pods.filter(p=>p.node===n.name&&p.namespace!=='kube-system'),bare=victims.filter(p=>!p.owner);if(bare.length&&!args.includes('--force')){err('error: cannot delete Pods not managed by ReplicationController, ReplicaSet, Job, DaemonSet or StatefulSet: '+bare.map(p=>p.namespace+'/'+p.name).join(', ')+' (use --force to override)');break;}n.schedulable=false;out('node/'+n.name+' cordoned');victims.forEach(p=>{k8s.pods.splice(k8s.pods.indexOf(p),1);out('evicting pod '+p.namespace+'/'+p.name);if(p.owner){const d=k8s.deployments.find(x=>x.name===p.owner&&x.namespace===p.namespace);if(d){const replacement=createPod(d.name+'-'+Math.random().toString(36).slice(2,10),d.image,'Pending',d.name,d.selector||{app:d.name});replacement.replicaSet=d.activeReplicaSet;}}});out('node/'+n.name+' drained');}else{n.schedulable=sub==='uncordon';out('node/'+n.name+(sub==='uncordon'?' uncordoned':' cordoned'));if(sub==='uncordon')reconcilePendingPods();} act(sub); break; }
-    if(sub==='describe'){ const kind=aliases[args[1]]||args[1], nm=args[2]; if(kind==='pods'){ const p=k8s.pods.find(x=>x.name===nm&&x.namespace===ns); if(!p){err('Error from server (NotFound): pods "'+nm+'" not found');break;} out('Name:         '+p.name);out('Namespace:    '+p.namespace);out('Node:         '+p.node);out('Labels:       '+(Object.entries(p.labels||{}).map(x=>x.join('=')).join(',')||'<none>'));out('Status:       '+p.status);if(p.reason)out('Reason:       '+p.reason,'#ef8a7a');out('IP:           '+p.ip);out('Containers:');out('  Image:      '+p.image);out('  Ready:      '+(podReady(p)?'True':'False'));out('  Restart Count: '+(p.restarts||0));if(p.requiredClaim)out('  Mounts:     claim/'+p.requiredClaim);if(p.lastState)out('  Last State: '+p.lastState,'#ef8a7a');out('Conditions:');out('  PodScheduled     '+(p.node&&p.node!=='<none>'?'True':'False'));out('  Ready            '+(podReady(p)?'True':'False'),podReady(p)?'#8fa876':'#ef8a7a');out('Events:');const ev=k8s.events.filter(e=>e.object==='pod/'+p.name).slice(-7);if(ev.length)ev.forEach(e=>out('  '+((/BackOff|Failed|Unhealthy/.test(e.reason))?'Warning':'Normal').padEnd(9)+e.reason.padEnd(20)+e.message,/BackOff|Failed|Unhealthy/.test(e.reason)?'#ef8a7a':undefined));else out('  <none>');act('describe-pod'); } else if(kind==='nodes'){ const n=k8s.nodes.find(x=>x.name===nm); if(!n){err('node not found');break;} out('Name: '+n.name);out('Roles: '+n.role);out('Labels: '+Object.entries(n.labels||{}).map(x=>x[0]+'='+x[1]).join(','));out('Taints: '+((n.taints||[]).join(',')||'<none>'));out('Conditions:');out('  Ready  '+(n.status==='Ready'?'True':'False'),n.status==='Ready'?'#8fa876':'#ef8a7a');out('Unschedulable: '+(!n.schedulable)); act('describe-node'); } else if(kind==='services'){ const s=k8s.services.find(x=>x.name===nm&&x.namespace===ns);if(!s){err('Error from server (NotFound): services "'+nm+'" not found');break;}out('Name:              '+s.name);out('Namespace:         '+s.namespace);out('Type:              '+s.type);out('IP:                '+s.clusterIp);out('Port:              <unset>  '+s.port);out('Selector:          '+Object.entries(s.selector||{}).map(x=>x.join('=')).join(','));out('Endpoints:         '+(endpointsFor(s).join(',')||'<none>'));out('Events:            <none>'); } else if(kind==='pvcs'){ const p=k8s.pvcs.find(x=>x.name===nm&&x.namespace===ns);if(!p){err('Error from server (NotFound): persistentvolumeclaims "'+nm+'" not found');break;}out('Name:          '+p.name);out('Namespace:     '+p.namespace);out('StorageClass:  '+p.storageClass);out('Status:        '+p.status);out('Volume:        '+(p.volume||''));out('Capacity:      '+p.capacity);out('Access Modes:  RWO');const ev=k8s.events.filter(e=>e.object==='persistentvolumeclaim/'+p.name).slice(-3);out('Events:');ev.forEach(e=>out('  '+e.reason+'  '+e.message,/Failed/.test(e.reason)?'#ef8a7a':undefined)); } else if(kind==='deployments'){ const d=k8s.deployments.find(x=>x.name===nm&&x.namespace===ns);if(!d){err('Error from server (NotFound): deployments.apps "'+nm+'" not found');break;}const ready=readyForDeployment(d);out('Name:                   '+d.name);out('Namespace:              '+d.namespace);out('Selector:               '+Object.entries(d.selector||{app:d.name}).map(x=>x.join('=')).join(','));out('Replicas:               '+d.replicas+' desired | '+deploymentPods(d).length+' updated | '+ready+' available');out('Pod Template:');out('  Containers:  '+d.image);out('Conditions:');out('  Available  '+(ready===d.replicas?'True  MinimumReplicasAvailable':'False  MinimumReplicasUnavailable'),ready===d.replicas?'#8fa876':'#ef8a7a'); } else err('error: the server doesn\'t have a resource type "'+(args[1]||'')+'"'); break; }
-    if(sub==='logs'){let nm='';for(let i=1;i<args.length;i++){if(['-n','--namespace','-c','--container','--tail','--since'].includes(args[i])){i++;continue;}if(args[i].startsWith('-'))continue;nm=args[i];break;}const p=k8s.pods.find(x=>x.name===nm&&x.namespace===ns);if(!p){err('Error from server (NotFound): pods "'+(nm||'')+'" not found');break;}if(args.includes('--previous')&&!(p.restarts||p.status==='CrashLoopBackOff')){err('Error from server (BadRequest): previous terminated container not found');break;}if(p.status==='CrashLoopBackOff'||args.includes('--previous'))out('FATAL: required environment variable DATABASE_URL is not set','#ef8a7a');else out(new Date().toISOString()+' INFO server started on :8080');act('logs');break;}
+    if(sub==='describe'){ const kind=aliases[args[1]]||args[1], nm=args[2]; if(kind==='pods'){ const p=k8s.pods.find(x=>x.name===nm&&x.namespace===ns); if(!p){err('Error from server (NotFound): pods "'+nm+'" not found');break;} out('Name:         '+p.name);out('Namespace:    '+p.namespace);out('Node:         '+p.node);out('Labels:       '+(Object.entries(p.labels||{}).map(x=>x.join('=')).join(',')||'<none>'));out('Status:       '+p.status);if(p.reason)out('Reason:       '+p.reason,'#ef8a7a');out('IP:           '+p.ip);out('Containers:');out('  Image:      '+p.image);out('  Ready:      '+(podReady(p)?'True':'False'));out('  Restart Count: '+(p.restarts||0));if(p.requiredClaim)out('  Mounts:     claim/'+p.requiredClaim);if(p.lastState)out('  Last State: '+p.lastState,'#ef8a7a');out('Conditions:');out('  PodScheduled     '+(p.node&&p.node!=='<none>'?'True':'False'));out('  Ready            '+(podReady(p)?'True':'False'),podReady(p)?'#8fa876':'#ef8a7a');out('Events:');const ev=k8s.events.filter(e=>e.object==='pod/'+p.name).slice(-7);if(ev.length)ev.forEach(e=>out('  '+((/BackOff|Failed|Unhealthy/.test(e.reason))?'Warning':'Normal').padEnd(9)+e.reason.padEnd(20)+e.message,/BackOff|Failed|Unhealthy/.test(e.reason)?'#ef8a7a':undefined));else out('  <none>');if(k8s.profile==='light'&&p.status==='CrashLoopBackOff')p.inspectedFailure=true;act('describe-pod'); } else if(kind==='nodes'){ const n=k8s.nodes.find(x=>x.name===nm); if(!n){err('node not found');break;} out('Name: '+n.name);out('Roles: '+n.role);out('Labels: '+Object.entries(n.labels||{}).map(x=>x[0]+'='+x[1]).join(','));out('Taints: '+((n.taints||[]).join(',')||'<none>'));out('Conditions:');out('  Ready  '+(n.status==='Ready'?'True':'False'),n.status==='Ready'?'#8fa876':'#ef8a7a');out('Unschedulable: '+(!n.schedulable)); act('describe-node'); } else if(kind==='services'){ const s=k8s.services.find(x=>x.name===nm&&x.namespace===ns);if(!s){err('Error from server (NotFound): services "'+nm+'" not found');break;}out('Name:              '+s.name);out('Namespace:         '+s.namespace);out('Type:              '+s.type);out('IP:                '+s.clusterIp);out('Port:              <unset>  '+s.port);out('Selector:          '+Object.entries(s.selector||{}).map(x=>x.join('=')).join(','));out('Endpoints:         '+(endpointsFor(s).join(',')||'<none>'));out('Events:            <none>'); } else if(kind==='pvcs'){ const p=k8s.pvcs.find(x=>x.name===nm&&x.namespace===ns);if(!p){err('Error from server (NotFound): persistentvolumeclaims "'+nm+'" not found');break;}out('Name:          '+p.name);out('Namespace:     '+p.namespace);out('StorageClass:  '+p.storageClass);out('Status:        '+p.status);out('Volume:        '+(p.volume||''));out('Capacity:      '+p.capacity);out('Access Modes:  RWO');const ev=k8s.events.filter(e=>e.object==='persistentvolumeclaim/'+p.name).slice(-3);out('Events:');ev.forEach(e=>out('  '+e.reason+'  '+e.message,/Failed/.test(e.reason)?'#ef8a7a':undefined)); } else if(kind==='deployments'){ const d=k8s.deployments.find(x=>x.name===nm&&x.namespace===ns);if(!d){err('Error from server (NotFound): deployments.apps "'+nm+'" not found');break;}const ready=readyForDeployment(d);out('Name:                   '+d.name);out('Namespace:              '+d.namespace);out('Selector:               '+Object.entries(d.selector||{app:d.name}).map(x=>x.join('=')).join(','));out('Replicas:               '+d.replicas+' desired | '+deploymentPods(d).length+' updated | '+ready+' available');out('Pod Template:');out('  Containers:  '+d.image);out('Conditions:');out('  Available  '+(ready===d.replicas?'True  MinimumReplicasAvailable':'False  MinimumReplicasUnavailable'),ready===d.replicas?'#8fa876':'#ef8a7a'); } else err('error: the server doesn\'t have a resource type "'+(args[1]||'')+'"'); break; }
+    if(sub==='logs'){let nm='';for(let i=1;i<args.length;i++){if(['-n','--namespace','-c','--container','--tail','--since'].includes(args[i])){i++;continue;}if(args[i].startsWith('-'))continue;nm=args[i];break;}const p=k8s.pods.find(x=>x.name===nm&&x.namespace===ns);if(!p){err('Error from server (NotFound): pods "'+(nm||'')+'" not found');break;}if(args.includes('--previous')&&!(p.restarts||p.status==='CrashLoopBackOff')){err('Error from server (BadRequest): previous terminated container not found');break;}if(p.status==='CrashLoopBackOff'||args.includes('--previous'))out('FATAL: required environment variable DATABASE_URL is not set','#ef8a7a');else out(new Date().toISOString()+' INFO server started on :8080');if(k8s.profile==='light'&&p.status==='CrashLoopBackOff')p.readFailureLog=true;act('logs');break;}
 if(sub==='exec'){const non=args.filter(a=>!a.startsWith('-')&&a!=='--'),nm=non[1],p=k8s.pods.find(x=>x.name===nm&&x.namespace===ns);if(!p){err('Error from server (NotFound): pods "'+(nm||'')+'" not found');break;}if(p.status!=='Running'){err('error: unable to upgrade connection: container not found (pod is '+p.status+')');break;}const di=args.indexOf('--'),inside=di!==-1?args.slice(di+1):non.slice(2);if(!inside.length){err('error: you must specify at least one command for the container');break;}if(['sh','bash','/bin/sh','/bin/bash'].includes(inside[0])&&!inside.includes('-c')){enterContainerShell(p.name,p.image,'kubernetes');act('exec');return;}executeContainerCommand(p,inside);act('exec');break;}
-    if(sub==='auth'&&args[1]==='can-i'){ const verb=args[2],resource=args[3],as=val('--as',''); const sa=as.split(':').pop(); const admin=!as||as==='kubernetes-admin'||as==='system:admin';const bindings=k8s.rolebindings.filter(b=>b.namespace===ns&&(!sa||b.serviceaccount===sa||b.serviceaccount.endsWith(':'+sa))); const allowed=admin||bindings.some(b=>{const r=k8s.roles.find(x=>x.name===b.role&&x.namespace===ns);return r&&(r.verbs.includes(verb)||r.verbs.includes('*'))&&(r.resources.includes(resource)||r.resources.includes('*'));}); out(allowed?'yes':'no'); act('auth'); break; }
+    if(sub==='auth'&&args[1]==='can-i'){
+      const verb=args[2],resource=aliases[args[3]]||args[3],as=val('--as','');
+      const sa=as.split(':').pop();
+      const admin=!as||as==='kubernetes-admin'||as==='system:admin';
+      const subject=/^system:serviceaccount:([^:]+):([^:]+)$/.exec(as);
+      const accountExists=subject&&k8s.serviceaccounts.some(item=>item.namespace===subject[1]&&item.name===subject[2]);
+      const bindings=k8s.rolebindings.filter(binding=>binding.namespace===ns&&(k8s.profile==='light'
+        ?accountExists&&binding.serviceaccount===subject[1]+':'+subject[2]
+        :!sa||binding.serviceaccount===sa||binding.serviceaccount.endsWith(':'+sa)));
+      const allowed=admin||bindings.some(binding=>{
+        const role=k8s.roles.find(item=>item.name===binding.role&&item.namespace===ns);
+        return role&&(role.verbs.includes(verb)||role.verbs.includes('*'))&&(role.resources.includes(resource)||role.resources.includes('*'));
+      });
+      out(allowed?'yes':'no');
+      act('auth');
+      break;
+    }
     if(sub==='config'){ if(args[1]==='current-context')out('kubernetes-admin@cka-lab'); else if(args[1]==='get-contexts')out('*         kubernetes-admin@cka-lab   cka-lab   kubernetes-admin   '+k8s.namespace); else if(args[1]==='use-context')ok('Switched to context "'+(args[2]||'')+'".'); else if(args[1]==='set-context'&&args.includes('--current')){k8s.namespace=ns;ok('Context "kubernetes-admin@cka-lab" modified.');save();} else err('error: unknown command "'+(args[1]||'')+'" for "kubectl config"'); break; }
     if(sub==='explain'){ out('KIND:       '+(args[1]||'Pod'));out('VERSION:    v1');out('DESCRIPTION:');out('    Kubernetes API resource. Use --recursive to display all fields.'); act('explain'); break; }
     if(sub==='delete'){ const ar=arrFor(res),nm=args[2]; if(!ar){err('error: unknown resource type "'+rawRes+'"');break;} const i=ar.findIndex(x=>x.name===nm&&(!x.namespace||x.namespace===ns)); if(i===-1){err('Error from server (NotFound): '+rawRes+' "'+nm+'" not found');break;} const removed=ar[i],owner=res==='pods'&&removed.owner;ar.splice(i,1);if(res==='deployments'){const ownedRs=new Set(k8s.replicasets.filter(r=>r.owner===nm&&r.namespace===ns).map(r=>r.name));k8s.replicasets=k8s.replicasets.filter(r=>!(r.owner===nm&&r.namespace===ns));k8s.pods=k8s.pods.filter(p=>!(p.namespace===ns&&(p.owner===nm||ownedRs.has(p.replicaSet))));}ok(rawRes.replace(/s$/,'')+'/'+nm+' deleted');if(owner){const d=k8s.deployments.find(x=>x.name===owner&&x.namespace===ns);if(d)setTimeout(()=>{if(deploymentPods(d).length<d.replicas){const p=createPod(owner+'-'+Math.random().toString(36).slice(2,10),d.image,'Pending',owner,d.selector||{app:owner});p.replicaSet=d.activeReplicaSet;k8s.events.push({reason:'SuccessfulCreate',object:'replicaset/'+owner,message:'Created pod to restore desired replicas'});eventAdd('kubernetes','reconcile','Deployment restored desired state',{deployment:owner});save();}},350);}break; }
