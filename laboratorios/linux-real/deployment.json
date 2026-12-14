@@ -20,8 +20,8 @@
     {
       "path": "v86-test.mjs",
       "before": "19daeca171274eacbdd2b4d982aaf678dd9db0baeb42d00c68b08593b722475b",
-      "sha256": "805db9984bf6c76a0889586c5fc369260f458a0cfe0ef19f075901ee57aa3b40",
-      "bytes": 31275
+      "sha256": "87fdf9781df890ffc62193d3b94577bb1c77150f30e92580ce74068dd257faf5",
+      "bytes": 31324
     },
     {
       "path": "v86-exercise-panel.mjs",

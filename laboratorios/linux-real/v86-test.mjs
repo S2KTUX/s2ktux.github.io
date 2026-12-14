@@ -327,7 +327,7 @@ document.querySelector('#start').onclick=async()=>{
       document.querySelector('#save').disabled=recoveryBootPending;
       if(!started){
         started=true;
-        if(savedRecord){document.documentElement.dataset.vmState='running';status.textContent='Tu máquina Linux ha sido recuperada.';updateExerciseAvailability();if(examResume)notifyExamReady();else queueMicrotask(prepareConsole);}
+        if(savedRecord){document.documentElement.dataset.vmState='running';status.textContent=examResume?'Tu máquina Linux ha sido recuperada.':'Preparando la consola de Linux…';updateExerciseAvailability();if(examResume)notifyExamReady();else queueMicrotask(prepareConsole);}
         else if(prepared)emulator.serial0_send('\n');
       }
     });

@@ -131,7 +131,7 @@ start.onclick=async()=>{
   globalThis.dockerDisk=disk;
   vm.add_listener('serial0-output-byte',byte=>{const text=decoder.decode(new Uint8Array([byte]),{stream:true});if(!text)return;dockerTranscript=(dockerTranscript+text).slice(-300000);if(promptVisible())typing=false;if(checker.receive(text))return;display(text);if(/Kernel panic|Launching initramfs emergency/.test(dockerTranscript.slice(-1000)))fail(Error('Linux no ha podido arrancar.'));if(atPrompt()){if(!dockerShellReady)prepareSession();else if(!busy)status.textContent='Laboratorio disponible.';}});
   vm.add_listener('emulator-loaded',()=>{internet=createEthernetInternet(vm.bus);globalThis.dockerInternet=internet;vm.run();});
-  vm.add_listener('emulator-started',()=>{busy=false;save.disabled=false;status.textContent=record?'Sesión recuperada.':'Arrancando Linux…';if(initial)vm.serial0_send('\n');});
+  vm.add_listener('emulator-started',()=>{busy=false;save.disabled=false;status.textContent=record?'Reanudando Linux…':'Arrancando Linux…';if(initial)vm.serial0_send('\n');});
   terminal.focus();
  }catch(error){busy=false;initializing=false;fail(error);await vm?.destroy();internet?.destroy();vm=globalThis.dockerVM=undefined;start.disabled=false;}
 };
