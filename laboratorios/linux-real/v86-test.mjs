@@ -49,7 +49,6 @@ function notifyExamReady(){
  if(examMode&&!examReadySent){welcome();examReadySent=true;parent.postMessage({kind:'s2ktux-exam-ready',attempt:examAttempt},location.origin);}
 }
 let initialRecoveryRestart=false;
-if(examMode)document.documentElement.classList.add('exam-embed');
 const recoveryScenario=params.get('scenario')==='recovery';
 let recoveryBootPending=recoveryScenario;
 let consolePrepared=false,consolePreparing=false,consolePreparationFailed=false;

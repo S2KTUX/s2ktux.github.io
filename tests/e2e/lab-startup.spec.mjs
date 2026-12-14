@@ -103,6 +103,18 @@ test('Linux · el examen muestra el progreso de su consola antes de enseñar las
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 
+test('Linux · no duplica el menú del sitio mientras carga la consola del examen',async({page})=>{
+ const module=await holdModule(page,'/laboratorios/linux-real/v86-test.mjs');
+ await page.route('**/disco-fragmentado.json',route=>route.abort());
+ await page.goto('/laboratorios/linux-real/examen.html');
+ await page.locator('#exam-start').click();
+ try{
+  await module.loading;
+  await expect(page.frameLocator('#exam-machines iframe').locator('.site-header')).toBeHidden();
+  await expect(page.getByRole('progressbar')).toBeVisible();
+ }finally{module.release();}
+});
+
 for(const [path,panel,ready] of [
  ['/laboratorios/linux-real/','#exercise-panel','#start'],
  ['/laboratorios/docker-real/','#docker-practices','#start'],
