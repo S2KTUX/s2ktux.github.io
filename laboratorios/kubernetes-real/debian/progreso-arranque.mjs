@@ -10,6 +10,7 @@ const say = (es, en) => english ? en : es;
 if (status && nodes) {
   const view = createLabStartup(status.parentElement);
   const {phase,actions} = view;
+  const examSave = document.getElementById('save-exam');
   const examFallback = document.getElementById('simulated-exam-link');
   const fallback = examFallback || document.createElement('a');
   const fallbackSlot = examFallback?.parentElement;
@@ -71,7 +72,7 @@ if (status && nodes) {
       return;
     }
     const manual = globalThis.kubeDebianClusterProfile?.scenarioId === 'montaje-cluster';
-    if (consolesOpen && (globalThis.kubeDebianClusterReady || manual) && (!exam || globalThis.ckaExam?.attempt)) {
+    if (consolesOpen && (globalThis.kubeDebianClusterReady || manual) && (!exam || globalThis.ckaExam?.attempt && !examSave.disabled)) {
       end(false);
       return;
     }
@@ -84,6 +85,7 @@ if (status && nodes) {
       if (/^(Descargando |Verificando )/.test(message)) setPhase(say('Verificando y preparando los archivos', 'Verifying and preparing the files'));
       else if (/^(cka-[\w-]+)\s*·/.test(message)) setPhase(say('Arrancando ', 'Starting ') + message.split('·')[0].trim());
       else if (/^(Esperar|Comprobar|Consultar).*?(API|nodos|clúster)/.test(message)) setPhase(say('Comprobando la disponibilidad del clúster', 'Checking cluster availability'));
+      else if (exam && globalThis.ckaExam?.attempt && examSave.disabled) setPhase(say('Guardando el primer estado del intento', 'Saving the initial exam state'));
       else setPhase(exam ? say('Preparando el simulacro', 'Preparing the mock exam') : 'Preparando el laboratorio');
     }
   }

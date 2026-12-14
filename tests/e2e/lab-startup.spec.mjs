@@ -83,6 +83,23 @@ test('CKA · el primer clic disponible prepara el examen y un fallo deja acceso 
  await expect(page.locator('#exam-finish')).toBeVisible();
 });
 
+test('CKA · la barra sigue visible mientras se guarda el primer estado',async({page})=>{
+ await page.route('**/debian/examen-cka-ui.mjs*',route=>route.fulfill({contentType:'text/javascript',body:`
+  document.querySelector('#cluster-status').textContent='Abriendo el simulacro…';
+  document.querySelector('#save-exam').disabled=true;
+  globalThis.kubeDebianClusterReady=true;
+  const idleConsole={window:{kubeDebianSnapshot:{terminalOpened:true,idle:true}}};
+  globalThis.kubeDebianClusterNodes=new Map([['controlplane',idleConsole],['worker1',idleConsole]]);
+  globalThis.ckaExam={attempt:{}};
+ `}));
+ await page.goto('/laboratorios/kubernetes-real/debian/examen.html');
+ const progress=page.getByRole('progressbar',{name:'Guardando el primer estado del intento'});
+ await expect(progress).toBeVisible();
+ await expect(progress).not.toHaveAttribute('value');
+ await page.locator('#save-exam').evaluate(button=>{button.disabled=false;});
+ await expect(progress).toBeHidden();
+});
+
 test('Linux · el examen muestra el progreso de su consola antes de enseñar las preguntas @mobile',async({page})=>{
  await page.route('**/laboratorios/linux-real/v86-test.html?*',route=>route.fulfill({
   contentType:'text/html',body:`<script>
