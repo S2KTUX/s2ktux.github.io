@@ -23,10 +23,12 @@ test('el indicador distingue transferencia medida de preparación y espera a la 
  await expect(bar).toHaveAccessibleName('Comprobando la disponibilidad del clúster');
  await page.evaluate(()=>{
   globalThis.kubeDebianClusterReady=true;
-  globalThis.kubeDebianClusterNodes.set('controlplane',{window:{kubeDebianSnapshot:{terminalOpened:false}}});
+  globalThis.kubeDebianClusterNodes.set('controlplane',{window:{kubeDebianSnapshot:{terminalOpened:false,idle:false}}});
  });
  await expect(bar).toBeVisible();
  await page.evaluate(()=>{globalThis.kubeDebianClusterNodes.get('controlplane').window.kubeDebianSnapshot.terminalOpened=true;});
+ await expect(bar).toBeVisible();
+ await page.evaluate(()=>{globalThis.kubeDebianClusterNodes.get('controlplane').window.kubeDebianSnapshot.idle=true;});
  await expect(bar).toBeHidden();
 });
 

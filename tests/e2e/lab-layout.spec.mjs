@@ -28,7 +28,7 @@ for(const [name,path,select,value,toggle,solution]of cases){
   expect(await page.evaluate(()=>!!globalThis.vm||!!globalThis.dockerVM||!!globalThis.kubeDebianClusterNodes?.size)).toBe(false);expect(errors).toEqual([]);
  });
 }
-test('Kubernetes · muestra las prácticas al terminar el arranque y permite ir al simulador si falla',async({page})=>{
+test('Kubernetes · muestra las prácticas al arrancar y confirma la salida si el clúster ya se usó',async({page})=>{
  await page.goto('/laboratorios/kubernetes-real/');await page.locator('#lab-entry').waitFor();
  await page.evaluate(async()=>{const {montarInterfazNiveles}=await import('/laboratorios/kubernetes-real/debian/interfaz-niveles.mjs');globalThis.uiState={busy:true,initialized:false,nodeCount:0,nodes:[]};globalThis.ui=montarInterfazNiveles({level:'inicial',getState:()=>uiState,run:async()=>{throw Error('No debe ejecutarse');},setBusy:()=>{},save:async()=>{},stop:async()=>{}});uiState.busy=false;ui.update();});
  await page.locator('#mode-practice').click();await page.locator('#enter-lab').click();await page.evaluate(()=>{uiState.busy=true;ui.update();});
@@ -43,6 +43,9 @@ test('Kubernetes · muestra las prácticas al terminar el arranque y permite ir 
  await page.evaluate(()=>{uiState.initialized=false;ui.update();});
  await expect(page.locator('#exercise-check')).toBeDisabled();
  await alternative.click();
+ const dialog=page.locator('#switch-level-dialog');
+ await expect(dialog).toBeVisible();
+ await dialog.getByRole('button',{name:'Salir sin guardar'}).click();
  await expect(page).toHaveURL(/terminal\.html\?mode=kubernetes$/);
  await expect(page.locator('#terminal-shell')).toBeVisible();
 });
