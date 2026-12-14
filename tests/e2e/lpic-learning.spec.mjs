@@ -56,6 +56,9 @@ test('LPIC-1 · examen de 60 sobre 120, sin pistas y con reanudación',async({pa
  page.on('dialog',d=>d.accept());await page.locator('#finish-exam').click();await expect(page.locator('#domains .exam-domain')).toHaveCount(4);await expect(page.locator('#verdict')).toContainText('No aprobado');await expect(page.locator('#review')).not.toHaveAttribute('open','');await expect(page.locator('#question-report details')).toHaveCount(60);
  await page.locator('#new-exam').click();await page.locator('#start-exam').click();const next=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).ids,attemptKey);expect([...next].sort()).not.toEqual([...ids].sort());
  await page.locator('#finish-exam').click();await page.locator('#mode-practice').click();await page.reload();await expect(page.locator('#practice-panel')).toBeVisible();await expect(page.locator('#results')).toBeHidden();
+ await page.locator('#mode-exam').click();await expect(page.locator('#result-exam-code')).toHaveText('LPIC-1 101');
+ await expect(page.locator('#score')).toHaveText('0 % global');await expect(page.locator('#question-report details')).toHaveCount(60);
+ expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).ids,attemptKey)).toEqual(next);
 });
 
 test('LPIC-1 · no mezcla las marcas ni el intento del banco anterior',async({page})=>{

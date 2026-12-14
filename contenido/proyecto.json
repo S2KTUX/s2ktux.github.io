@@ -1,5 +1,5 @@
 {
-  "version": "3.16",
+  "version": "3.17",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -63,6 +63,14 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.17",
+      "fecha": "2026-12-14",
+      "resumen": "En LPIC-1 puedes volver a consultar el resultado de tu último simulacro.",
+      "cambios": [
+        "Después de volver al modo práctica, abre Modo examen para recuperar la nota, el desglose por tema y las respuestas del último simulacro."
+      ]
+    },
     {
       "version": "3.16",
       "fecha": "2026-12-13",
