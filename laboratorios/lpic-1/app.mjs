@@ -128,6 +128,7 @@ function changeMode(value,{fresh=false}={}){
  $('exam-description').hidden=value!=='exam';$('start-exam').hidden=value!=='exam';
  $('results').hidden=true;$('exam-workspace').hidden=true;
  if(value==='practice'&&fresh)selectCode();
+ if(value==='exam'&&phase==='finished')showExamResults();
 }
 $('mode-practice').onclick=()=>changeMode('practice',{fresh:true});$('mode-exam').onclick=()=>changeMode('exam');
 $('exam-code').onchange=selectCode;
@@ -181,8 +182,13 @@ function changeExamTab(){ $('mode-exam').setAttribute('aria-current','page');$('
 $('start-exam').onclick=()=>{selected=createExam($('exam-code').value);answers={};index=0;deadline=Date.now()+EXAM_SECONDS*1000;enterExam();};
 function finish(){
  if(phase==='finished')return;
- clearInterval(timer);phase='finished';save();changeExamTab();document.documentElement.classList.remove('quiz-exam-running');
+ clearInterval(timer);phase='finished';save();
+ showExamResults();
+}
+function showExamResults(){
+ changeExamTab();document.documentElement.classList.remove('quiz-exam-running');
  $('exam-workspace').hidden=true;$('results').hidden=false;$('configuration').hidden=true;
+ $('result-exam-code').textContent='LPIC-1 '+selected[0].exam;
  const report=reportFor(selected,answers);
  $('score').textContent=report.percent+' % global';$('verdict').dataset.result=report.passed?'passed':'failed';
  $('verdict').textContent=report.passed?'Aprobado en este simulacro.':'No aprobado en este simulacro. Se necesita un 70 %.';
@@ -205,12 +211,17 @@ $('new-exam').onclick=()=>{try{localStorage.removeItem(key);}catch{}phase='intro
 selectCode();changeMode(view);
 try{
  const previous=read(key);
- if(previous&&['running','finished'].includes(previous.phase)&&(previous.phase==='running'||view==='exam')&&Array.isArray(previous.ids)&&previous.ids.length===60&&new Set(previous.ids).size===60&&previous.ids.every(id=>byId.has(id))&&Number.isFinite(previous.deadline)){
+ if(previous&&['running','finished'].includes(previous.phase)&&Array.isArray(previous.ids)&&previous.ids.length===60&&new Set(previous.ids).size===60&&previous.ids.every(id=>byId.has(id))&&Number.isFinite(previous.deadline)){
   selected=previous.ids.map(id=>byId.get(id));
   if(!selected.every(q=>q.exam===selected[0].exam))throw Error('Intento inválido');
   answers=previous.answers&&typeof previous.answers==='object'?previous.answers:{};
   index=Number.isInteger(previous.index)?Math.max(0,Math.min(59,previous.index)):0;deadline=previous.deadline;
-  $('exam-code').value=selected[0].exam;selectCode();
-  if(previous.phase==='finished'){phase='running';finish();}else enterExam();
+  if(previous.phase==='finished'){
+   phase='finished';
+   if(view==='exam')showExamResults();
+  }else{
+   $('exam-code').value=selected[0].exam;selectCode();
+   enterExam();
+  }
  }
 }catch{}

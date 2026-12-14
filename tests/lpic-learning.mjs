@@ -15,6 +15,10 @@ for(const code of ['101','102']){const pool=questions.filter(q=>q.exam===code);a
  // Los tres formatos existen en cada banco; un sorteo no garantiza una cuota por formato.
  for(const type of ['single','multiple','written'])assert.ok(pool.some(q=>q.type===type));
  const answers=Object.fromEntries(exam.map(q=>[q.id,q.type==='written'?q.answers[0]:q.answers]));assert.equal(reportFor(exam,answers).percent,100);assert.equal(reportFor(exam,{}).passed,false);assert.equal(reportFor(exam,{}).percent,0);assert.ok(reportFor(exam,answers).domains.every(item=>item.percent===100));
+ const correct=Object.entries(answers);
+ assert.equal(reportFor(exam,Object.fromEntries(correct.slice(0,41))).passed,false);
+ const threshold=reportFor(exam,Object.fromEntries(correct.slice(0,42)));
+ assert.equal(threshold.percent,70);assert.equal(threshold.passed,true);
  for(const q of pool){assert.ok(q.explanation.length>20);assert.ok(q.prompt);assert.equal(answerCorrect(q,undefined),false);assert.equal(answerCorrect(q,q.type==='written'?q.answers[0]:q.answers),true);if(q.type==='written'){assert.ok(q.answers.every(a=>a.trim()));assert.equal(answerCorrect(q,' '+q.answers[0]+' '),true);}else{assert.ok(q.choices.length>=3);assert.equal(new Set(q.choices).size,q.choices.length);assert.ok(q.answers.every(index=>index>=0&&index<q.choices.length));if(q.type==='multiple'){assert.equal(answerCorrect(q,[q.answers[0]]),false);assert.equal(answerCorrect(q,[...q.answers,99]),false);assert.equal(answerCorrect(q,[...q.answers].reverse()),true);}}}
  const state=practiceState(code);assert.equal(state.ids.length,120);assert.equal(new Set(state.ids).size,120);assert.ok(state.ids.every(id=>pool.some(q=>q.id===id)));assert.notDeepEqual(state.ids,pool.map(q=>q.id));
  state.index=4;const active=pool.find(q=>q.id===state.ids[4]);state.answers[active.id]=active.type==='multiple'?active.answers:active.answers[0];state.checks[active.id]='passed';
