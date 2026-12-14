@@ -66,9 +66,11 @@
     {
       "version": "3.17",
       "fecha": "2026-12-14",
-      "resumen": "En LPIC-1 puedes volver a consultar el resultado de tu último simulacro.",
+      "resumen": "Los laboratorios muestran qué están haciendo al arrancar y en LPIC-1 puedes volver a ver tu última nota.",
       "cambios": [
-        "Después de volver al modo práctica, abre Modo examen para recuperar la nota, el desglose por tema y las respuestas del último simulacro."
+        "Linux, Docker y Kubernetes muestran la descarga y las fases de arranque en el mismo sitio. Las prácticas aparecen cuando puedes usar la terminal, con una bienvenida que indica si estás en la máquina real o en el simulador.",
+        "El CKA real empieza desde el menú con un solo clic. Si ya hay un intento, abre su guardado. El examen simulado sigue disponible como alternativa y conserva sus intentos.",
+        "En LPIC-1, después de volver a practicar, abre Modo examen para recuperar la nota, el desglose por tema y las respuestas del último simulacro."
       ]
     },
     {

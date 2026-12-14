@@ -4,7 +4,11 @@ import {renderSolutions} from '../lab-solutions.mjs?v=20261114';
 import {solutionsFor} from '../solution-options.mjs?v=20261020-aprendizaje';
 import {domainResults,renderDomains,rhcsaDomain} from '../exam-report.mjs';
 import {LinuxExamSessions} from './v86-exam-sessions.mjs?v=20261130';
+import {watchLabStartup,showLabIdentity,showLabExitNotice} from '../lab-startup.mjs?v=20261214';
 const $=s=>document.querySelector(s),make=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
+watchLabStartup($('#exam-status'));
+showLabIdentity($('h1'),'Entorno real');
+showLabExitNotice($('#exam-status').parentElement,'Antes de salir, guarda el intento para continuar en este navegador.');
 const randomId=()=>crypto.randomUUID().replaceAll('-','');
 const room=randomId(),sessions=new LinuxExamSessions(),rebooted=new Set();
 let attempt=randomId(),saved=null;
@@ -37,6 +41,7 @@ function selectNode(node){
 }
 for(const b of document.querySelectorAll('[data-exam-node]'))b.onclick=()=>selectNode(b.dataset.examNode);
 function updateControls(){
+ $('#exam-question-workspace').hidden=!startedAt||phase==='restoring';
  $('#exam-save').disabled=phase!=='running';
  $('#exam-finish').disabled=!['preparing','running','failed','blocked'].includes(phase);
  $('#exam-machine-start').disabled=!['running','failed'].includes(phase);
@@ -56,6 +61,9 @@ window.addEventListener('message',event=>{
  const entry=[...machines].find(([,m])=>m.frame.contentWindow===event.source);if(!entry)return;
  const [node,m]=entry,data=event.data;
  if(data.kind==='s2ktux-exam-ready'){m.ready=true;m.resolve();}
+ else if(data.kind==='s2ktux-exam-startup'&&!m.ready&&node===selected&&['preparing','restoring'].includes(phase)&&typeof data.text==='string'){
+  $('#exam-status').textContent=data.text.trim()+' · Máquina '+node;
+ }
  else if(data.kind==='s2ktux-exam-activity'){m.touched=true;unsaved=true;}
  else if(data.kind==='s2ktux-exam-size'&&Number.isFinite(data.height))m.frame.style.height=Math.min(1800,Math.max(450,data.height))+'px';
  else if(data.kind==='s2ktux-exam-failed'){m.error=data.error;m.reject(Error(`Máquina ${node}: ${data.error}`));}

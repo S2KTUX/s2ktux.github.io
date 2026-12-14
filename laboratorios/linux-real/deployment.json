@@ -8,20 +8,20 @@
     {
       "path": "index.html",
       "before": "4bfc8891ba06a56294a617a077e2f23efcc577b03a8e1c69189a19b26789aa2f",
-      "sha256": "b2bbd4d39ad8a3a51b720aeb18473d5d60dcac26c34c1ceb20d90a65f700021e",
-      "bytes": 5940
+      "sha256": "fb98b6699dfdc47af4ae22d4cc455d889a74a16e95b37b3287f25c563196c5a7",
+      "bytes": 5945
     },
     {
       "path": "v86-test.html",
       "before": "ebe0f96af6baeb2a084f2b0e8885ce543d4fd7de881b21a7ea921bbf4874e16d",
-      "sha256": "af910352e69c0ee08ef33a4736f3d7ba0db7473abc9110522c736bfc1937e794",
-      "bytes": 5446
+      "sha256": "770c6bd9546bea81f12a5d2faa6fc8fb7d709c6783aaf171a6485a204e80bee9",
+      "bytes": 5451
     },
     {
       "path": "v86-test.mjs",
       "before": "19daeca171274eacbdd2b4d982aaf678dd9db0baeb42d00c68b08593b722475b",
-      "sha256": "0bcb78106fc4fa7e3abc54872523ad1ded68ce078297ae1eccc1dc21922bbbe2",
-      "bytes": 30226
+      "sha256": "805db9984bf6c76a0889586c5fc369260f458a0cfe0ef19f075901ee57aa3b40",
+      "bytes": 31275
     },
     {
       "path": "v86-exercise-panel.mjs",
@@ -113,13 +113,13 @@
     },
     {
       "path": "examen.html",
-      "sha256": "3e79e9d2c1d2e87e8f68be1eab6dcb1ce4e78bdbbf657f0518f569fed9ceb956",
-      "bytes": 5342
+      "sha256": "65d4ee52792603cff5ff200ac3fed2128482f1c18d6dbc1c888ed99f18defa01",
+      "bytes": 5386
     },
     {
       "path": "v86-exam.mjs",
-      "sha256": "8c912737f78b0378f6ff20508563bf86a67a33ef0ddcff11abff74e26ae9cd2b",
-      "bytes": 18452
+      "sha256": "b39ef568a474eee08463a40e8001fb92f8606cbd1a17a684194a3d54a5a16cce",
+      "bytes": 19037
     },
     {
       "path": "v86-exam-data.mjs",

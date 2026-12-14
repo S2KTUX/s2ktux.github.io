@@ -16,12 +16,13 @@ import {mountLabNotices} from '../lab-notices.mjs';
 import {createGuestBootLog} from './v86-boot-log.mjs';
 import {verifiedDownload} from '../verified-download.mjs';
 import {payloadBase,retryAsset} from './v86-assets.mjs';
+import {watchLabStartup,showLabIdentity,showLabWelcome,showLabExitNotice} from '../lab-startup.mjs?v=20261214';
 // La consola serie de Linux arranca con 80 columnas. Usar su mismo ancho
 // evita que Readline redibuje encima de la línea al continuar un comando.
 const terminal=new Terminal({cols:80,rows:28,scrollback:5000,fontSize:15,fontFamily:'"Share Tech Mono", monospace',theme:{background:'#161009',foreground:'#e9ddc7',cursor:'#e0a458',selectionBackground:'#6b543f'}});
 terminal.open(document.querySelector('#terminal'));
 const status=document.querySelector('#status');globalThis.vmTranscript='';globalThis.vmTerminal=terminal;
-if(!new URL(location.href).searchParams.has('embed'))mountLabNotices(document.querySelector('main'),status);
+if(!new URL(location.href).searchParams.has('embed'))mountLabNotices(document.querySelector('main'));
 let emulator,identity,busy=false,savedRecord,activeSave,resetting=false,inputPending=false,serialOutput,displayTranscript='';
 window.addEventListener('pagehide',()=>globalThis.labInternet?.destroy());
 const sessions=new LocalSessions();
@@ -30,9 +31,22 @@ const examAttempt=params.get('exam');
 const examMode=/^[a-f0-9]{32}$/.test(examAttempt||'')&&params.get('embed')==='exam'&&parent!==window;
 const examRoom=/^[a-f0-9]{32}$/.test(params.get('room')||'')?params.get('room'):examAttempt;
 const examResume=examMode&&params.get('resume');
+const consoleBox=document.querySelector('#terminal');
+function welcome(){
+ showLabWelcome(consoleBox,examMode?'Entorno real · Lee la pregunta de la máquina que tienes abierta.':
+  'Entorno real · Puedes probar comandos por tu cuenta o elegir una práctica.');
+}
+if(examMode){
+ const report=()=>parent.postMessage({kind:'s2ktux-exam-startup',attempt:examAttempt,text:status.textContent},location.origin);
+ new MutationObserver(report).observe(status,{childList:true,subtree:true,characterData:true});
+}else{
+ watchLabStartup(status);
+ showLabIdentity(document.querySelector('h1'),'Entorno real');
+ showLabExitNotice(document.querySelector('#session-status'),'Antes de salir, guarda la sesión para continuar en este navegador.');
+}
 let examPrepared=false,examReadySent=false,examLocked=false,examConsole,examBootDetector,examFreeze;
 function notifyExamReady(){
- if(examMode&&!examReadySent){examReadySent=true;parent.postMessage({kind:'s2ktux-exam-ready',attempt:examAttempt},location.origin);}
+ if(examMode&&!examReadySent){welcome();examReadySent=true;parent.postMessage({kind:'s2ktux-exam-ready',attempt:examAttempt},location.origin);}
 }
 let initialRecoveryRestart=false;
 if(examMode)document.documentElement.classList.add('exam-embed');
@@ -60,6 +74,7 @@ const exercisePanel=mountExercisePanel(document.querySelector('#exercise-panel')
   finally{busy=false;document.querySelector('#save').disabled=!emulator;updateExerciseAvailability();}
 });
 function updateExerciseAvailability(){
+ document.querySelector('#exercise-panel').hidden=!supportsExercises||!consolePrepared||recoveryBootPending;
  const ready=!!emulator&&!busy&&!resetting&&!recoveryBootPending&&!examLocked;
  const reason=!emulator?'Inicia el laboratorio para comprobar.':!ready?'Espera a que Linux termine la operación.':'Vuelve al prompt de Linux y deja la línea vacía para comprobar.';
  exercisePanel.setEnabled(supportsExercises&&ready&&!inputPending&&atShellPrompt(globalThis.vmTranscript),reason);
@@ -120,6 +135,7 @@ async function prepareConsole(){
    }else{
      recoveryBootPending=false;
      terminal.write(actualPrompt);displayTranscript=appendTranscript(displayTranscript,actualPrompt,100000);
+     welcome();
      document.documentElement.dataset.vmState='shell';status.textContent=readyMessage();
      notifyExamReady();
    }
@@ -229,7 +245,7 @@ document.querySelector('#start').onclick=async()=>{
       if(!parts.length||parts.reduce((n,p)=>n+p.bytes,0)!==metadata.packedBytes)throw Error('Lista de estado incompleta');
       const blocks=new Array(parts.length),receivedParts=parts.map(()=>0);let next=0,downloaded=0;
       const loading=()=>document.documentElement.dataset.vmState!=='failed';
-      const progress=received=>{if(loading())status.textContent='Recuperando Linux: '+Math.floor(received/metadata.packedBytes*100)+' %';};
+      const progress=received=>{if(loading())status.textContent=received>=metadata.packedBytes?'Verificando la memoria guardada de Linux…':'Recuperando Linux: '+Math.floor(received/metadata.packedBytes*100)+' %';};
       await Promise.all(Array.from({length:Math.min(4,parts.length)},async()=>{
         while(next<parts.length&&loading()){const index=next++,part=parts[index];
           const location=new URL(external?'estados/'+part.sha256+'.gz':part.file,assets);

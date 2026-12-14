@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {exposePracticeLayout} from './practice-layout-fixture.mjs';
 
 test('Licencias Linux · documento sencillo sin el diseño del prototipo',async({page})=>{
  await page.goto('/sobre.html');await page.locator('#licencias summary').click();
@@ -61,6 +62,7 @@ test('Versiones · notas completas legibles en móvil @mobile',async({page})=>{
  await expect(page.locator('h1')).toBeVisible();
 });
 test('Linux · archivo de repositorio legible y separación en las soluciones',async({page})=>{
+ await exposePracticeLayout(page);
  await page.goto('/laboratorios/linux-real/');await expect(page.locator('#start')).toBeEnabled();await page.selectOption('#exercise-select-class','2');await page.locator('[data-exercise-solution]').click();
  const solution=page.locator('#exercise-solution');await expect(solution.locator('[data-solution-alternative="1"] > p').first()).toHaveText('Solución 1');await expect(solution.locator('pre')).toHaveCount(1);await expect(solution.locator('[data-solution-alternative]')).toHaveCount(1);await expect(solution).not.toContainText('printf');
  await expect(solution.locator('.lab-file-content')).toContainText('[curso-base]\nname=Curso RPM local');

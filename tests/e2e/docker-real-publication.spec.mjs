@@ -1,12 +1,15 @@
 import {test,expect} from '@playwright/test';
 import {adaptLegacyPracticeSelection} from './legacy-practice-selection.mjs';
+import {exposePracticeLayout} from './practice-layout-fixture.mjs';
 test.beforeEach(async({page})=>{await adaptLegacyPracticeSelection(page);});
 test('Docker real · entrada principal y prácticas sin soluciones visibles',async({page})=>{
+ await exposePracticeLayout(page);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/terminal.html');await page.locator('[data-pick-mode="docker"]').click();await expect(page).toHaveURL(/\/laboratorios\/docker-real\/$/);
  await expect(page.locator('#start')).toBeVisible();await expect(page.locator('#save')).toBeDisabled();await expect(page.locator('#exercise option')).toHaveCount(1);await page.selectOption('#exercise','web');await expect(page.locator('#exercise-title')).toHaveText('Publicar una aplicación · I');await expect(page.locator('#solution')).toBeHidden();await page.click('#solution-toggle');await expect(page.locator('#solution')).toContainText('s2ktux/nginx-lab:2');expect(errors).toEqual([]);
 });
 
 test('Docker real · nuevas prácticas por clase, solución aparte y sin cambiar el diseño',async({page})=>{
+ await exposePracticeLayout(page);
  await page.goto('/laboratorios/docker-real/');
  await expect(page.locator('#exercise-class option')).toHaveCount(4);
  for(const [id,title] of [['entorno','Variables de entorno · II'],['registro','Registro local · II'],['salud','Healthcheck · II']]){

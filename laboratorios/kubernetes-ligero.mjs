@@ -7,13 +7,13 @@ const bytes=value=>{
 
 export function configurarInterfazLigera(exam){
   const heading=document.querySelector('#term-heading');
-  heading.textContent=exam?'Repaso cronometrado simulado':'Kubernetes · Simulado ligero';
+  heading.textContent=exam?'Examen de Kubernetes':'Kubernetes · Práctica ligera';
   const nav=document.querySelector('.lab-modes');
   const [practice,review]=nav.querySelectorAll('a');
   const url='/terminal.html?mode=kubernetes&perfil=ligero';
   practice.href=url;
   review.href=url+'&exam=1';
-  review.textContent='Repaso cronometrado';
+  review.textContent='Modo examen';
   const intro=document.createElement('p');
   intro.className='lab-information';
   intro.textContent=exam?'Seis tareas simuladas en 45 minutos. El intento se guarda en este navegador.':'Practica con dos nodos simulados. Tu trabajo se guarda en este navegador.';
@@ -21,7 +21,7 @@ export function configurarInterfazLigera(exam){
   for(const id of ['#term-reboot','#term-rebootm'])document.querySelector(id).hidden=true;
   document.querySelector('#term-reset').hidden=exam;
   if(exam){
-    document.querySelector('[data-sim-exam-title]').textContent='Repaso cronometrado';
+    document.querySelector('[data-sim-exam-title]').textContent='Examen simulado';
     document.querySelector('[data-sim-exam-copy]').textContent='Verás el resultado al finalizar.';
     document.querySelector('#exam-start').textContent='Nuevo intento';
   }
@@ -32,6 +32,10 @@ export function configurarInterfazLigera(exam){
     real.textContent='Simulacro CKA real avanzado';
     real.href='/laboratorios/kubernetes-real/debian/multinodo.html?view=exam';
   }
+  const classic=document.createElement('a');
+  classic.textContent='Simulación anterior';
+  classic.href='/terminal.html?mode=kubernetes&enter=1'+(exam?'&exam=1':'');
+  note.append(' · ',classic);
 }
 
 export function tareasKubernetesLigero(ctx,{exam=false}={}){

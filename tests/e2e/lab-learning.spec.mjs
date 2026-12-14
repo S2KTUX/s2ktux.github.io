@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {exposePracticeLayout} from './practice-layout-fixture.mjs';
 async function command(page,text){
  await page.locator('#term-input').evaluate((input,value)=>{input.focus();input.value=value;input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true,cancelable:true}));},text);
  await page.waitForFunction(()=>{const input=document.querySelector('#term-input');return input&&!input.readOnly&&!input.disabled&&input.value==='';});
@@ -74,6 +75,7 @@ test('Kubernetes simulado · las prácticas añadidas rechazan el inicio y acept
  }
 });
 test('Linux · títulos del curso, parejas y referencia sin arrancar',async({page})=>{
+ await exposePracticeLayout(page);
  const navigations=[];page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations.push(frame.url());});await page.goto('/laboratorios/linux-real/');
  await expect(page.locator('#start')).toBeEnabled();expect(navigations).toHaveLength(1);
  await expect(page.locator('#exercise-select-class option[value="3"]')).toHaveText('03 — Crear scripts de shell simples');
@@ -84,6 +86,7 @@ test('Linux · títulos del curso, parejas y referencia sin arrancar',async({pag
  await page.selectOption('#exercise-select-class','free');await expect(page.locator('#exercise-select').locator('..')).toBeHidden();await expect(page.locator('[data-exercise-card]')).toBeHidden();
 });
 test('Kubernetes · selección inmediata sin descargar el motor',async({page})=>{
+ await exposePracticeLayout(page);
  const heavy=[];page.on('request',request=>{if(['multinodo.mjs','interfaz-niveles.mjs','red-local.mjs'].some(name=>new URL(request.url()).pathname.endsWith('/'+name)))heavy.push(request.url());});
  await page.goto('/laboratorios/kubernetes-real/');await expect(page.locator('#practice-configuration')).toBeVisible();await expect(page.locator('[data-choose-stage]')).toHaveCount(3);await expect(page.locator('#lab-loading')).toBeHidden();expect(heavy).toEqual([]);
  await page.click('#enter-lab');await expect(page.locator('#lab-workspace')).toBeVisible();await expect(page.locator('#exercise-class-select option[value="0"]')).toHaveCount(0);await page.click('#exercise-solution-toggle');await expect(page.locator('#exercise-solution')).not.toContainText('jsonpath');await expect(page.locator('#exercise-solution')).not.toContainText('jq');

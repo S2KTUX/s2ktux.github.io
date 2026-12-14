@@ -12,8 +12,12 @@ import {mountGroups} from '../lab-groups.mjs?v=20261020-aprendizaje';
 import {mountLabNotices} from '../lab-notices.mjs';
 import {practiceProgress} from '../practice-progress.mjs?v=20261210-intentada';
 import {renderPracticeResult} from '../practice-feedback.mjs?v=20261204-diagnostico';
+import {watchLabStartup,showLabIdentity,showLabWelcome,showLabExitNotice} from '../lab-startup.mjs?v=20261214';
 const start=document.querySelector('#start'),save=document.querySelector('#save'),reset=document.querySelector('#reset'),status=document.querySelector('#status'),savedStatus=document.querySelector('#session-status');
-mountLabNotices(document.querySelector('main'),status);
+mountLabNotices(document.querySelector('main'));
+watchLabStartup(status);
+showLabIdentity(document.querySelector('h1'),'Entorno real');
+showLabExitNotice(savedStatus,'Antes de salir, guarda la sesión para continuar en este navegador.');
 const terminal=new Terminal({cols:100,rows:28,scrollback:5000,fontSize:15,fontFamily:'"Share Tech Mono",monospace',theme:{background:'#161009',foreground:'#e9ddc7',cursor:'#e0a458',selectionBackground:'#6b543f'}});
 terminal.open(document.querySelector('#terminal'));
 const sessions=new LocalSessions(),sessionKey='s2ktux-docker-v86-v1';
@@ -74,7 +78,13 @@ function prepareSession(){
  const defaultTag=record?'':'docker image inspect alpine:latest >/dev/null 2>&1 || docker tag alpine:3.23 alpine:latest; ';
  const result=checker.run({checks:[['Docker disponible',clock+'for n in $(seq 1 120); do test -S /var/run/docker.sock && docker version >/dev/null 2>&1 && { '+defaultTag+'exit 0; }; sleep 1; done; exit 1',120]]});
  busy=true;save.disabled=true;reset.disabled=true;status.textContent='Preparando Docker…';
- result.then(r=>{if(!r.ok)throw Error('Docker no ha terminado de arrancar.');globalThis.dockerShellReady=true;status.textContent=record?'Sesión recuperada.':'Laboratorio disponible.';}).catch(e=>{dockerErrors.push(e.message);status.textContent=e.message;}).finally(()=>{busy=false;save.disabled=false;reset.disabled=false;syncPractice();});
+ result.then(r=>{
+  if(!r.ok)throw Error('Docker no ha terminado de arrancar.');
+  globalThis.dockerShellReady=true;
+  document.querySelector('#docker-practices').hidden=false;
+  showLabWelcome(document.querySelector('#terminal'),'Entorno real · Las imágenes de las prácticas ya están en la máquina. Puedes empezar con docker images.');
+  status.textContent=record?'Sesión recuperada.':'Laboratorio disponible.';
+ }).catch(e=>{dockerErrors.push(e.message);status.textContent=e.message;}).finally(()=>{busy=false;save.disabled=false;reset.disabled=false;syncPractice();});
 }
 terminal.onData(text=>{if(vm&&!busy){if(!/^\x1b\[\d+;\d+R$/.test(text))typing=true;vm.serial0_send(Array.from(encoder.encode(text),n=>String.fromCharCode(n)).join(''));}});
 attachTerminalClipboard(terminal,document.querySelector('#terminal'),{canPaste:()=>!!vm&&!busy,notify:text=>status.textContent=text});
@@ -92,20 +102,26 @@ start.onclick=async()=>{
    savedStatus.textContent='La sesión anterior ya no se puede abrir con esta versión. Al guardar se sustituirá por la nueva.';
    record=null;
   }
+  if(record)status.textContent='Recuperando tu sesión guardada…';
   let initial=record?{buffer:await sessions.unpack(record,identity)}:undefined;
   if(!initial){
    prefetchBootDisk(disk,factory);
    const base=new URL(document.querySelector('meta[name=docker-assets-base]').content);
    const chunks=[];
+   let received=0;
+   status.textContent='Descargando la base de Docker…';
    for(const part of factory.parts){
     const response=await fetch(new URL(part.file,base));
     if(!response.ok)throw Error('No se pudo descargar la base Docker: '+response.status);
     const chunk=await response.arrayBuffer();
+    received+=chunk.byteLength;
+    status.textContent=received>=factory.packedBytes?'Verificando la base de Docker…':'Descargando la base de Docker… '+Math.floor(received/factory.packedBytes*100)+' %';
     if(chunk.byteLength!==part.bytes||await hashBytes(chunk)!==part.sha256)throw Error('Fragmento Docker alterado');
     chunks.push(chunk);
    }
    const packed=new Blob(chunks);
    if(packed.size!==factory.packedBytes||await hashBytes(await packed.arrayBuffer())!==factory.sha256)throw Error('Base Docker alterada');
+   status.textContent='Descomprimiendo la memoria de Docker…';
    const buffer=await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
    if(buffer.byteLength!==factory.bytes)throw Error('Base Docker incompleta');
    initial={buffer};
