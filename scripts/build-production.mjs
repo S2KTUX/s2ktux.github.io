@@ -94,9 +94,7 @@ await rm(generatedEntries, { recursive:true, force:true });
 const terminalHtmlPath = join(out, 'terminal.html');
 const terminalHtml = await readFile(terminalHtmlPath, 'utf8');
 const sourceScript = '<script type="module" src="./terminal-bootstrap.js?v=20260826-phase5"></script>';
-const builtScript = '<script type="module" src="./assets/terminal/terminal-bootstrap.min.js"></script>';
 if (!terminalHtml.includes(sourceScript)) throw new Error('No se encontró el cargador fuente en terminal.html');
-await writeFile(terminalHtmlPath, terminalHtml.replace(sourceScript, builtScript));
 
 const metaByAbsolute = new Map(Object.entries(result.metafile.outputs).map(([path,meta])=>[resolve(root,path),meta]));
 const bytesByAbsolute = new Map();
@@ -155,12 +153,15 @@ for (const mode of modes) {
 
 const generatedJs = [...bytesByAbsolute.entries()].sort(([a],[b])=>a.localeCompare(b));
 const releaseHash = createHash('sha256').update(Buffer.concat(generatedJs.map(([,bytes])=>bytes))).digest('hex').slice(0, 12);
+const terminalBootstrap = 'assets/terminal/terminal-bootstrap.min.js?v='+releaseHash;
+const builtScript = '<script type="module" src="./'+terminalBootstrap+'"></script>';
+await writeFile(terminalHtmlPath, terminalHtml.replace(sourceScript, builtScript));
 const swPath = join(out, 'sw.js');
 let sw = await readFile(swPath, 'utf8');
 const swVersion = sw.match(/const VERSION = '([^']+)';/)?.[1];
 if (!swVersion) throw new Error('No se encontró la versión del service worker');
 sw = sw.replace(`const VERSION = '${swVersion}';`, `const VERSION = '${swVersion}-${releaseHash}';`);
-sw = sw.replace("  'index.html',", "  'index.html',\n  'assets/terminal/terminal-bootstrap.min.js',");
+sw = sw.replace("  'index.html',", "  'index.html',\n  '"+terminalBootstrap+"',");
 await writeFile(swPath, sw);
 
 const report = {
