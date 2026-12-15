@@ -144,7 +144,7 @@
     {
       "path": "debian/multinodo.html",
       "bytes": 9563,
-      "sha256": "1f0437ecfc9ba907d629ed3619b46cfb1619a5efcd74e4a425e4eaf49efb39c3"
+      "sha256": "2a3d19072f4d69e3aaedbcf1e1114682d1a53cefbaef0182e02087fb615a8144"
     },
     {
       "path": "debian/multinodo.mjs",

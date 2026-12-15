@@ -5,7 +5,7 @@ const view=mountLabMilestones(document.getElementById('nodes'));
 status.hidden=true;
 status.setAttribute('aria-live','off');
 
-let interval,active=false,ended=false,failed=false,lastMessage;
+let interval,active=false,ended=false,failed=false,lastMessage,previousErrors=0;
 function stop(){
  clearInterval(interval);
  interval=undefined;
@@ -16,14 +16,16 @@ function update(){
   if(message&&!message.startsWith('Laboratorio listo desde su base limpia'))view.label(message);
   return;
  }
- if(!active&&message.startsWith('Recuperando cka-cp1')){
+ if((!active||failed)&&message.startsWith('Recuperando cka-cp1')&&message!==lastMessage){
   active=true;
+  failed=false;
+  previousErrors=globalThis.kubeDebianClusterErrors?.length||0;
   view.begin('Preparando el clúster…');
   interval=setInterval(update,350);
  }
  if(!active||failed)return;
  if(message!==lastMessage){lastMessage=message;view.detail(message);}
- if(globalThis.kubeDebianClusterErrors?.length||/^La entrada rápida no ha superado/.test(message)){
+ if((globalThis.kubeDebianClusterErrors?.length||0)>previousErrors||/^La entrada rápida no ha superado/.test(message)){
   failed=true;
   view.fail('El arranque se ha detenido. Tus guardados se conservan.');
   stop();
