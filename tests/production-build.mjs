@@ -19,6 +19,8 @@ for(const source of ['terminal-core.js','terminal-runtime-linux.js','terminal-ru
 }
 
 const report=JSON.parse(await read('build-report.json'));
+const versionedBootstrap='assets/terminal/terminal-bootstrap.min.js?v='+report.releaseHash;
+assert.ok(html.includes('src="./'+versionedBootstrap+'"'),'La página debe pedir su revisión del simulador');
 assert.equal(report.limit,LIMIT);
 assert.equal(report.requiredMargin,REQUIRED_MARGIN);
 assert.match(report.tool,/^esbuild 0\.28\.2$/);
@@ -61,5 +63,5 @@ const sourceSw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
 const sourceSwVersion=sourceSw.match(/const VERSION = '([^']+)';/)?.[1];
 assert.ok(sourceSwVersion,'El service worker fuente no declara versión');
 assert.ok((await readFile(new URL('sw.js',site),'utf8')).includes(`const VERSION = '${sourceSwVersion}-${report.releaseHash}';`),'El artefacto no combina la versión del service worker con la versión de la terminal');
-assert.match(await readFile(new URL('sw.js',site),'utf8'),/assets\/terminal\/terminal-bootstrap\.min\.js/);
+assert.ok((await readFile(new URL('sw.js',site),'utf8')).includes(versionedBootstrap),'El worker debe precargar la misma revisión');
 console.log('production budget: '+modes.map(mode=>mode+' '+totals[mode].total+' B gzip · margen '+totals[mode].margin+' B').join(' · ')+'; mínimo obligatorio '+REQUIRED_MARGIN+' B');

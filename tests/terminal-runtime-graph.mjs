@@ -24,7 +24,8 @@ for(const name of names){
   assert.match(bootstrap,new RegExp("import\\('\\./terminal-runtime-"+name+"\\.js"),'Falta el cargador fuente del runtime '+name);
 }
 assert.match(bootstrap,/__S2KTUX_PRODUCTION__/);
-assert.ok(bootstrap.includes("importBuilt('./terminal-'+mode+'.min.js')"));
+assert.ok(bootstrap.includes('importBuilt(builtEntry(mode))'));
+assert.ok(bootstrap.includes("builtEntry('simulation-worker')"));
 assert.match(bootstrap,/await Promise\.all/);
 assert.doesNotMatch(core,/terminal-runtime-(?:linux|docker|kubernetes)/);
 assert.doesNotMatch(core,/const (?:challenges|dockerChallenges|k8sChallenges)\s*=/);
