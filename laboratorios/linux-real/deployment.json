@@ -118,8 +118,8 @@
     },
     {
       "path": "v86-exam.mjs",
-      "sha256": "33779d206411fe8ae2e87642512d02298106c3ffea83a21aa22415e30a0c81a5",
-      "bytes": 19860
+      "sha256": "e0aa22565a5861102684d03dcba40f117c3369d2b8121f9e7751838b52a83fe7",
+      "bytes": 19805
     },
     {
       "path": "v86-exam-data.mjs",

@@ -79,7 +79,7 @@ html.dark .practice-progress[data-result=failed],html.dark .lab-page [data-resul
 .lab-milestones-line>*{margin:0!important}
 .lab-milestones-line>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .lab-milestones progress{display:block;inline-size:100%;block-size:.6rem;margin-block:5px;accent-color:var(--head)}
-.lab-milestones details{margin:0;padding:0;border:0;background:transparent}
+.lab-page .lab-milestones details{margin:0;padding:0;border:0;background:transparent}
 .lab-milestones summary{cursor:pointer;color:var(--muted)}
 .lab-milestones-log{margin:.5rem 0 0;padding-inline-start:1.75rem;max-block-size:12rem;overflow:auto}
 .lab-milestones+section.console,.lab-milestones+.terminal-stage{margin-block-start:5px}

@@ -111,7 +111,7 @@ async function startMachine(node){
  try{
   await createMachine(node);if(phase!=='preparing')return;startedAt??=Date.now();
   phase='running';unsaved=true;selectNode(selected);startClock();
-  $('#exam-status').textContent=`Máquina ${node} disponible. Puedes cambiar de pregunta o finalizar cuando quieras.`;
+  $('#exam-status').textContent=`Máquina ${node} disponible.`;
   startup.ready();
  }catch(error){
   if(phase!=='preparing')return;
