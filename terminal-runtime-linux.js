@@ -1,5 +1,6 @@
 import {linuxPracticeChecks} from './terminal-practice-checkers.js';
 import {commonPractice} from './practice-common.mjs';
+import {simulatedLinuxWelcome} from './laboratorios/linux-welcome.mjs';
 const packages = [
   'bash','coreutils','glibc','systemd','dnf','rpm','util-linux','findutils',
   'procps-ng','iproute','iputils','NetworkManager','openssh-server',
@@ -11,6 +12,7 @@ const packages = [
 
 export default {
   mode: 'linux',
+  createCommands:({io})=>({bienvenida:()=>io.outMany(simulatedLinuxWelcome)}),
   workerCommands: ['labhosts','getfacl','setfacl','getenforce','setenforce','sestatus','getsebool','setsebool','semanage','restorecon','chcon','chage','timedatectl','tuned-adm','pvcreate','vgcreate','vgextend','lvcreate','lvextend','lvresize','lvreduce','lvremove','vgremove','pvremove','xfs_growfs','resize2fs','mkswap','swapon','getent','useradd','userdel','usermod','groupadd','blkid','mkfs.xfs','mkfs.ext4','mount','umount','pvs','vgs','lvs','ifup','ifdown','firewall-cmd','chronyc','logger','loginctl','atq','atrm','bzip2','bunzip2','podman'],
   profile: {
     initialUser: 'visitor',

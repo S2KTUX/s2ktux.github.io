@@ -1,4 +1,5 @@
 import {showLabExitNotice,showLabIdentity} from './lab-startup.mjs?v=20261215';
+import {simulatedLinuxWelcome} from './linux-welcome.mjs';
 
 export function mountSimulatedLayout(mode,{light=false}={}){
  const main=document.querySelector('#main-content');if(!main||main.dataset.labLayout)return;
@@ -41,7 +42,7 @@ export function mountSimulatedLayout(mode,{light=false}={}){
  if(isExam){main.classList.add('simulated-exam');nav.querySelector('[aria-current]').removeAttribute('aria-current');nav.lastElementChild.setAttribute('aria-current','page');}
  else import('./practice-progress.mjs?v=20261210-intentada').then(({practiceProgress})=>practiceProgress({mode:light?'kubernetes-ligero':mode+'-simulado',select,feedback:result}));
  return isExam?'Simulador · Lee la tarea antes de usar la terminal.':{
-  linux:'Simulador · Escribe pwd para ver tu directorio en la máquina simulada.',
+  linux:simulatedLinuxWelcome,
   docker:'Simulador · Escribe docker images para ver las imágenes del modelo.',
   kubernetes:'Simulador · Escribe kubectl get nodes para ver los nodos simulados.',
  }[mode];

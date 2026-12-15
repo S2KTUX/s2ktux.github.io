@@ -8,20 +8,20 @@
     {
       "path": "index.html",
       "before": "4bfc8891ba06a56294a617a077e2f23efcc577b03a8e1c69189a19b26789aa2f",
-      "sha256": "b27f3395e8828bcbc7245d7268e0a4f315b1a9bc3471945e0ef723ee399aad07",
-      "bytes": 5947
+      "sha256": "9e7cda9058755c35a22ea5647341441016603aaeaedd35f19c89ec3bc415a80f",
+      "bytes": 6063
     },
     {
       "path": "v86-test.html",
       "before": "ebe0f96af6baeb2a084f2b0e8885ce543d4fd7de881b21a7ea921bbf4874e16d",
-      "sha256": "0bbc1736ed3398269fba645004f14b82c3513aa2da7e3bfeca4895fdfac4ec6a",
-      "bytes": 5657
+      "sha256": "bdb009189d0c1b6a25ad39faea1cb29ad541b10b3cd7e494b91fb1b02a357705",
+      "bytes": 5773
     },
     {
       "path": "v86-test.mjs",
       "before": "19daeca171274eacbdd2b4d982aaf678dd9db0baeb42d00c68b08593b722475b",
-      "sha256": "3f199aa9be1e8adda08c294ec6087b0f9c1782ffd68d054022c9953266d3b830",
-      "bytes": 31609
+      "sha256": "75efea00fd20b1a5e77cf480d6f25fcef6674553808da67fb5c68173c471e283",
+      "bytes": 32107
     },
     {
       "path": "v86-exercise-panel.mjs",
@@ -98,8 +98,8 @@
     },
     {
       "path": "linux-real.css",
-      "sha256": "21072356d1112abd101e4de9c75ac230e0274b6c783e26df90b569a03768b95b",
-      "bytes": 5727
+      "sha256": "3b33fab667ecb689ebc6c4c4d72a57ca9be9627d3478dfe8cd9a2028327f6250",
+      "bytes": 5832
     },
     {
       "path": "v86-clipboard.mjs",
@@ -108,8 +108,8 @@
     },
     {
       "path": "v86-guest-console.mjs",
-      "sha256": "dba0135c93db266b597bebaa0891604b7bfa372efa56f460092187eac33edcf8",
-      "bytes": 3980
+      "sha256": "2cb0855a648cfc423d3bd10329c2255a956fe7232d53a021ed011b21e82c3b6d",
+      "bytes": 4634
     },
     {
       "path": "examen.html",

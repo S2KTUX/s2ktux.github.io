@@ -70,6 +70,7 @@
       "cambios": [
         "Linux, Docker y Kubernetes muestran la descarga y las fases de arranque en el mismo sitio. Las prácticas aparecen cuando puedes usar la terminal, con una bienvenida que indica si estás en la máquina real o en el simulador.",
         "La bienvenida aparece dentro de la consola, justo antes del prompt. En prácticas, sugiere un primer comando, también al recuperar un guardado.",
+        "Linux trae una guía corta para empezar. Puedes volver a leerla con bienvenida. El arranque de la máquina real se consulta debajo de la terminal.",
         "El CKA real empieza desde el menú con un solo clic. Si ya hay un intento, abre su guardado. El examen simulado sigue disponible como alternativa y conserva sus intentos."
       ]
     },
