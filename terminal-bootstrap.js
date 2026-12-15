@@ -15,6 +15,8 @@ if (!requested || !allowed.has(requested)) {
       throw error;
     });
     const production = typeof __S2KTUX_PRODUCTION__ !== 'undefined' && __S2KTUX_PRODUCTION__;
+    const revision = new URL(import.meta.url).searchParams.get('v');
+    const builtEntry = name => './terminal-'+name+'.min.js'+(revision?'?v='+encodeURIComponent(revision):'');
     const importBuilt = path => import(path);
     const sourceLoaders = {
       linux:()=>Promise.all([import('./terminal-engine-linux.js?v=20260825-phase1-main'),import('./terminal-runtime-linux.js?v=20260825-phase1-main')]),
@@ -22,7 +24,7 @@ if (!requested || !allowed.has(requested)) {
       kubernetes:()=>Promise.all([import('./terminal-engine-kubernetes.js?v=20260825-phase1-main'),import('./terminal-runtime-kubernetes.js?v=20260825-phase1-main')])
     };
     const components = production
-      ? await labelledImport('paquete de producción',()=>importBuilt('./terminal-'+mode+'.min.js'))
+      ? await labelledImport('paquete de producción',()=>importBuilt(builtEntry(mode)))
       : await (async()=>{
           const [{default:engine},{default:runtime}]=await labelledImport('entorno seleccionado',sourceLoaders[mode]);
           const [{startTerminal},{createTerminalSimulationClient},{attachTerminalRenderer}]=await Promise.all([
@@ -33,7 +35,7 @@ if (!requested || !allowed.has(requested)) {
           return {engine,runtime,startTerminal,createTerminalSimulationClient,attachTerminalRenderer};
         })();
     const {engine,runtime,startTerminal,createTerminalSimulationClient,attachTerminalRenderer}=components;
-    const workerUrl=production?new URL('./terminal-simulation-worker.min.js',import.meta.url):undefined;
+    const workerUrl=production?new URL(builtEntry('simulation-worker'),import.meta.url):undefined;
     const simulation=await labelledImport('aislamiento de simulación',()=>createTerminalSimulationClient(mode,{workerUrl}));
     loadStage = 'motor';
     await startTerminal(engine, runtime, { simulation });

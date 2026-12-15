@@ -35,6 +35,23 @@ test('Entrada preliminar · Enter respeta el enlace de Kubernetes',async({page})
  expect(new URL(page.url()).searchParams.get('view')).toBe('presentacion');
 });
 
+test('El simulador carga los módulos de la página aunque siga activa la caché del shell anterior',async({page})=>{
+ await page.goto('/');
+ await page.evaluate(async()=>{
+  await navigator.serviceWorker.ready;
+  const shell=(await caches.keys()).find(key=>key.startsWith('s2ktux-static-'));
+  if(!shell)throw Error('La caché del shell no se instaló');
+  const cache=await caches.open(shell);
+  for(const name of ['terminal-bootstrap','terminal-docker','terminal-simulation-worker']){
+   await cache.put('/assets/terminal/'+name+'.min.js',new Response('throw Error("Entrada del shell anterior")',{headers:{'Content-Type':'text/javascript'}}));
+  }
+ });
+ await page.goto('/terminal.html?mode=docker&enter=1');
+ expect(await page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+ await expect(page.locator('html')).toHaveAttribute('data-terminal-ready','true');
+ await expect(page.locator('#term-xterm .xterm-rows')).toContainText('Simulador · Escribe docker images');
+});
+
 test('Menú inicial · no ofrece alternativas simuladas de Linux ni Docker',async({page})=>{
  await page.goto('/terminal.html');const selector=page.locator('#mode-select');
  await expect(selector.locator('[data-pick-mode]')).toHaveCount(4);
