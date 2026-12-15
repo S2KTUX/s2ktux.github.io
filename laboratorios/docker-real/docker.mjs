@@ -12,7 +12,7 @@ import {mountGroups} from '../lab-groups.mjs?v=20261020-aprendizaje';
 import {mountLabNotices} from '../lab-notices.mjs';
 import {practiceProgress} from '../practice-progress.mjs?v=20261210-intentada';
 import {renderPracticeResult} from '../practice-feedback.mjs?v=20261204-diagnostico';
-import {watchLabStartup,showLabIdentity,showLabWelcome,showLabExitNotice} from '../lab-startup.mjs?v=20261214';
+import {watchLabStartup,showLabIdentity,showLabExitNotice,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
 const start=document.querySelector('#start'),save=document.querySelector('#save'),reset=document.querySelector('#reset'),status=document.querySelector('#status'),savedStatus=document.querySelector('#session-status');
 mountLabNotices(document.querySelector('main'));
 watchLabStartup(status);
@@ -25,7 +25,7 @@ let previousSessionSha=null;
 let vm,disk,identity,record,internet,busy=false,typing=false,initializing=false,visibleTranscript='';
 const decoder=new TextDecoder(),encoder=new TextEncoder();
 const clean=text=>text.replace(/\r/g,'').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'');
-const promptVisible=()=>/(?:^|\n)\[[^\n@\]]+@[^\n\]]+ [^\n\]]*\][#$] $/.test(clean(dockerTranscript.slice(-1500)));
+const promptVisible=()=>/(?:^|\n)(\[[^\n@\]]+@[^\n\]]+ [^\n\]]*\][#$] )$/.exec(clean(dockerTranscript.slice(-1500)))?.[1];
 const atPrompt=()=>!typing&&promptVisible();
 globalThis.dockerTranscript='';globalThis.dockerErrors=[];globalThis.dockerShellReady=false;
 function fail(error){dockerErrors.push(error.message||String(error));status.textContent='No se pudo continuar: '+(error.message||error);vm?.stop();save.disabled=true;}
@@ -82,7 +82,8 @@ function prepareSession(){
   if(!r.ok)throw Error('Docker no ha terminado de arrancar.');
   globalThis.dockerShellReady=true;
   document.querySelector('#docker-practices').hidden=false;
-  showLabWelcome(document.querySelector('#terminal'),'Entorno real · Las imágenes de las prácticas ya están en la máquina. Puedes empezar con docker images.');
+  const prompt=promptVisible();
+  if(prompt)writeLabWelcome(terminal,'Entorno real · Escribe docker images para ver las imágenes disponibles.',prompt);
   status.textContent=record?'Sesión recuperada.':'Laboratorio disponible.';
  }).catch(e=>{dockerErrors.push(e.message);status.textContent=e.message;}).finally(()=>{busy=false;save.disabled=false;reset.disabled=false;syncPractice();});
 }

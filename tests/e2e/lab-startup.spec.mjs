@@ -142,3 +142,13 @@ for(const [path,panel,ready] of [
  if(ready==='#enter-lab')await page.locator(ready).click();
  await expect(page.locator(panel)).toBeHidden();
 });
+
+for(const [mode,command] of [['linux','pwd'],['docker','docker images'],['kubernetes','kubectl get nodes']]){
+ test('El simulador '+mode+' escribe una pista junto al primer prompt',async({page})=>{
+  await page.goto('/terminal.html?mode='+mode+'&enter=1');
+  await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
+  const rows=page.locator('#term-xterm .xterm-rows');
+  await expect(rows).toContainText('Simulador · Escribe '+command);
+  await expect(page.locator('.lab-environment')).toHaveText('Simulador');
+ });
+}

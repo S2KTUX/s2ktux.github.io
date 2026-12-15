@@ -17,6 +17,9 @@ import {identidadNodoDebian} from './sesiones-cluster.mjs?v=11a5d7a0fcdfee23';
 import {comandosTlsLaboratorio,comandosTlsApiServer,ordenEntornoTls,entornoTlsConfirmado} from './tls-laboratorio.mjs';
 import {comandosMontajeComponentes} from './montaje-componentes.mjs';
 import {PresentacionConsola} from './presentacion-consola.mjs';
+// Inicio bienvenida de consola
+import {bienvenidaNodo} from './nodo-interfaz.mjs?v=bb276a6a55351301';
+// Fin bienvenida de consola
 import {prepararPerfilConsola,ordenCambiarConsola,consolaConfirmada,consolaCgroup} from './consola-scope.mjs';
 import {prepararAdministracion} from './preparar-administracion.mjs?v=17c552621f536152';
 import {comandosEntornoPreparado,comprobarArranquePorFases} from './comprobar-entorno-preparado.mjs?v=da24e0b668632cf4';
@@ -88,6 +91,9 @@ if(!Object.hasOwn(componentHashes,components))throw Error('Componentes no admiti
 const terminal=new Terminal({cols:100,rows:28,fontSize:15,fontFamily:'"Share Tech Mono",monospace',scrollback:5000,theme:{background:'#161009',foreground:'#e9ddc7'}});
 terminal.open(document.querySelector('#terminal'));
 const presentation=new PresentacionConsola(terminal);
+// Inicio bienvenida de consola
+presentation.welcome=bienvenidaNodo;
+// Fin bienvenida de consola
 globalThis.kubeDebianBootNotice=text=>status.textContent=String(text);
 globalThis.kubeDebianOpenTerminal=options=>{if(!options?.diagnostic&&(busy||!consoleState.idle))throw Error('El shell todavía está ocupado');presentation.open(kubeDebianTranscript,options);};
 globalThis.kubeDebianVisibleTerminal=()=>presentation.text;
