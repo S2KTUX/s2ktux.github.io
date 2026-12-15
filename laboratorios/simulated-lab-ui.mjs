@@ -1,5 +1,7 @@
 import {showLabExitNotice,showLabIdentity} from './lab-startup.mjs?v=20261215';
 import {simulatedLinuxWelcome} from './linux-welcome.mjs';
+import {mountLabMilestones} from './lab-milestones.mjs';
+import {dockerCommands,kubernetesCommands} from './lab-command-welcome.mjs';
 
 export function mountSimulatedLayout(mode,{light=false}={}){
  const main=document.querySelector('#main-content');if(!main||main.dataset.labLayout)return;
@@ -13,7 +15,7 @@ export function mountSimulatedLayout(mode,{light=false}={}){
  const nav=document.createElement('nav');nav.className='lab-modes';nav.setAttribute('aria-label','Modo del laboratorio');
  const a=document.createElement('a');a.href='/terminal.html?mode='+encodeURIComponent(mode)+'&enter=1';a.textContent='Modo práctica';a.setAttribute('aria-current','page');nav.append(a);
  if(mode!=='docker'){const exam=document.createElement('a');exam.textContent='Modo examen';exam.href=mode==='linux'?'/laboratorios/linux-real/examen.html':'/terminal.html?mode=kubernetes&exam=1&enter=1';nav.append(exam);}
- main.querySelector('.terminal-hero').after(nav);stage.before(practice);
+ main.querySelector('.terminal-hero').after(nav);stage.after(practice);
  const previous=document.querySelector('#practice-panel'),panel=document.createElement('section');panel.id='practice-panel';panel.className='lab-practices';
  const practiceLabel=document.createElement('span');practiceLabel.id='practice-title';practiceLabel.className='lab-practice-label';practiceLabel.textContent='Prácticas:';
  const select=document.querySelector('#chal-select'),body=document.querySelector('#chal-body'),check=document.querySelector('#chal-check'),help=document.querySelector('#chal-solution'),solutions=document.querySelector('#chal-solution-body'),result=document.querySelector('#chal-result'),exam=document.querySelector('#exam-panel');
@@ -25,7 +27,16 @@ export function mountSimulatedLayout(mode,{light=false}={}){
  const toolbar=main.querySelector('.terminal-stage-toolbar');toolbar.hidden=true;
  const actions=document.querySelector('#term-actions');actions.className='lab-machine-actions';
  stage.before(actions);document.querySelector('#term-reset').textContent='Reset';
- showLabExitNotice(actions,isExam?'El intento se guarda en este navegador. El reloj sigue corriendo al salir.':
+ const startup=mountLabMilestones(stage);
+ startup.begin('Abriendo el simulador…');
+ const terminalReady=new MutationObserver(()=>{
+  if(document.documentElement.dataset.terminalReady!=='true')return;
+  startup.ready('Simulador disponible.');
+  terminalReady.disconnect();
+ });
+ terminalReady.observe(document.documentElement,{attributes:true,attributeFilter:['data-terminal-ready']});
+ if(isExam&&exam)actions.after(exam);
+ showLabExitNotice(stage,isExam?'El intento se guarda en este navegador. El reloj sigue corriendo al salir.':
   light?'Los cambios se quedan en este navegador.':'Al salir se reinicia la máquina simulada de práctica.');
  document.querySelector('#term-reboot').textContent='Reiniciar máquina (GRUB)';document.querySelector('#term-rebootm').textContent='Reiniciar máquina';
  const machineExtras=document.createElement('div');machineExtras.className='lab-machine-actions';stage.after(machineExtras);machineExtras.append(document.querySelector('#term-reboot'),document.querySelector('#term-rebootm'));
@@ -43,7 +54,11 @@ export function mountSimulatedLayout(mode,{light=false}={}){
  else import('./practice-progress.mjs?v=20261210-intentada').then(({practiceProgress})=>practiceProgress({mode:light?'kubernetes-ligero':mode+'-simulado',select,feedback:result}));
  return isExam?'Simulador · Lee la tarea antes de usar la terminal.':{
   linux:simulatedLinuxWelcome,
-  docker:'Simulador · Escribe docker images para ver las imágenes del modelo.',
-  kubernetes:'Simulador · Escribe kubectl get nodes para ver los nodos simulados.',
+  docker:['Simulador · Escribe docker images para ver las imágenes del modelo.',
+   'Practica imágenes, contenedores y Compose. Los contenedores se simulan.',
+   ...dockerCommands],
+  kubernetes:['Simulador · Escribe kubectl get nodes para ver los nodos simulados.',
+   'Practica con objetos Kubernetes. No hay un clúster real ni red entre nodos.',
+   ...kubernetesCommands],
  }[mode];
 }

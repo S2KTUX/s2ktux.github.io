@@ -111,11 +111,11 @@ test('Linux · el examen muestra el progreso de su consola antes de enseñar las
  await page.goto('/laboratorios/linux-real/examen.html');
  await page.locator('#exam-start').click();
  const progress=page.getByRole('progressbar');
- await expect(progress).toHaveAttribute('value','38');
+ await expect(progress).toHaveAttribute('value','9');
  await expect(page.locator('#exam-question-workspace')).toBeHidden();
  const frame=page.locator('#exam-machines iframe');
  await frame.evaluate(node=>node.contentWindow.postMessage('ready',location.origin));
- await expect(progress).toBeHidden();
+ await expect(progress).toHaveAttribute('value','100');
  await expect(page.locator('#exam-question-workspace')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

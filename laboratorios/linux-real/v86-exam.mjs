@@ -4,11 +4,26 @@ import {renderSolutions} from '../lab-solutions.mjs?v=20261114';
 import {solutionsFor} from '../solution-options.mjs?v=20261020-aprendizaje';
 import {domainResults,renderDomains,rhcsaDomain} from '../exam-report.mjs';
 import {LinuxExamSessions} from './v86-exam-sessions.mjs?v=20261130';
-import {watchLabStartup,showLabIdentity,showLabExitNotice} from '../lab-startup.mjs?v=20261214';
+import {showLabIdentity} from '../lab-startup.mjs?v=20261214';
+import {mountLabMilestones} from '../lab-milestones.mjs';
 const $=s=>document.querySelector(s),make=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
-watchLabStartup($('#exam-status'));
+const examStatus=$('#exam-status');
+const startup=mountLabMilestones($('#exam-machines'));
+$('#exam-machines').after($('#exam-question-workspace'));
+new MutationObserver(()=>{
+ const text=examStatus.textContent.trim();
+ if(!text)return;
+ if(!$('#exam-workspace').hidden){
+  examStatus.hidden=true;
+  const transfer=/^Recuperando Linux:\s*(\d+)\s*%/.exec(text);
+  if(transfer){startup.transfer(Number(transfer[1]),100,'Descargando la máquina Linux…');return;}
+  if(/^Verificando|^Descomprimiendo/.test(text))startup.reach(1,text);
+  else if(/^Arrancando|^Reanudando/.test(text))startup.reach(2,text);
+  else if(/^Preparando el prompt/.test(text))startup.reach(3,text);
+  else startup.label(text);
+ }else examStatus.hidden=false;
+}).observe(examStatus,{childList:true,subtree:true,characterData:true});
 showLabIdentity($('h1'),'Entorno real');
-showLabExitNotice($('#exam-status').parentElement,'Antes de salir, guarda el intento para continuar en este navegador.');
 const randomId=()=>crypto.randomUUID().replaceAll('-','');
 const room=randomId(),sessions=new LinuxExamSessions(),rebooted=new Set();
 let attempt=randomId(),saved=null;
@@ -92,15 +107,17 @@ function pauseClock(){
 async function startMachine(node){
  if(machines.has(node)||!['intro','running','failed'].includes(phase))return;
  pauseClock();
- phase='preparing';updateControls();$('#exam-status').textContent=`Preparando máquina ${node}… Cronómetro pausado durante la preparación.`;
+ phase='preparing';updateControls();startup.begin(`Preparando máquina ${node}…`);$('#exam-status').textContent=`Preparando máquina ${node}… Cronómetro pausado durante la preparación.`;
  try{
   await createMachine(node);if(phase!=='preparing')return;startedAt??=Date.now();
   phase='running';unsaved=true;selectNode(selected);startClock();
   $('#exam-status').textContent=`Máquina ${node} disponible. Puedes cambiar de pregunta o finalizar cuando quieras.`;
+  startup.ready();
  }catch(error){
   if(phase!=='preparing')return;
   phase=machines.get('1')?.ready?'running':'failed';selectNode(selected);
   $('#exam-status').textContent=error.message+(phase==='running'?' Puedes continuar en la máquina 1.':' Puedes finalizar este intento o empezar uno nuevo.');
+  startup.fail();
   if(phase==='running')startClock();
  }
 }
@@ -124,11 +141,11 @@ async function restoreAttempt({review=false}={}){
  const grading=saved.mode==='grading'&&!review;
  phase='restoring';attempt=saved.attempt;selected=saved.selected;startedAt=saved.startedAt;remainingMs=saved.remainingMs;
  for(const [id,index] of Object.entries(saved.indices))indices.set(id,Math.min(index,examQuestions.filter(q=>String(q.node)===id).length-1));
- showTime(remainingMs);showWorkspace();$('#exam-status').textContent='Recuperando el intento guardado…';
+ showTime(remainingMs);showWorkspace();startup.begin('Recuperando el intento guardado…');$('#exam-status').textContent='Recuperando el intento guardado…';
  try{
   for(const node of saved.nodes)await createMachine(node.id,node,grading);
   if(grading){expiredAttempt=!remainingMs;await grade(examQuestions);return;}
-  phase='running';updateControls();$('#exam-status').textContent='Intento recuperado del último guardado.';startClock();
+  phase='running';updateControls();$('#exam-status').textContent='Intento recuperado del último guardado.';startup.ready();startClock();
   unsaved=false;
  }catch(error){
   for(const machine of machines.values())clearTimeout(machine.timer);

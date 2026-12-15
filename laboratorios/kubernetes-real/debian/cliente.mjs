@@ -18,7 +18,7 @@ import {comandosTlsLaboratorio,comandosTlsApiServer,ordenEntornoTls,entornoTlsCo
 import {comandosMontajeComponentes} from './montaje-componentes.mjs';
 import {PresentacionConsola} from './presentacion-consola.mjs';
 // Inicio bienvenida de consola
-import {bienvenidaNodo} from './nodo-interfaz.mjs?v=bb276a6a55351301';
+import {bienvenidaNodo} from './nodo-interfaz.mjs?v=632de17b49821f85';
 // Fin bienvenida de consola
 import {prepararPerfilConsola,ordenCambiarConsola,consolaConfirmada,consolaCgroup} from './consola-scope.mjs';
 import {prepararAdministracion} from './preparar-administracion.mjs?v=17c552621f536152';
