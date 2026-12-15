@@ -82,7 +82,9 @@ test('Linux · títulos del curso, parejas y referencia sin arrancar',async({pag
  await page.selectOption('#exercise-select-class','9');await expect(page.locator('[data-exercise-title]')).toHaveText('Cuentas locales · I');
  await page.selectOption('#exercise-select','caducidad-ii');await page.click('[data-exercise-solution]');await expect(page.locator('#exercise-solution')).not.toContainText('runuser');await expect(page.locator('#exercise-solution')).not.toContainText('umask');
  await page.selectOption('#exercise-select-class','10');await expect(page.locator('#exercise-select option')).toContainText(['Firewall · I']);
- await page.locator('.lab-reference summary').click();await expect(page.locator('.lab-reference')).toContainText('su - USUARIO');expect(await page.evaluate(()=>!!globalThis.vm)).toBe(false);
+ const reference=page.locator('details').filter({has:page.getByText('Referencia breve de comandos',{exact:true})});
+ await reference.locator('summary').click();await expect(reference).toContainText('su - USUARIO');expect(await page.evaluate(()=>!!globalThis.vm)).toBe(false);
+ await expect(page.locator('#boot-details')).toBeHidden();
  await page.selectOption('#exercise-select-class','free');await expect(page.locator('#exercise-select').locator('..')).toBeHidden();await expect(page.locator('[data-exercise-card]')).toBeHidden();
 });
 test('Kubernetes · selección inmediata sin descargar el motor',async({page})=>{

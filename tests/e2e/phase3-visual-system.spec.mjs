@@ -69,6 +69,8 @@ test('Fase 3 · terminal y paneles respetan su ancho de escritorio', async ({ pa
 
 test('Referencia breve · Linux real y simulado comparten los comandos, sin la antigua cheatsheet',async({page})=>{
  for(const path of ['/laboratorios/linux-real/','/terminal.html?mode=linux&enter=1']){
-  await page.goto(path);await page.locator('.lab-reference summary').click();await expect(page.locator('.lab-reference')).toContainText('chage -M 90');await expect(page.locator('.lab-reference')).toContainText('su - USUARIO');await expect(page.locator('#cheatsheet-title')).toHaveCount(0);
+  await page.goto(path);
+  const reference=page.locator('details').filter({has:page.getByText('Referencia breve de comandos',{exact:true})});
+  await reference.locator('summary').click();await expect(reference).toContainText('chage -M 90');await expect(reference).toContainText('su - USUARIO');await expect(page.locator('#cheatsheet-title')).toHaveCount(0);
  }
 });
