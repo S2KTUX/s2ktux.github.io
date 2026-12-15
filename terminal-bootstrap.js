@@ -48,12 +48,15 @@ if (!requested || !allowed.has(requested)) {
         : String(rendererError);
     }
     document.documentElement.dataset.terminalReady = 'true';
+    document.getElementById('sim-startup').hidden=true;
+    document.querySelector('.terminal-practice-section').hidden=false;
     performance.mark('s2ktux-terminal-interactive');
     performance.measure('s2ktux-time-to-terminal-interactive','s2ktux-terminal-load-start','s2ktux-terminal-interactive');
     document.dispatchEvent(new CustomEvent('s2ktux-terminal-ready',{detail:{mode}}));
   } catch (error) {
     console.error('No se pudo cargar el motor de terminal.', error);
     document.documentElement.dataset.terminalState = 'error';
+    document.getElementById('sim-startup').hidden=true;
     document.documentElement.dataset.terminalError = loadStage+': '+(error instanceof Error ? (error.stack || error.message) : String(error));
     const body = document.getElementById('term-body');
     const line = document.getElementById('term-input-line');

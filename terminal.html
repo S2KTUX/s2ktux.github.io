@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="./visual-system.css?v=dc5253bb5de9">
 <link rel="stylesheet" href="./terminal-page.css?v=20260826-phase3">
 <link rel="stylesheet" href="./site-shell.css?v=ac5aee15ea13">
-<link rel="stylesheet" href="/laboratorios/lab-ui.css?v=20261021-resueltas">
+<link rel="stylesheet" href="/laboratorios/lab-ui.css?v=20261214-arranque">
 <link rel="stylesheet" href="/laboratorios/simulated-lab.css?v=20261020-aprendizaje">
 <title>Laboratorios de Linux, Docker y Kubernetes en el navegador · S2KTUX</title>
 <meta name="description" content="Practica Linux, Docker y Kubernetes en máquinas reales desde el navegador. Ejercicios del curso, guardado de sesión y alternativas simuladas más ligeras.">
@@ -48,10 +48,9 @@
       var remove=[];
       for(var i=0;i<localStorage.length;i++){
         var key=localStorage.key(i)||'';
-        if(/^s2ktux-(?:term-state|chal-done|chal-manual|reports)-/.test(key)&&key.indexOf('-'+mode)!==-1)remove.push(key);
+        if(/^s2ktux-(?:term-state|chal-done|chal-manual|reports)-/.test(key)&&key.indexOf('-'+mode)!==-1&&!/-kubernetes-exam(?:-backup)?$/.test(key))remove.push(key);
       }
       remove.forEach(function(key){localStorage.removeItem(key);});
-      if(mode==='kubernetes')localStorage.removeItem('s2ktux-exam-v2');
     }catch(e){}
   }
   function clearAllTerminalSessions(){
@@ -70,12 +69,12 @@
   var internalReload=false;
   try{ var rawInternal=sessionStorage.getItem(INTERNAL_RELOAD_KEY); sessionStorage.removeItem(INTERNAL_RELOAD_KEY); var internalData=rawInternal?JSON.parse(rawInternal):null; internalReload=!!(internalData&&internalData.mode===active&&Date.now()-internalData.at<10000); }catch(e){}
   var explicitEntry=params.get('enter')==='1';
-  function isLight(p){ return getMode(p)==='kubernetes'&&p.get('perfil')==='ligero'; }
-  if(!isLight(params)){
+  function hasSavedAttempt(p){ return getMode(p)==='kubernetes'&&(p.get('perfil')==='ligero'||p.get('exam')==='1'); }
+  if(!hasSavedAttempt(params)){
     if(active&&!explicitEntry&&!internalReload){ clearAllTerminalSessions(); location.replace(selectionUrl()); return; }
   }
   if(explicitEntry){ params.delete('enter'); history.replaceState(history.state,'','terminal.html?'+params.toString()); }
-  window.addEventListener('pageshow',function(e){ var p=new URLSearchParams(location.search); if(e.persisted&&getMode(p)&&!isLight(p)){ clearAllTerminalSessions(); location.replace(selectionUrl()); } });
+  window.addEventListener('pageshow',function(e){ var p=new URLSearchParams(location.search); if(e.persisted&&getMode(p)&&!hasSavedAttempt(p)){ clearAllTerminalSessions(); location.replace(selectionUrl()); } });
   document.addEventListener('click', function(e){
     var cm = e.target && e.target.closest && e.target.closest('[data-change-mode]');
     if(cm){ location.href=selectionUrl(); }
@@ -130,17 +129,17 @@
           </a>
           <a data-pick-mode="linux" class="terminal-slot" href="/laboratorios/linux-real/">
             <span class="slot-index">02</span>
-            <span class="slot-copy"><span class="slot-title">LINUX · RHCSA 9</span><span class="slot-focus">Debian · GRUB · SELinux · systemd · red · LVM</span></span>
+            <span class="slot-copy"><span class="slot-title">LINUX · RHCSA 9</span><span class="slot-focus">Entorno real · Debian, GRUB, SELinux y almacenamiento</span></span>
             <span class="slot-action">ENTRAR ↵</span>
           </a>
           <a data-pick-mode="docker" class="terminal-slot" href="/laboratorios/docker-real/">
             <span class="slot-index">03</span>
-            <span class="slot-copy"><span class="slot-title">DOCKER</span><span class="slot-focus">imágenes · contenedores · volúmenes · redes · Compose</span></span>
+            <span class="slot-copy"><span class="slot-title">DOCKER</span><span class="slot-focus">Entorno real · Contenedores, imágenes y Compose</span></span>
             <span class="slot-action">ENTRAR ↵</span>
           </a>
           <a data-pick-mode="kubernetes" class="terminal-slot" href="/laboratorios/kubernetes-real/">
             <span class="slot-index">04</span>
-            <span class="slot-copy"><span class="slot-title">KUBERNETES · CKA</span><span class="slot-focus">workloads · scheduling · storage · red · RBAC</span></span>
+            <span class="slot-copy"><span class="slot-title">KUBERNETES · CKA</span><span class="slot-focus">Entorno real y simulador</span></span>
             <span class="slot-action">ENTRAR ↵</span>
           </a>
       </nav>
@@ -171,7 +170,7 @@
   <p id="term-description" hidden>Una máquina Rocky Linux 9.4 para practicar RHCSA 9: recuperación mediante GRUB, usuarios, permisos, SELinux, systemd, red y almacenamiento. Escribe <span class="u-inline-2213475f28">help</span> o <span class="u-inline-2213475f28">man &lt;comando&gt;</span>.</p>
 </section>
 
-<section class="terminal-panel-section terminal-practice-section">
+<section class="terminal-panel-section terminal-practice-section" hidden>
   <details class="cs" id="practice-panel">
     <summary id="practice-title">PRÁCTICAS GUIADAS · RHCSA 9</summary>
     <div class="u-inline-ea4b23665b">
@@ -198,6 +197,10 @@
   </details>
 </section>
 
+<section id="sim-startup" class="lab-startup-progress" data-state="loading">
+  <p id="sim-startup-phase" role="status">Abriendo el simulador…</p>
+  <progress aria-labelledby="sim-startup-phase"></progress>
+</section>
 <section class="terminal-stage">
   <div class="terminal-stage-toolbar">
     <div id="term-machine-label">MÁQUINA · RHCSA9-LAB</div>

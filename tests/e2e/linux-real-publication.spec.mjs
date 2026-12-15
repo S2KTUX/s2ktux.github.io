@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
 import {adaptLegacyPracticeSelection} from './legacy-practice-selection.mjs';
+import {exposePracticeLayout} from './practice-layout-fixture.mjs';
 test.beforeEach(async({page})=>{await adaptLegacyPracticeSelection(page);});
 
 test('Linux real · acceso independiente, guía y soluciones sin ejecutar', async ({ page }) => {
+  await exposePracticeLayout(page);
   await page.goto('/terminal.html');
   await page.locator('[data-pick-mode="linux"]').click();
   await expect(page).toHaveURL(/\/laboratorios\/linux-real\//);
@@ -50,6 +52,7 @@ test('Linux real · examen separado, sin ayudas y con errores de preparación vi
   await expect(page.locator('#exam-alternative')).toBeHidden();
   await expect(page.locator('#exam-status')).toContainText('Máquina 1:');
   await expect(page.locator('#exam-finish')).toBeEnabled();
+  await expect(page.locator('#exam-question-workspace')).toBeHidden();
   await expect(page.locator('#exam-questions article')).toHaveCount(1);
   await expect(page.locator('#exam-questions')).not.toContainText('puntos');
   await expect(page.frameLocator('iframe').locator('#exercise-panel')).toBeHidden();

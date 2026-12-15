@@ -20,7 +20,7 @@ import {PresentacionConsola} from './presentacion-consola.mjs';
 import {prepararPerfilConsola,ordenCambiarConsola,consolaConfirmada,consolaCgroup} from './consola-scope.mjs';
 import {prepararAdministracion} from './preparar-administracion.mjs?v=17c552621f536152';
 import {comandosEntornoPreparado,comprobarArranquePorFases} from './comprobar-entorno-preparado.mjs?v=da24e0b668632cf4';
-import {ordenSaludInicial} from './salud-inicial.mjs?v=c634a9a627305264';
+import {ordenSaludInicial} from './salud-inicial.mjs?v=dfa4b984a511ccef';
 import {panicDeArranque} from './panic-arranque.mjs';
 import {kernelSha256} from './kernel-perfil.mjs?v=feb1befec359f8d8';
 import {recursoPesado} from '../recursos-publicados.mjs?v=28e0db74abed5c76';

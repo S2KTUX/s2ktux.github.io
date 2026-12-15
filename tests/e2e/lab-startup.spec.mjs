@@ -70,7 +70,7 @@ test('CKA · el primer clic disponible prepara el examen y un fallo deja acceso 
  const cluster='**/debian/multinodo.mjs*';
  await page.route(cluster,route=>route.abort());
  await page.goto('/laboratorios/kubernetes-real/debian/examen.html',{waitUntil:'commit'});
- const start=page.getByRole('button',{name:'Preparar e iniciar'});
+ const start=page.getByRole('button',{name:'Iniciar examen'});
  try{
   await module.loading;
   await clickDuringLoad(page,start);
@@ -81,4 +81,64 @@ test('CKA · el primer clic disponible prepara el examen y un fallo deja acceso 
  await expect(page.locator('#exam-error')).toContainText('No se pudo preparar el CKA real');
  await page.getByRole('link',{name:'Usar el CKA simulado'}).click();
  await expect(page.locator('#exam-finish')).toBeVisible();
+});
+
+test('CKA · la barra sigue visible mientras se guarda el primer estado',async({page})=>{
+ await page.route('**/debian/examen-cka-ui.mjs*',route=>route.fulfill({contentType:'text/javascript',body:`
+  document.querySelector('#cluster-status').textContent='Abriendo el simulacro…';
+  document.querySelector('#save-exam').disabled=true;
+  globalThis.kubeDebianClusterReady=true;
+  const idleConsole={window:{kubeDebianSnapshot:{terminalOpened:true,idle:true}}};
+  globalThis.kubeDebianClusterNodes=new Map([['controlplane',idleConsole],['worker1',idleConsole]]);
+  globalThis.ckaExam={attempt:{}};
+ `}));
+ await page.goto('/laboratorios/kubernetes-real/debian/examen.html');
+ const progress=page.getByRole('progressbar',{name:'Guardando el primer estado del intento'});
+ await expect(progress).toBeVisible();
+ await expect(progress).not.toHaveAttribute('value');
+ await page.locator('#save-exam').evaluate(button=>{button.disabled=false;});
+ await expect(progress).toBeHidden();
+});
+
+test('Linux · el examen muestra el progreso de su consola antes de enseñar las preguntas @mobile',async({page})=>{
+ await page.route('**/laboratorios/linux-real/v86-test.html?*',route=>route.fulfill({
+  contentType:'text/html',body:`<script>
+   const send=(kind,text)=>parent.postMessage({kind:'s2ktux-exam-'+kind,text,attempt:new URLSearchParams(location.search).get('exam')},location.origin);
+   send('startup','Recuperando Linux: 38 %');
+   addEventListener('message',({data})=>send(data));
+  </script>`,
+ }));
+ await page.goto('/laboratorios/linux-real/examen.html');
+ await page.locator('#exam-start').click();
+ const progress=page.getByRole('progressbar');
+ await expect(progress).toHaveAttribute('value','38');
+ await expect(page.locator('#exam-question-workspace')).toBeHidden();
+ const frame=page.locator('#exam-machines iframe');
+ await frame.evaluate(node=>node.contentWindow.postMessage('ready',location.origin));
+ await expect(progress).toBeHidden();
+ await expect(page.locator('#exam-question-workspace')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test('Linux · no duplica el menú del sitio mientras carga la consola del examen',async({page})=>{
+ const module=await holdModule(page,'/laboratorios/linux-real/v86-test.mjs');
+ await page.route('**/disco-fragmentado.json',route=>route.abort());
+ await page.goto('/laboratorios/linux-real/examen.html');
+ await page.locator('#exam-start').click();
+ try{
+  await module.loading;
+  await expect(page.frameLocator('#exam-machines iframe').locator('.site-header')).toBeHidden();
+  await expect(page.getByRole('progressbar')).toBeVisible();
+ }finally{module.release();}
+});
+
+for(const [path,panel,ready] of [
+ ['/laboratorios/linux-real/','#exercise-panel','#start'],
+ ['/laboratorios/docker-real/','#docker-practices','#start'],
+ ['/laboratorios/kubernetes-real/','#exercises','#enter-lab'],
+])test('La práctica espera al arranque en '+path,async({page})=>{
+ await page.goto(path);
+ await expect(page.locator(ready)).toBeEnabled();
+ if(ready==='#enter-lab')await page.locator(ready).click();
+ await expect(page.locator(panel)).toBeHidden();
 });

@@ -5,7 +5,8 @@ async function panel(page){
  await page.route('**/v86-test.mjs?*',route=>route.fulfill({contentType:'text/javascript',body:`
  import {mountExercisePanel} from './v86-exercise-panel.mjs?v=20261021-estados';
  globalThis.practiceResult={ok:false,results:[{label:'Existe el archivo /root/salida.txt',ok:false},{label:'Contenido de /root/salida.txt',ok:false}]};
- const panel=mountExercisePanel(document.querySelector('#exercise-panel'),async()=>globalThis.practiceResult);panel.setEnabled(true);`}));
+ const root=document.querySelector('#exercise-panel');root.hidden=false;
+ const panel=mountExercisePanel(root,async()=>globalThis.practiceResult);panel.setEnabled(true);`}));
  await page.goto('/laboratorios/linux-real/');
  await page.selectOption('#exercise-select-class','1');
  await expect(page.locator('[data-exercise-title]')).toHaveText('Redirecciones · I');

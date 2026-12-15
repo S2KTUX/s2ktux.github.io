@@ -39,7 +39,6 @@ import {
 } from "./terminal-resource-limits.js?v=20260826-phase5";
 import { createTerminalFidelity } from "./terminal-fidelity.js?v=20260826-block1";
 import {dockerHttpRoot,dockerHttpDocument} from './terminal-docker-http.js';
-import {mountSimulatedLayout} from './laboratorios/simulated-lab-ui.mjs';
 import {mountGroups} from './laboratorios/lab-groups.mjs';
 import {
   dnfVersionLines,
@@ -18909,6 +18908,7 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
   }, 100);
 
   // ---------------- prácticas guiadas (propiedad del runtime elegido) ----------------
+  const {mountSimulatedLayout}=await import('./laboratorios/simulated-lab-ui.mjs');
   mountSimulatedLayout(MODE,{light:LIGHT});
   const CH = LIGHT
     ? await runtime.loadLightChallenges(runtimeContext,IS_EXAM)
@@ -18982,7 +18982,7 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
       reports.push({
         type: "exam-summary",
         index: -1,
-        title: LIGHT ? "Repaso cronometrado simulado" : "Simulacro CKA",
+        title: LIGHT ? "Examen simulado" : "Simulacro CKA",
         score: total,
         message:
           (automatic ? "Tiempo agotado. " : "") +
@@ -19048,7 +19048,9 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
           return;
         if (LIGHT) return resetLight();
         try {
-          localStorage.removeItem("s2ktux-term-state-v11-kubernetes-exam");
+          localStorage.removeItem(STORE);
+          localStorage.removeItem(STORE + "-backup");
+          LEGACY_STORES.forEach((key) => localStorage.removeItem(key));
           localStorage.removeItem("s2ktux-chal-done-v12-kubernetes-exam");
           localStorage.removeItem("s2ktux-chal-manual-v12-kubernetes-exam");
           localStorage.removeItem(REPORT_KEY);

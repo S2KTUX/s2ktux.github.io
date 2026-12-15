@@ -66,6 +66,11 @@ test('CKA simulado · vuelve a prácticas y permite finalizar con informe',async
  await page.locator('#exam-start').click();
  await expect(page.locator('#exam-finish')).toBeVisible();
  await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
+ const deadline=await page.evaluate(()=>localStorage.getItem('s2ktux-exam-v2'));
+ expect(deadline).toBeTruthy();
+ await page.reload();
+ await expect(page.locator('#exam-finish')).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('s2ktux-exam-v2'))).toBe(deadline);
  await page.locator('.xterm-helper-textarea').focus();
  for(const command of ['kubectl config current-context','kubectl config get-contexts','kubectl cluster-info','kubectl get nodes']){
   await page.keyboard.type(command);

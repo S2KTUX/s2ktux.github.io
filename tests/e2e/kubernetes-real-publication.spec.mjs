@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {exposePracticeLayout} from './practice-layout-fixture.mjs';
 const root='/laboratorios/kubernetes-real/';
 async function mockBoot(page){await page.addInitScript(()=>{const original=HTMLButtonElement.prototype.click;HTMLButtonElement.prototype.click=function(...args){if(this.id==='start-cluster'){globalThis.testStarts=(globalThis.testStarts||0)+1;return;}return original.apply(this,args);};});}
 test('Kubernetes · la entrada nueva no reutiliza módulos antiguos sin versión',async({page})=>{
@@ -32,6 +33,7 @@ test('Kubernetes · primero modo y después exactamente tres laboratorios',async
  await expect(page.locator('#nodes iframe')).toHaveCount(0);expect(errors).toEqual([]);
 });
 test('Kubernetes · clases y preguntas comparten el laboratorio sin volver a arrancarlo',async({page},testInfo)=>{
+ await exposePracticeLayout(page);
  await mockBoot(page);await page.goto(root);await page.locator('#mode-practice').click();await page.locator('#enter-lab').click();
  await expect(page.locator('#exercise-class-select')).toHaveValue('1');await expect(page.locator('#exercise-class-select option')).toHaveCount(8);
  await expect(page.locator('#mode-stamp')).toContainText('Modo práctica · Inicial');
@@ -88,7 +90,10 @@ test('Kubernetes · examen separado, español e inglés y sin un intento fictici
  await page.evaluate(async()=>{document.querySelector('#start-cluster').click();await document.querySelector('#enter-lab').onclick();});await expect(page.locator('#nodes iframe')).toHaveCount(0);
  await page.goto(root+'debian/multinodo.html?mode=course&level=inicial&view=exam&enter=1');
  await expect(page.locator('#exam-configuration')).toBeVisible();await expect(page.locator('#lab-workspace')).toBeHidden();await expect(page.locator('#nodes iframe')).toHaveCount(0);
- await page.locator('[data-exam-language=en]').click();await page.locator('#start-exam').click();await expect(page).toHaveURL(/\/examen\.html\?lang=en/);await expect(page.locator('#begin-exam')).toBeVisible();await expect(page.locator('#nodes iframe')).toHaveCount(0);
+ await page.route('**/debian/multinodo.mjs*',route=>route.abort());
+ await page.locator('[data-exam-language=en]').click();await page.locator('#start-exam').click();await expect(page).toHaveURL(/\/examen\.html\?lang=en/);
+ await expect(page.locator('#begin-exam')).toBeHidden();await expect(page.locator('#exam-attempt')).toBeHidden();
+ await expect(page.locator('#exam-error')).toContainText('Could not prepare');
 });
 test('Kubernetes · consultar clases y modos conserva la sesión existente',async({page})=>{
  await page.goto(root+'debian/multinodo.html?level=inicial&view=practice');await page.locator('#lab-entry').waitFor();
@@ -103,6 +108,7 @@ test('Kubernetes · consultar clases y modos conserva la sesión existente',asyn
 });
 
 test('Kubernetes · EXAMEN vuelve a mostrar preguntas después de práctica libre',async({page})=>{
+ await exposePracticeLayout(page);
  await mockBoot(page);await page.goto(root);await page.locator('#enter-lab').click();
  await page.selectOption('#exercise-class-select','free');await expect(page.locator('#exercise-title')).toBeHidden();
  await page.selectOption('#exercise-class-select','exam');await expect(page.locator('#exercise-title')).toBeVisible();

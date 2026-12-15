@@ -2,7 +2,9 @@ import {parametrosPublicos,nivelDisponible,claseDisponible} from './disponibilid
 import {NIVELES,nivelDesdeURL} from './niveles.mjs?v=20261020-aprendizaje';
 import {claseDesdeURL,clasesNivel} from './clases-curso.mjs?v=20261020-aprendizaje';
 import {mountLabNotices} from '../../lab-notices.mjs';
+import {showLabIdentity} from '../../lab-startup.mjs?v=20261214';
 mountLabNotices(document.querySelector('main'));
+showLabIdentity(document.querySelector('h1'),'Entorno real');
 const $=id=>document.getElementById(id),url=new URL(location.href);
 url.search=parametrosPublicos(url.search).toString();
 if(['0','00'].includes(url.searchParams.get('clase')))url.searchParams.set('clase','1');
@@ -31,7 +33,7 @@ for(const button of document.querySelectorAll('[data-exam-language]'))button.onc
  $('start-exam').textContent=english?'Start exam':'Iniciar examen';
  $('exam-language-note').textContent=english?'* Spanish is a learning aid in this simulator, not an official CKA exam language.':'* El castellano es una ayuda de este simulacro; no es un idioma oficial del examen CKA.';
 };
-$('start-exam').onclick=()=>{if(!loading)location.assign(new URL('./examen.html?lang='+($('exam-configuration').lang==='en'?'en':'es'),import.meta.url));};
+$('start-exam').onclick=()=>{if(!loading)location.assign(new URL('./examen.html?lang='+($('exam-configuration').lang==='en'?'en':'es')+'&start=1',import.meta.url));};
 async function open(){
  if(loading||mode!=='practice'||!available())return;
  loading=true;paint();$('lab-loading').textContent='Abriendo laboratorio…';$('lab-loading').hidden=false;$('lab-retry').hidden=true;
@@ -39,7 +41,7 @@ async function open(){
  target.search=parametrosPublicos(target.search).toString();
  const number=previewClass();
  target.searchParams.set('clase',String(number));history.replaceState(history.state,'',target.href);
- try{await import('./multinodo.mjs?v=fe0410b445af81c7');$('lab-loading').hidden=true;}
+ try{await import('./multinodo.mjs?v=b14de3be7579ee41');$('lab-loading').hidden=true;}
  catch(error){loading=false;paint();$('lab-loading').hidden=false;$('lab-loading').textContent='No se ha podido abrir el laboratorio. Vuelve a intentarlo.';$('lab-retry').hidden=false;console.error('Carga del laboratorio:',error);}
 }
 $('enter-lab').onclick=open;$('lab-retry').onclick=()=>location.reload();paint();$('lab-loading').hidden=true;

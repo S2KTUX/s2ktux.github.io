@@ -54,7 +54,7 @@ test('Kubernetes ligero corrige las ocho prácticas y conserva estados al recarg
     if(/\.wasm(?:\?|$)|\/(?:checkpoint|disk|bases)\//.test(request.url()))vmRequests.push(request.url());
   });
   await page.goto(lab);
-  await page.getByRole('link',{name:'Abrir práctica simulada ligera'}).click();
+  await page.getByRole('link',{name:'Abrir simulador'}).click();
   await ready(page);
   await command(page,'kubectl get nodes');
   await expect(output(page)).toContainText('control-plane');
@@ -127,7 +127,7 @@ test('El repaso mantiene reloj, tareas y resultado separados de la simulación a
   await page.goto(lab);
   await page.getByRole('button',{name:'Modo examen'}).click();
   await expect(page.getByText('Simulacro CKA real avanzado.',{exact:false})).toBeVisible();
-  await page.getByRole('link',{name:'Repaso cronometrado simulado'}).click();
+  await page.getByRole('link',{name:'Abrir examen en el simulador'}).click();
   await ready(page);
   await expect(page.locator('#chal-select option')).toHaveCount(6);
   await expect(page.locator('#chal-check')).toBeHidden();
@@ -162,9 +162,9 @@ test('El repaso mantiene reloj, tareas y resultado separados de la simulación a
 
 test('Kubernetes ligero en móvil permite entrar, practicar y volver al entorno real @mobile',async({page})=>{
   await page.goto(lab);
-  await page.getByRole('link',{name:'Abrir práctica simulada ligera'}).click();
+  await page.getByRole('link',{name:'Abrir simulador'}).click();
   await ready(page);
-  await expect(page.locator('#term-heading')).toHaveText('Kubernetes · Simulado ligero');
+  await expect(page.locator('#term-heading')).toHaveText('Kubernetes · Práctica ligera');
   await exercise(page,14,'cuenta');
   await check(page,false);
   await solve(page);

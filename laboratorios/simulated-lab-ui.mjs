@@ -1,3 +1,5 @@
+import {showLabExitNotice,showLabIdentity,showLabWelcome} from './lab-startup.mjs?v=20261214';
+
 export function mountSimulatedLayout(mode,{light=false}={}){
  const main=document.querySelector('#main-content');if(!main||main.dataset.labLayout)return;
  main.dataset.labLayout='shared';main.classList.add('lab-page','simulated-lab-page');
@@ -5,6 +7,9 @@ export function mountSimulatedLayout(mode,{light=false}={}){
  const stage=main.querySelector('.terminal-stage'),practice=main.querySelector('.terminal-practice-section');
  const isExam=new URLSearchParams(location.search).get('exam')==='1';
  main.querySelector('#term-heading').textContent='Laboratorio '+name;
+ showLabIdentity(main.querySelector('#term-heading'),'Simulador');
+ showLabWelcome(stage.querySelector('.terminal-screen'),isExam?'Lee la tarea antes de usar la terminal.':
+  {linux:'Practica archivos, permisos y servicios con los comandos del simulador.',docker:'Puedes crear contenedores y volúmenes del modelo. Las imágenes de Internet requieren el entorno real.',kubernetes:'Puedes crear e inspeccionar recursos del modelo. Para probar tráfico y controladores reales, abre el otro entorno.'}[mode]);
  main.querySelector('#term-eyebrow').hidden=main.querySelector('#term-description').hidden=true;
  const nav=document.createElement('nav');nav.className='lab-modes';nav.setAttribute('aria-label','Modo del laboratorio');
  const a=document.createElement('a');a.href='/terminal.html?mode='+encodeURIComponent(mode)+'&enter=1';a.textContent='Modo práctica';a.setAttribute('aria-current','page');nav.append(a);
@@ -21,6 +26,8 @@ export function mountSimulatedLayout(mode,{light=false}={}){
  const toolbar=main.querySelector('.terminal-stage-toolbar');toolbar.hidden=true;
  const actions=document.querySelector('#term-actions');actions.className='lab-machine-actions';
  stage.before(actions);document.querySelector('#term-reset').textContent='Reset';
+ showLabExitNotice(actions,isExam?'El intento se guarda en este navegador. El reloj sigue corriendo al salir.':
+  light?'Los cambios se quedan en este navegador.':'Al salir se reinicia la máquina simulada de práctica.');
  document.querySelector('#term-reboot').textContent='Reiniciar máquina (GRUB)';document.querySelector('#term-rebootm').textContent='Reiniciar máquina';
  const machineExtras=document.createElement('div');machineExtras.className='lab-machine-actions';stage.after(machineExtras);machineExtras.append(document.querySelector('#term-reboot'),document.querySelector('#term-rebootm'));
  const chrome=document.querySelector('.terminal-chrome');chrome.classList.add('console-bar');

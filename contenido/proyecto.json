@@ -1,5 +1,5 @@
 {
-  "version": "3.17",
+  "version": "3.18",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -63,6 +63,15 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.18",
+      "fecha": "2026-12-15",
+      "resumen": "Los laboratorios muestran qué están haciendo al arrancar y el CKA se abre con un solo clic.",
+      "cambios": [
+        "Linux, Docker y Kubernetes muestran la descarga y las fases de arranque en el mismo sitio. Las prácticas aparecen cuando puedes usar la terminal, con una bienvenida que indica si estás en la máquina real o en el simulador.",
+        "El CKA real empieza desde el menú con un solo clic. Si ya hay un intento, abre su guardado. El examen simulado sigue disponible como alternativa y conserva sus intentos."
+      ]
+    },
     {
       "version": "3.17",
       "fecha": "2026-12-14",

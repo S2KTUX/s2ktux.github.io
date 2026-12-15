@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
+import {exposePracticeLayout} from './practice-layout-fixture.mjs';
 test('Prácticas · seguimiento discreto, marca manual y conservación independiente',async({page})=>{
+ await exposePracticeLayout(page);
  await page.goto('/laboratorios/linux-real/');await page.selectOption('#exercise-select-class','1');
  const tracker=page.locator('.practice-progress');await expect(tracker).not.toContainText('Sin intentar');await expect(tracker).not.toContainText('Sin intentos');
  expect(await tracker.evaluate(n=>parseFloat(getComputedStyle(n).borderTopWidth))).toBe(0);
