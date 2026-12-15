@@ -1434,7 +1434,7 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
   }
   const save = () => {
     try {
-      const scroll = [...body.querySelectorAll(".term-out")]
+      const scroll = [...body.querySelectorAll(".term-out:not(.terminal-intro-line)")]
         .slice(-180)
         .map((d) => ({ t: d.textContent || "", c: d.style.color }));
       const raw = JSON.stringify({
@@ -18909,7 +18909,13 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
 
   // ---------------- prácticas guiadas (propiedad del runtime elegido) ----------------
   const {mountSimulatedLayout}=await import('./laboratorios/simulated-lab-ui.mjs');
-  mountSimulatedLayout(MODE,{light:LIGHT});
+  const welcome = mountSimulatedLayout(MODE,{light:LIGHT});
+  if(welcome){
+    const line=document.createElement('div');
+    line.className='term-out terminal-intro-line';
+    line.textContent=welcome;
+    appendTermOutput(line);
+  }
   const CH = LIGHT
     ? await runtime.loadLightChallenges(runtimeContext,IS_EXAM)
     : runtime.createChallenges?.(runtimeContext)||[];

@@ -30,6 +30,7 @@ export function revisionPreparacion(files,{policies,materials}){
   if(path==='debian/cliente.mjs')source=source.replace(/^[ \t]*\/\/ Inicio perfil interactivo del examen\n[\s\S]*?^[ \t]*\/\/ Fin perfil interactivo del examen\n/gm,'');
   // El estado del botón se fija antes de que haya una máquina.
   if(path==='debian/cliente.mjs')source=source.replace(/^[ \t]*\/\/ Inicio estado de la interfaz del nodo\n[\s\S]*?^[ \t]*\/\/ Fin estado de la interfaz del nodo\n/gm,'');
+  if(path==='debian/cliente.mjs'||path==='debian/presentacion-consola.mjs')source=source.replace(/^[ \t]*\/\/ Inicio bienvenida de consola\n[\s\S]*?^[ \t]*\/\/ Fin bienvenida de consola\n/gm,'');
   // El booleano de la sonda no es parte de su veredicto ni de la base capturada.
   if(path==='debian/salud-inicial.mjs')source=source.replace(' >/dev/null; then exit 0; fi; sleep 2; done; api /readyz?verbose','; then exit 0; fi; sleep 2; done; api /readyz?verbose');
   if(path==='debian/multinodo.mjs')source=source.replace(/const cleanRevision='[a-f0-9]+'/g,"const cleanRevision='' ").replace(/const nodeUIRevision='[a-f0-9]+'/g,"const nodeUIRevision='' ");

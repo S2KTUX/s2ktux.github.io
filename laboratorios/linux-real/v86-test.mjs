@@ -16,7 +16,7 @@ import {mountLabNotices} from '../lab-notices.mjs';
 import {createGuestBootLog} from './v86-boot-log.mjs';
 import {verifiedDownload} from '../verified-download.mjs';
 import {payloadBase,retryAsset} from './v86-assets.mjs';
-import {watchLabStartup,showLabIdentity,showLabWelcome,showLabExitNotice} from '../lab-startup.mjs?v=20261214';
+import {watchLabStartup,showLabIdentity,showLabWelcome,showLabExitNotice,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
 // La consola serie de Linux arranca con 80 columnas. Usar su mismo ancho
 // evita que Readline redibuje encima de la línea al continuar un comando.
 const terminal=new Terminal({cols:80,rows:28,scrollback:5000,fontSize:15,fontFamily:'"Share Tech Mono", monospace',theme:{background:'#161009',foreground:'#e9ddc7',cursor:'#e0a458',selectionBackground:'#6b543f'}});
@@ -32,9 +32,14 @@ const examMode=/^[a-f0-9]{32}$/.test(examAttempt||'')&&params.get('embed')==='ex
 const examRoom=/^[a-f0-9]{32}$/.test(params.get('room')||'')?params.get('room'):examAttempt;
 const examResume=examMode&&params.get('resume');
 const consoleBox=document.querySelector('#terminal');
-function welcome(){
- showLabWelcome(consoleBox,examMode?'Entorno real · Lee la pregunta de la máquina que tienes abierta.':
-  'Entorno real · Puedes probar comandos por tu cuenta o elegir una práctica.');
+let welcomed=false;
+function welcome(prompt){
+ if(welcomed)return false;
+ welcomed=true;
+ const text=examMode?'Entorno real · Lee la pregunta de esta máquina.':'Entorno real · Escribe pwd para ver en qué directorio estás.';
+ if(prompt)writeLabWelcome(terminal,text,prompt);
+ else showLabWelcome(consoleBox,text);
+ return Boolean(prompt);
 }
 if(examMode){
  const report=()=>parent.postMessage({kind:'s2ktux-exam-startup',attempt:examAttempt,text:status.textContent},location.origin);
@@ -133,8 +138,9 @@ async function prepareConsole(){
      sendSerialText('reboot\n');
    }else{
      recoveryBootPending=false;
-     terminal.write(actualPrompt);displayTranscript=appendTranscript(displayTranscript,actualPrompt,100000);
-     welcome();
+     if(!welcomed){terminal.write('\r\n');welcome(actualPrompt.slice(2));}
+     else terminal.write(actualPrompt);
+     displayTranscript=appendTranscript(displayTranscript,actualPrompt,100000);
      document.documentElement.dataset.vmState='shell';status.textContent=readyMessage();
      notifyExamReady();
    }
@@ -235,7 +241,10 @@ document.querySelector('#start').onclick=async()=>{
       if(examResume){examPrepared=true;consolePrepared=true;}
       globalThis.vmLoadedLocalSession=true;
       recoveryBootPending=false;
-      if(typeof savedRecord.terminalText==='string'){terminal.write(savedRecord.terminalText);globalThis.vmTranscript=savedRecord.terminalText;displayTranscript=savedRecord.terminalText;}
+      if(typeof savedRecord.terminalText==='string'){
+       terminal.write(savedRecord.terminalText);globalThis.vmTranscript=savedRecord.terminalText;displayTranscript=savedRecord.terminalText;
+       if(examResume&&atShellPrompt(displayTranscript))welcome(displayTranscript.trimEnd().split('\n').at(-1)+' ');
+      }
       sessionStatus.textContent='Recuperado el guardado del '+new Date(savedRecord.savedAt).toLocaleString()+'.';
     }else if(prepared){
       status.textContent='Recuperando una máquina Linux ya arrancada…';

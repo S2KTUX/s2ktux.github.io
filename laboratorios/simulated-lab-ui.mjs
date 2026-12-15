@@ -1,4 +1,4 @@
-import {showLabExitNotice,showLabIdentity,showLabWelcome} from './lab-startup.mjs?v=20261214';
+import {showLabExitNotice,showLabIdentity} from './lab-startup.mjs?v=20261215';
 
 export function mountSimulatedLayout(mode,{light=false}={}){
  const main=document.querySelector('#main-content');if(!main||main.dataset.labLayout)return;
@@ -8,8 +8,6 @@ export function mountSimulatedLayout(mode,{light=false}={}){
  const isExam=new URLSearchParams(location.search).get('exam')==='1';
  main.querySelector('#term-heading').textContent='Laboratorio '+name;
  showLabIdentity(main.querySelector('#term-heading'),'Simulador');
- showLabWelcome(stage.querySelector('.terminal-screen'),isExam?'Lee la tarea antes de usar la terminal.':
-  {linux:'Practica archivos, permisos y servicios con los comandos del simulador.',docker:'Puedes crear contenedores y volúmenes del modelo. Las imágenes de Internet requieren el entorno real.',kubernetes:'Puedes crear e inspeccionar recursos del modelo. Para probar tráfico y controladores reales, abre el otro entorno.'}[mode]);
  main.querySelector('#term-eyebrow').hidden=main.querySelector('#term-description').hidden=true;
  const nav=document.createElement('nav');nav.className='lab-modes';nav.setAttribute('aria-label','Modo del laboratorio');
  const a=document.createElement('a');a.href='/terminal.html?mode='+encodeURIComponent(mode)+'&enter=1';a.textContent='Modo práctica';a.setAttribute('aria-current','page');nav.append(a);
@@ -42,4 +40,9 @@ export function mountSimulatedLayout(mode,{light=false}={}){
  }
  if(isExam){main.classList.add('simulated-exam');nav.querySelector('[aria-current]').removeAttribute('aria-current');nav.lastElementChild.setAttribute('aria-current','page');}
  else import('./practice-progress.mjs?v=20261210-intentada').then(({practiceProgress})=>practiceProgress({mode:light?'kubernetes-ligero':mode+'-simulado',select,feedback:result}));
+ return isExam?'Simulador · Lee la tarea antes de usar la terminal.':{
+  linux:'Simulador · Escribe pwd para ver tu directorio en la máquina simulada.',
+  docker:'Simulador · Escribe docker images para ver las imágenes del modelo.',
+  kubernetes:'Simulador · Escribe kubectl get nodes para ver los nodos simulados.',
+ }[mode];
 }

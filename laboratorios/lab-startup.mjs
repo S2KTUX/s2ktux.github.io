@@ -63,6 +63,10 @@ export function showLabWelcome(terminal,text){
  terminal.before(welcome);
 }
 
+export function writeLabWelcome(terminal,text,prompt){
+ terminal.write('\r\x1b[2K'+text+'\r\n'+prompt);
+}
+
 export function showLabExitNotice(anchor,text){
  const note=document.createElement('p');
  note.className='lab-exit-notice';

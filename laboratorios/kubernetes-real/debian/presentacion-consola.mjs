@@ -20,5 +20,8 @@ export class PresentacionConsola{
   this.opened=true;this.terminal.reset();
   if(this.restored){const saved=this.text;this.text='';this.write(saved);if(diagnostic)this.write('\r\n'+transcript.slice(-12000));else if(prompt&&promptReal(saved)!==prompt)this.write('\r\n'+prompt);}
   else{this.text='';this.write(diagnostic?transcript.slice(-12000):prompt);}
+  // Inicio bienvenida de consola
+  if(prompt&&!diagnostic)this.welcome?.(this.terminal,prompt);
+  // Fin bienvenida de consola
  }
 }

@@ -91,6 +91,7 @@ await replaceRequired('debian/cliente.mjs',/from '\.\/perfil-administracion\.mjs
 await replaceRequired('debian/cliente.mjs',/from '\.\/kernel-perfil\.mjs(?:\?v=[a-f0-9]+)?'/,"from './kernel-perfil.mjs?v="+await revision('debian/kernel-perfil.mjs')+"'");
 await replaceRequired('debian/cliente.mjs',/from '\.\/preparar-administracion\.mjs(?:\?v=[a-f0-9]+)?'/,"from './preparar-administracion.mjs?v="+await revision('debian/preparar-administracion.mjs')+"'");
 await replaceRequired('debian/cliente.mjs',/from '\.\/comprobar-entorno-preparado\.mjs(?:\?v=[a-z0-9-]+)?'/,"from './comprobar-entorno-preparado.mjs?v="+await revision('debian/comprobar-entorno-preparado.mjs')+"'");
+await replaceRequired('debian/cliente.mjs',/from '\.\/nodo-interfaz\.mjs(?:\?v=[a-f0-9]+)?'/,"from './nodo-interfaz.mjs?v="+await revision('debian/nodo-interfaz.mjs')+"'");
 await replaceRequired('debian/index.html',/src="cliente\.mjs(?:\?v=[a-z0-9-]+)?"/,'src="cliente.mjs?v='+await revision('debian/cliente.mjs')+'"');
 await replaceRequired('debian/index.html',/src="nodo-interfaz\.mjs(?:\?v=[a-z0-9-]+)?"/,'src="nodo-interfaz.mjs?v='+await revision('debian/nodo-interfaz.mjs')+'"');
 await replaceRequired('debian/multinodo.mjs',/const nodeUIRevision='[a-f0-9]+'/,"const nodeUIRevision='"+await revision('debian/index.html')+"'");
