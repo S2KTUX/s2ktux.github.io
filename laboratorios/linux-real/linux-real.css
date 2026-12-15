@@ -8,6 +8,7 @@
 .linux-real-page details { border: 2px solid var(--line); background: var(--surface); margin: 12px 0; padding: 14px 18px; }
 .linux-real-page summary { cursor: pointer; color: var(--head); }
 .linux-real-page summary + p, .linux-real-page summary + button { margin-top: 18px; }
+#boot-details pre { max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .linux-real-page button, .linux-real-page select { font: 14px/1.5 'Share Tech Mono', monospace; border: 2px solid var(--line); border-radius: 0; color: var(--head); background: var(--surface2); padding: 10px 12px; min-height: 42px; }
 .linux-real-page button { box-shadow: var(--pixel-shadow-sm); cursor: pointer; }
 .linux-real-page button:hover:not(:disabled) { background: var(--surface); }

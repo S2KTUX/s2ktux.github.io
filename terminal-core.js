@@ -18910,10 +18910,10 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
   // ---------------- prácticas guiadas (propiedad del runtime elegido) ----------------
   const {mountSimulatedLayout}=await import('./laboratorios/simulated-lab-ui.mjs');
   const welcome = mountSimulatedLayout(MODE,{light:LIGHT});
-  if(welcome){
+  for(const text of [welcome].flat().filter(Boolean)){
     const line=document.createElement('div');
     line.className='term-out terminal-intro-line';
-    line.textContent=welcome;
+   line.textContent=text;
     appendTermOutput(line);
   }
   const CH = LIGHT

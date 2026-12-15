@@ -9,7 +9,7 @@ import {examQuestions} from './v86-exam-data.mjs?v=20261114';
 import {createEthernetInternet} from './v86-ethernet-internet.mjs?v=20261020-aprendizaje';
 import {restartMachine} from './v86-restart.mjs?v=20261020-aprendizaje';
 import {attachTerminalClipboard} from './v86-clipboard.mjs?v=20261020-aprendizaje';
-import {consoleSetupCommand,practiceAccountsCommand} from './v86-guest-console.mjs?v=20261105-columnas';
+import {consoleSetupCommand,practiceAccountsCommand,practiceWelcomeCommand} from './v86-guest-console.mjs?v=20261215-guia';
 import {createSerialOutput,appendTranscript} from './v86-serial.mjs';
 import {createExamConsole,examConsoleSetupCommand,createExamBootDetector} from './v86-exam-console.mjs?v=20261203';
 import {mountLabNotices} from '../lab-notices.mjs';
@@ -17,6 +17,7 @@ import {createGuestBootLog} from './v86-boot-log.mjs';
 import {verifiedDownload} from '../verified-download.mjs';
 import {payloadBase,retryAsset} from './v86-assets.mjs';
 import {watchLabStartup,showLabIdentity,showLabWelcome,showLabExitNotice,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
+import {realLinuxWelcome} from '../linux-welcome.mjs';
 // La consola serie de Linux arranca con 80 columnas. Usar su mismo ancho
 // evita que Readline redibuje encima de la línea al continuar un comando.
 const terminal=new Terminal({cols:80,rows:28,scrollback:5000,fontSize:15,fontFamily:'"Share Tech Mono", monospace',theme:{background:'#161009',foreground:'#e9ddc7',cursor:'#e0a458',selectionBackground:'#6b543f'}});
@@ -32,11 +33,18 @@ const examMode=/^[a-f0-9]{32}$/.test(examAttempt||'')&&params.get('embed')==='ex
 const examRoom=/^[a-f0-9]{32}$/.test(params.get('room')||'')?params.get('room'):examAttempt;
 const examResume=examMode&&params.get('resume');
 const consoleBox=document.querySelector('#terminal');
+const bootDetails=document.querySelector('#boot-details');
+function showStartupLog(text){
+ bootDetails.hidden=false;
+ const log=bootDetails.querySelector('pre');
+ log.textContent=appendTranscript(log.textContent,cleanSerial(text),100000);
+}
 let welcomed=false;
 function welcome(prompt){
  if(welcomed)return false;
  welcomed=true;
- const text=examMode?'Entorno real · Lee la pregunta de esta máquina.':'Entorno real · Escribe pwd para ver en qué directorio estás.';
+ const text=examMode?'Entorno real · Lee la pregunta de esta máquina.':
+  recoveryScenario?'Entorno real · Recupera root desde GRUB siguiendo el curso.':realLinuxWelcome.join('\r\n');
  if(prompt)writeLabWelcome(terminal,text,prompt);
  else showLabWelcome(consoleBox,text);
  return Boolean(prompt);
@@ -59,7 +67,7 @@ let recoveryBootPending=recoveryScenario;
 let consolePrepared=false,consolePreparing=false,consolePreparationFailed=false;
 let guestBootLog; let qaBaked=false;
 let internetUnavailable=false;
-const readyMessage=()=>(guestBootLog?.finished?'Laboratorio disponible · registros del arranque guardado.':'Laboratorio disponible.')+(internetUnavailable?' Internet no está disponible. Puedes seguir usando Linux.':'');
+const readyMessage=()=>'Laboratorio disponible.'+(internetUnavailable?' Internet no está disponible. Puedes seguir usando Linux.':'');
 const defaultFinal=!['boot','disk','estado','motor','extras'].some(name=>params.has(name));
 const bootGrub=defaultFinal||params.get('boot')==='grub';
 const requestedDisk=params.get('disk')||(defaultFinal?'final':null);
@@ -115,10 +123,11 @@ async function prepareConsole(){
    const initialClock=!savedRecord?Math.floor(Date.now()/1000):undefined;
    const setup=rootShell?(examMode?(qaBaked&&nodeName==='2'?'cat /proc/sys/kernel/random/boot_id > /var/lib/s2ktux-exam/initial-boot-id && touch /var/lib/s2ktux-exam-'+examAttempt:examSetupCommand(examAttempt,nodeName))+' && '+examConsoleSetupCommand()+' && ':!recoveryScenario?practiceAccountsCommand()+' && ':'')+consoleSetupCommand(recoveryScenario,password,initialClock,!savedRecord&&!examMode,examMode?undefined:nodeName==='2'?'s2ktux-lab-2':'s2ktux-lab'):"stty -F /dev/tty cols 80 rows 28 && export PS1='[\\u@\\h \\W]\\$ '";
    let command=qaBaked&&rootShell&&!savedRecord&&!examMode&&!recoveryScenario?'stty -F /dev/tty cols 80 rows 28 && date -u -s @'+initialClock:setup;
+   if(!examMode&&!recoveryScenario)command+=' && '+practiceWelcomeCommand(rootShell);
    if(rootShell&&!savedRecord&&!examMode&&!recoveryScenario){
      const nonce=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
-     guestBootLog=createGuestBootLog(nonce,text=>{terminal.write(text);displayTranscript=appendTranscript(displayTranscript,text,100000);});
-     status.textContent='Registros reales del arranque guardado y servicios activos de Linux…';
+     guestBootLog=createGuestBootLog(nonce,showStartupLog);
+     status.textContent='Leyendo los registros del arranque de Linux…';
      command+=' && '+guestBootLog.command;
    }
    const promise=exerciseRunner.run({checks:[]},command);
@@ -144,7 +153,7 @@ async function prepareConsole(){
      document.documentElement.dataset.vmState='shell';status.textContent=readyMessage();
      notifyExamReady();
    }
- }catch(error){if(examMode)consolePreparationFailed=true;status.textContent=error.message;document.documentElement.dataset.vmState='failed';if(examMode)parent.postMessage({kind:'s2ktux-exam-failed',attempt:examAttempt,error:error.message},location.origin);}
+ }catch(error){consolePreparationFailed=true;if(!bootDetails.hidden)bootDetails.open=true;status.textContent=error.message;document.documentElement.dataset.vmState='failed';if(examMode)parent.postMessage({kind:'s2ktux-exam-failed',attempt:examAttempt,error:error.message},location.origin);}
  finally{consolePreparing=false;busy=false;document.querySelector('#save').disabled=!emulator;updateExerciseAvailability();}
 }
 document.querySelector('#reset').onclick=async()=>{
@@ -300,7 +309,15 @@ document.querySelector('#start').onclick=async()=>{
       // Mantener la detección de los límites de cada comprobación, incluso
       // cuando un bloque contiene su prompt y después mensajes del kernel.
       for(const character of text)if(!exerciseRunner.receive(character))visible.push(character);
-      if(visible.length){const output=visible.join('');terminal.write(output);displayTranscript=appendTranscript(displayTranscript,output,100000);}
+      if(visible.length){
+        const output=visible.join('');
+        if(prepared&&!savedRecord&&!examMode&&!recoveryScenario&&!consolePrepared&&!consolePreparationFailed){
+          showStartupLog(output);
+        }else{
+          terminal.write(output);
+          displayTranscript=appendTranscript(displayTranscript,output,100000);
+        }
+      }
       if(recoveryBootPending&&/GNU GRUB|login:\s*$/.test(cleanSerial(globalThis.vmTranscript.slice(-3000))))recoveryBootPending=false;
       if(atShellPrompt(globalThis.vmTranscript))inputPending=false;
       if(atShellPrompt(globalThis.vmTranscript)&&consolePrepared&&!consolePreparing){document.documentElement.dataset.vmState='shell';status.textContent=readyMessage();}

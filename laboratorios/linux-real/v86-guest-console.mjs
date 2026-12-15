@@ -1,4 +1,16 @@
+import {realLinuxWelcome} from '../linux-welcome.mjs';
+
 const quote = text => "'" + text.replaceAll("'", "'\\''") + "'";
+
+// Instalar una vez en la práctica. Si una sesión antigua se abre como
+// usuario normal, la misma guía está disponible en su shell sin sudo.
+export function practiceWelcomeCommand(rootShell){
+ const print="printf '%s\\n' "+realLinuxWelcome.map(quote).join(' ');
+ const install=rootShell
+  ?"if test ! -e /usr/local/bin/bienvenida; then (umask 022; set -C; printf '%s\\n' '#!/bin/sh' "+quote(print)+" > /usr/local/bin/bienvenida) && chmod 755 /usr/local/bin/bienvenida; fi; "
+  :'';
+ return '{ '+install+'if ! command -v bienvenida >/dev/null 2>&1; then bienvenida() { '+print+'; }; fi; }';
+}
 // Datos de partida para aprender SSH, su y ACL antes del tema de usuarios.
 // Una sola vez por máquina de práctica: no toca exámenes ni cuentas editadas
 // por el alumno después de esta inicialización.

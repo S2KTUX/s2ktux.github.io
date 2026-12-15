@@ -143,7 +143,7 @@ for(const [path,panel,ready] of [
  await expect(page.locator(panel)).toBeHidden();
 });
 
-for(const [mode,command] of [['linux','pwd'],['docker','docker images'],['kubernetes','kubectl get nodes']]){
+for(const [mode,command] of [['docker','docker images'],['kubernetes','kubectl get nodes']]){
  test('El simulador '+mode+' escribe una pista junto al primer prompt',async({page})=>{
   await page.goto('/terminal.html?mode='+mode+'&enter=1');
   await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
@@ -152,3 +152,19 @@ for(const [mode,command] of [['linux','pwd'],['docker','docker images'],['kubern
   await expect(page.locator('.lab-environment')).toHaveText('Simulador');
  });
 }
+
+test('Linux simulado · la guía precede al prompt y vuelve a aparecer con bienvenida',async({page})=>{
+ await page.goto('/terminal.html?mode=linux&enter=1');
+ await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
+ const rows=page.locator('#term-xterm .xterm-rows');
+ const title='Bienvenido a Linux · Simulador';
+ await expect(rows).toContainText(title);
+ await expect(rows).toContainText('más limitadas que en Debian');
+ const input=page.locator('#term-xterm .xterm-helper-textarea');
+ await input.pressSequentially('bienvenida');
+ await input.press('Enter');
+ await expect(rows.getByText(title,{exact:true})).toHaveCount(2);
+ await input.pressSequentially('ls -la');
+ await input.press('Enter');
+ await expect(rows).toContainText(/total \d+/);
+});
