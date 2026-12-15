@@ -12,12 +12,17 @@ import {mountGroups} from '../lab-groups.mjs?v=20261020-aprendizaje';
 import {mountLabNotices} from '../lab-notices.mjs';
 import {practiceProgress} from '../practice-progress.mjs?v=20261210-intentada';
 import {renderPracticeResult} from '../practice-feedback.mjs?v=20261204-diagnostico';
-import {watchLabStartup,showLabIdentity,showLabExitNotice,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
+import {showLabIdentity,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
+import {mountLabMilestones} from '../lab-milestones.mjs';
+import {guardLabLeave} from '../lab-leave.mjs';
+import {dockerCommands} from '../lab-command-welcome.mjs';
 const start=document.querySelector('#start'),save=document.querySelector('#save'),reset=document.querySelector('#reset'),status=document.querySelector('#status'),savedStatus=document.querySelector('#session-status');
 mountLabNotices(document.querySelector('main'));
-watchLabStartup(status);
+const terminalSection=document.querySelector('#terminal').closest('.console');
+const startup=mountLabMilestones(terminalSection,{status});
+terminalSection.after(savedStatus,document.querySelector('#docker-practices'));
 showLabIdentity(document.querySelector('h1'),'Entorno real');
-showLabExitNotice(savedStatus,'Antes de salir, guarda la sesión para continuar en este navegador.');
+const leave=guardLabLeave();
 const terminal=new Terminal({cols:100,rows:28,scrollback:5000,fontSize:15,fontFamily:'"Share Tech Mono",monospace',theme:{background:'#161009',foreground:'#e9ddc7',cursor:'#e0a458',selectionBackground:'#6b543f'}});
 terminal.open(document.querySelector('#terminal'));
 const sessions=new LocalSessions(),sessionKey='s2ktux-docker-v86-v1';
@@ -28,7 +33,7 @@ const clean=text=>text.replace(/\r/g,'').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'');
 const promptVisible=()=>/(?:^|\n)(\[[^\n@\]]+@[^\n\]]+ [^\n\]]*\][#$] )$/.exec(clean(dockerTranscript.slice(-1500)))?.[1];
 const atPrompt=()=>!typing&&promptVisible();
 globalThis.dockerTranscript='';globalThis.dockerErrors=[];globalThis.dockerShellReady=false;
-function fail(error){dockerErrors.push(error.message||String(error));status.textContent='No se pudo continuar: '+(error.message||error);vm?.stop();save.disabled=true;}
+function fail(error){dockerErrors.push(error.message||String(error));status.textContent='No se pudo continuar: '+(error.message||error);startup.fail();vm?.stop();save.disabled=true;}
 const display=text=>{visibleTranscript=(visibleTranscript+text).slice(-100000);terminal.write(text);};
 const checker=createDockerChecks(command=>vm.serial0_send(command),()=>!!vm&&!busy&&atPrompt(),display);
 class DockerBootDisk extends ChunkDisk{
@@ -83,15 +88,21 @@ function prepareSession(){
   globalThis.dockerShellReady=true;
   document.querySelector('#docker-practices').hidden=false;
   const prompt=promptVisible();
-  if(prompt)writeLabWelcome(terminal,'Entorno real · Escribe docker images para ver las imágenes disponibles.',prompt);
+  if(prompt)writeLabWelcome(terminal,[
+   'Entorno real · Docker en Debian',
+   'Prueba imágenes, contenedores y Compose en práctica libre o con un ejercicio.',
+   'Las imágenes de práctica ya están en la máquina. Docker Hub es opcional.',
+   ...dockerCommands,
+  ].join('\r\n'),prompt);
   status.textContent=record?'Sesión recuperada.':'Laboratorio disponible.';
- }).catch(e=>{dockerErrors.push(e.message);status.textContent=e.message;}).finally(()=>{busy=false;save.disabled=false;reset.disabled=false;syncPractice();});
+ }).catch(e=>{dockerErrors.push(e.message);status.textContent=e.message;startup.fail();}).finally(()=>{busy=false;save.disabled=false;reset.disabled=false;syncPractice();if(dockerShellReady)startup.ready();});
 }
-terminal.onData(text=>{if(vm&&!busy){if(!/^\x1b\[\d+;\d+R$/.test(text))typing=true;vm.serial0_send(Array.from(encoder.encode(text),n=>String.fromCharCode(n)).join(''));}});
+terminal.onData(text=>{if(vm&&!busy){if(!/^\x1b\[\d+;\d+R$/.test(text)){typing=true;leave.changed();}vm.serial0_send(Array.from(encoder.encode(text),n=>String.fromCharCode(n)).join(''));}});
 attachTerminalClipboard(terminal,document.querySelector('#terminal'),{canPaste:()=>!!vm&&!busy,notify:text=>status.textContent=text});
 async function get(path){const response=await fetch(new URL(path,import.meta.url));if(!response.ok)throw Error('No se pudo descargar '+path);return response;}
 start.onclick=async()=>{
  if(vm||busy)return;busy=true;start.disabled=true;status.textContent='Cargando Docker…';
+ startup.begin();
  try{
   const manifest=await (await get('artefactos/disco-v4/disco-fragmentado.json')).json();
   const factory=await (await get('factory.json?v=20261117-release')).json();
@@ -116,7 +127,8 @@ start.onclick=async()=>{
     if(!response.ok)throw Error('No se pudo descargar la base Docker: '+response.status);
     const chunk=await response.arrayBuffer();
     received+=chunk.byteLength;
-    status.textContent=received>=factory.packedBytes?'Verificando la base de Docker…':'Descargando la base de Docker… '+Math.floor(received/factory.packedBytes*100)+' %';
+    status.textContent=received>=factory.packedBytes?'Verificando la base de Docker…':'Descargando la base de Docker…';
+    startup.transfer(received,factory.packedBytes);
     if(chunk.byteLength!==part.bytes||await hashBytes(chunk)!==part.sha256)throw Error('Fragmento Docker alterado');
     chunks.push(chunk);
    }
@@ -128,21 +140,22 @@ start.onclick=async()=>{
    initial={buffer};
   }
   if(record){display(record.terminalText);dockerTranscript=record.terminalText;}
+  startup.reach(2);
   vm=globalThis.dockerVM=new V86({wasm_path:new URL('motor/v86.wasm',import.meta.url).href,memory_size:1024*1048576,bios:{url:new URL('motor/seabios.bin',import.meta.url).href},vga_bios:{url:new URL('motor/vgabios.bin',import.meta.url).href},bzimage:{url:new URL('artefactos/vmlinuz-docker-v3',import.meta.url).href},initrd:{url:new URL('artefactos/initrd-v2',import.meta.url).href},cmdline:'console=ttyS0,115200 root=/dev/sda rw rootfstype=ext4 net.ifnames=0 biosdevname=0 tsc=reliable nowatchdog',hda:disk,initial_state:initial,preserve_mac_from_state_image:true,autostart:false,disable_keyboard:true,disable_mouse:true,disable_speaker:true});
   globalThis.dockerDisk=disk;
   vm.add_listener('serial0-output-byte',byte=>{const text=decoder.decode(new Uint8Array([byte]),{stream:true});if(!text)return;dockerTranscript=(dockerTranscript+text).slice(-300000);if(promptVisible())typing=false;if(checker.receive(text))return;display(text);if(/Kernel panic|Launching initramfs emergency/.test(dockerTranscript.slice(-1000)))fail(Error('Linux no ha podido arrancar.'));if(atPrompt()){if(!dockerShellReady)prepareSession();else if(!busy)status.textContent='Laboratorio disponible.';}});
-  vm.add_listener('emulator-loaded',()=>{internet=createEthernetInternet(vm.bus);globalThis.dockerInternet=internet;vm.run();});
+  vm.add_listener('emulator-loaded',()=>{startup.reach(3);internet=createEthernetInternet(vm.bus);globalThis.dockerInternet=internet;vm.run();});
   vm.add_listener('emulator-started',()=>{busy=false;save.disabled=false;status.textContent=record?'Reanudando Linux…':'Arrancando Linux…';if(initial)vm.serial0_send('\n');});
   terminal.focus();
  }catch(error){busy=false;initializing=false;fail(error);await vm?.destroy();internet?.destroy();vm=globalThis.dockerVM=undefined;start.disabled=false;}
 };
 globalThis.dockerSave=async()=>{
  if(!vm||busy)throw Error('La máquina todavía no está disponible.');if(!atPrompt())throw Error('Termina el comando o editor y vuelve al prompt vacío antes de guardar.');busy=true;save.disabled=true;status.textContent='Guardando sesión…';
- try{await vm.stop();await disk.settle();const state=await vm.save_state();record=await sessions.save(sessionKey,identity,state,visibleTranscript,previousSessionSha);previousSessionSha=record.sha256;setTimeout(()=>{void navigator.storage?.persist?.().catch(()=>false);},0);savedStatus.textContent='Sesión guardada en este navegador.';return {bytes:record.bytes,packedBytes:record.packedBytes};}
+ try{await vm.stop();await disk.settle();const state=await vm.save_state();record=await sessions.save(sessionKey,identity,state,visibleTranscript,previousSessionSha);previousSessionSha=record.sha256;leave.saved();setTimeout(()=>{void navigator.storage?.persist?.().catch(()=>false);},0);savedStatus.textContent='Sesión guardada en este navegador.';return {bytes:record.bytes,packedBytes:record.packedBytes};}
  finally{try{await vm.run();}finally{busy=false;save.disabled=false;status.textContent='Laboratorio disponible.';}}
 };
-save.onclick=()=>dockerSave().catch(error=>{status.textContent=error.message;});
-globalThis.dockerReset=async()=>{if(busy)throw Error('Espera a que termine la operación actual.');busy=true;reset.disabled=true;try{await vm?.stop();await sessions.delete(sessionKey);await vm?.destroy();internet?.destroy();location.reload();}catch(error){busy=false;reset.disabled=false;throw error;}};
+save.onclick=()=>dockerSave().catch(error=>{savedStatus.textContent='No se pudo guardar la sesión: '+error.message;});
+globalThis.dockerReset=async()=>{if(busy)throw Error('Espera a que termine la operación actual.');busy=true;reset.disabled=true;try{await vm?.stop();await sessions.delete(sessionKey);leave.saved();await vm?.destroy();internet?.destroy();location.reload();}catch(error){busy=false;reset.disabled=false;throw error;}};
 reset.onclick=()=>{if(confirm('¿Resetear Docker? Se perderán los cambios y el guardado de este laboratorio.'))dockerReset().catch(error=>status.textContent=error.message);};
 window.addEventListener('pagehide',()=>internet?.destroy());
 window.addEventListener('pageshow',event=>{if(event.persisted&&vm){internet=createEthernetInternet(vm.bus);globalThis.dockerInternet=internet;}});

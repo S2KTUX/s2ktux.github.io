@@ -12,13 +12,7 @@ if (status && nodes) {
   const {phase,actions} = view;
   const examSave = document.getElementById('save-exam');
   const examFallback = document.getElementById('simulated-exam-link');
-  const fallback = examFallback || document.createElement('a');
   const fallbackSlot = examFallback?.parentElement;
-  if (!examFallback) {
-    fallback.href = '/terminal.html?mode=kubernetes&perfil=ligero';
-    fallback.textContent = 'Usar el simulador';
-    actions.append(fallback);
-  }
   const retry = document.createElement('button');
   retry.type = 'button';
   retry.hidden = true;
@@ -44,10 +38,6 @@ if (status && nodes) {
     view.stop({keep:failed,failed});
     retry.hidden = !failed;
     if (failed) setPhase(say('El arranque se ha detenido. Tus guardados se conservan.', 'Startup stopped. Your saved sessions are kept.'));
-    else if (fallbackSlot) {
-      fallbackSlot.append(fallback);
-      fallbackSlot.hidden = false;
-    }
   }
 
   function update() {
@@ -55,10 +45,7 @@ if (status && nodes) {
     if (!interval && !done && /^(Recuperando (?:cka-cp1|tu intento)|Restoring your attempt|Abriendo el simulacro|Opening the mock exam)/.test(message)) {
       status.hidden = true;
       status.setAttribute('aria-live','off');
-      if (fallbackSlot) {
-        actions.prepend(fallback);
-        fallbackSlot.hidden = true;
-      }
+      if (fallbackSlot) nodes.after(fallbackSlot);
       interval = setInterval(update, 350);
     }
     if (!interval) return;

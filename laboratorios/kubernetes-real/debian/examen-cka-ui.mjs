@@ -2,7 +2,7 @@ import {renderSolutions} from '../../lab-solutions.mjs';
 import {TAREAS_CKA} from './examen-cka-banco.mjs?v=146843198f26771b';
 import {nuevoIntento,informeCKA,prepararExamenCKA,prepararCredencialExamen,corregirExamenCKA,CKA_CREDENTIAL_DIR} from './examen-cka-motor.mjs?v=0d7210b1b33860e4';
 import {SesionesExamen} from './sesiones-examen.mjs?v=0fb81b015ee71b34';
-import {showLabIdentity,showLabExitNotice} from '../../lab-startup.mjs?v=20261214';
+import {showLabIdentity} from '../../lab-startup.mjs?v=20261214';
 const $=id=>document.getElementById(id),english=new URL(location.href).searchParams.get('lang')==='en',lang=english?'en':'es';
 const say=(es,en)=>english?en:es;
 document.title=say('Simulacro CKA','CKA mock exam')+' · S2KTUX';document.querySelector('h1').textContent=say('Simulacro CKA','CKA mock exam');
@@ -15,12 +15,11 @@ history.replaceState(history.state,'',url.href);document.documentElement.lang=la
 let attempt=null,finishing=false,interval=null,autosave=null,saving=null,results=null,lastSavedState=null;
 const captureView=()=>JSON.stringify([$('exam-question').value,attempt?.marked,
  ...[...(globalThis.kubeDebianClusterNodes?.values()||[])].map(node=>node.window.kubeDebianVisibleTerminal?.()||'')]);
-showLabExitNotice($('exam-attempt').firstElementChild,say('Antes de salir, guarda el intento para continuar en este navegador. El reloj sigue corriendo.','Save before leaving to resume in this browser. The clock keeps running.'));
 const run=(node,label,command,timeout)=>globalThis.kubeDebianClusterCheck(node,label,'export S2KTUX_CKA_CERT='+CKA_CREDENTIAL_DIR+'/tls.crt S2KTUX_CKA_KEY='+CKA_CREDENTIAL_DIR+'/tls.key; '+command,timeout);
 globalThis.kubeDebianExamRun=run;
 $('exam-intro-text').textContent=say('Dos horas, 100 puntos y aprobado desde 66. La preparación de las máquinas queda fuera del tiempo. Podrás finalizar cuando quieras.','Two hours, 100 points, passing score 66. Machine preparation is not timed. You can finish at any time.');
-$('exam-session-note').textContent=say('* Usa una ventana normal para conservar el intento. Guarda antes de salir. Hay guardado cada cinco minutos con las terminales libres. El tiempo sigue corriendo al cerrar.','* Use a regular browser window to keep your attempt. Save before leaving. Autosave runs every five minutes when the terminals are idle. Time keeps running while the page is closed.');
-const equipment=document.createElement('p');equipment.className='lab-footnote';equipment.textContent=say('* Recomendado: 32 GB de RAM y Chrome o Edge. Con el clúster listo, el navegador usó unos 10,9 GB en la prueba. Firefox puede tardar más.','* Recommended: 32 GB RAM and Chrome or Edge. With the cluster ready, the browser used about 10.9 GB in testing. Firefox may take longer.');$('exam-intro').append(equipment);
+$('exam-session-note').textContent=say('El intento se guarda cada cinco minutos si las terminales están libres. El tiempo sigue corriendo al cerrar.','The attempt is saved every five minutes when the terminals are idle. Time keeps running while the page is closed.');
+const equipment=document.createElement('p');equipment.className='lab-footnote';equipment.textContent=say('Las dos máquinas se ejecutan en tu navegador. La primera apertura descarga la base del examen.','Both virtual machines run in your browser. The first visit downloads the exam base.');$('nodes').after(equipment);
 $('simulated-exam-link').textContent=say('Usar el CKA simulado','Open the simulated CKA');
 $('save-exam').textContent=say('Guardar intento','Save attempt');
 $('resume-exam').textContent=say('Reanudar intento','Resume attempt');
@@ -89,7 +88,7 @@ async function begin(resume){
  $('cluster-status').textContent=resume?say('Recuperando tu intento…','Restoring your attempt…'):say('Abriendo el simulacro…','Opening the mock exam…');
  try{
   globalThis.kubeDebianExamResumeRequested=resume;
-  await import('./multinodo.mjs?v=87687b8fad1ea161');
+  await import('./multinodo.mjs?v=872f2ba832c552ac');
   document.querySelector('h1').textContent=say('Simulacro CKA','CKA mock exam');
   await $('start-cluster').onclick();
   if(!globalThis.kubeDebianClusterReady||globalThis.kubeDebianClusterErrors?.length)throw Error(say('El clúster no está disponible. No ha comenzado el tiempo.','The cluster is not ready. The timer has not started.'));

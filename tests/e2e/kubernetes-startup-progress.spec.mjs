@@ -4,23 +4,24 @@ const root = '/laboratorios/kubernetes-real/debian/';
 const panel = '.lab-startup-progress';
 const setStatus = (page,text) => page.locator('#cluster-status').evaluate((node,value) => { node.textContent=value; },text);
 
-test('el indicador distingue transferencia medida de preparación y espera a la terminal',async({page})=>{
+test('el indicador de práctica mantiene los hitos alcanzados y espera a la terminal',async({page})=>{
  await page.goto(root+'multinodo.html');
  await page.locator('#enter-lab').click();
  await expect(page.locator('#start-cluster')).toBeEnabled();
- await expect(page.locator(panel)).toBeHidden();
- await setStatus(page,'Recuperando cka-cp1…');
  const bar=page.getByRole('progressbar');
  await expect(bar).toBeVisible();
- await expect(bar).not.toHaveAttribute('value');
+ await expect(bar).toHaveAttribute('value','0');
+ await setStatus(page,'Recuperando cka-cp1…');
  await setStatus(page,'Descargando base preparada… 36 %');
- await expect(bar).toHaveAttribute('value','36');
+ await expect(bar).toHaveAttribute('value','9');
  await setStatus(page,'Descargando base preparada… 100 %');
- await expect(bar).not.toHaveAttribute('value');
- await setStatus(page,'cka-cp1 · Cargando el nodo Debian…');
- await expect(bar).toHaveAccessibleName('Arrancando cka-cp1');
+ await expect(bar).toHaveAttribute('value','25');
+ await setStatus(page,'Descargando otra base… 7 %');
+ await expect(bar).toHaveAttribute('value','25');
+ await setStatus(page,'cka-cp1 · systemd es PID 1…');
+ await expect(bar).toHaveAttribute('value','50');
  await setStatus(page,'Esperar a que la API y los nodos recuperados estén disponibles…');
- await expect(bar).toHaveAccessibleName('Comprobando la disponibilidad del clúster');
+ await expect(bar).toHaveAttribute('value','50');
  await page.evaluate(()=>{
   globalThis.kubeDebianClusterReady=true;
   globalThis.kubeDebianClusterNodes.set('controlplane',{window:{kubeDebianSnapshot:{terminalOpened:false,idle:false}}});
@@ -29,7 +30,9 @@ test('el indicador distingue transferencia medida de preparación y espera a la 
  await page.evaluate(()=>{globalThis.kubeDebianClusterNodes.get('controlplane').window.kubeDebianSnapshot.terminalOpened=true;});
  await expect(bar).toBeVisible();
  await page.evaluate(()=>{globalThis.kubeDebianClusterNodes.get('controlplane').window.kubeDebianSnapshot.idle=true;});
- await expect(bar).toBeHidden();
+ await expect(bar).toHaveAttribute('value','100');
+ await expect(page.locator('.lab-milestones details')).not.toHaveAttribute('open');
+ await expect(page.locator('.lab-milestones a')).toHaveCount(0);
 });
 
 test('el indicador móvil del examen ofrece reintento y simulación al fallar @mobile',async({page})=>{
@@ -46,7 +49,8 @@ test('el indicador móvil del examen ofrece reintento y simulación al fallar @m
  await expect(page.getByRole('link',{name:'Open the simulated CKA'})).toHaveCount(1);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth));
  await expect(page.locator('#exam-attempt')).toBeHidden();
- await page.locator(panel).getByRole('link',{name:'Open the simulated CKA'}).click();
+ await expect(page.locator(panel).getByRole('link')).toHaveCount(0);
+ await page.getByRole('link',{name:'Open the simulated CKA'}).click();
  await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
  await page.getByRole('button',{name:'Finalizar'}).click();
  await expect(page.locator('#exam-clock')).toHaveText('Resultado: 0%');

@@ -16,7 +16,9 @@ import {mountLabNotices} from '../lab-notices.mjs';
 import {createGuestBootLog} from './v86-boot-log.mjs';
 import {verifiedDownload} from '../verified-download.mjs';
 import {payloadBase,retryAsset} from './v86-assets.mjs';
-import {watchLabStartup,showLabIdentity,showLabWelcome,showLabExitNotice,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
+import {showLabIdentity,showLabWelcome,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
+import {mountLabMilestones} from '../lab-milestones.mjs';
+import {guardLabLeave} from '../lab-leave.mjs';
 import {realLinuxWelcome} from '../linux-welcome.mjs';
 // La consola serie de Linux arranca con 80 columnas. Usar su mismo ancho
 // evita que Readline redibuje encima de la línea al continuar un comando.
@@ -34,6 +36,8 @@ const examRoom=/^[a-f0-9]{32}$/.test(params.get('room')||'')?params.get('room'):
 const examResume=examMode&&params.get('resume');
 const consoleBox=document.querySelector('#terminal');
 const bootDetails=document.querySelector('#boot-details');
+const startup=examMode?null:mountLabMilestones(consoleBox.closest('.console'),{status});
+const leave=examMode?null:guardLabLeave();
 function showStartupLog(text){
  bootDetails.hidden=false;
  const log=bootDetails.querySelector('pre');
@@ -53,9 +57,9 @@ if(examMode){
  const report=()=>parent.postMessage({kind:'s2ktux-exam-startup',attempt:examAttempt,text:status.textContent},location.origin);
  new MutationObserver(report).observe(status,{childList:true,subtree:true,characterData:true});
 }else{
- watchLabStartup(status);
  showLabIdentity(document.querySelector('h1'),'Entorno real');
- showLabExitNotice(document.querySelector('#session-status'),'Antes de salir, guarda la sesión para continuar en este navegador.');
+ consoleBox.closest('.console').after(document.querySelector('#session-status'));
+ bootDetails.after(document.querySelector('#exercise-panel'));
 }
 let examPrepared=false,examReadySent=false,examLocked=false,examConsole,examBootDetector,examFreeze;
 function notifyExamReady(){
@@ -107,7 +111,7 @@ if(recoveryScenario){
 }
 const encoder=new TextEncoder();
 function sendSerialText(text){const bytes=encoder.encode(text);for(let offset=0;offset<bytes.length;offset+=16384)emulator.serial0_send(String.fromCharCode(...bytes.subarray(offset,offset+16384)));}
-terminal.onData(text=>{if(examLocked||busy||resetting||recoveryBootPending||!emulator)return;if(examMode)parent.postMessage({kind:'s2ktux-exam-activity',attempt:examAttempt},location.origin);inputPending=true;updateExerciseAvailability();sendSerialText(text);});
+terminal.onData(text=>{if(examLocked||busy||resetting||recoveryBootPending||!emulator)return;if(examMode)parent.postMessage({kind:'s2ktux-exam-activity',attempt:examAttempt},location.origin);else if(!/^\x1b\[\d+;\d+R$/.test(text))leave.changed();inputPending=true;updateExerciseAvailability();sendSerialText(text);});
 attachTerminalClipboard(terminal,document.querySelector('#terminal'),{
  canPaste:()=>!examLocked&&!!emulator&&!busy&&!resetting&&!recoveryBootPending,
  notify:text=>{document.querySelector('#clipboard-status').textContent=text;}
@@ -153,14 +157,17 @@ async function prepareConsole(){
      document.documentElement.dataset.vmState='shell';status.textContent=readyMessage();
      notifyExamReady();
    }
- }catch(error){consolePreparationFailed=true;if(!bootDetails.hidden)bootDetails.open=true;status.textContent=error.message;document.documentElement.dataset.vmState='failed';if(examMode)parent.postMessage({kind:'s2ktux-exam-failed',attempt:examAttempt,error:error.message},location.origin);}
- finally{consolePreparing=false;busy=false;document.querySelector('#save').disabled=!emulator;updateExerciseAvailability();}
+ }catch(error){consolePreparationFailed=true;if(!bootDetails.hidden)bootDetails.open=true;status.textContent=error.message;startup?.fail();document.documentElement.dataset.vmState='failed';if(examMode)parent.postMessage({kind:'s2ktux-exam-failed',attempt:examAttempt,error:error.message},location.origin);}
+ finally{
+  consolePreparing=false;busy=false;document.querySelector('#save').disabled=!emulator;updateExerciseAvailability();
+  if(document.documentElement.dataset.vmState==='shell')startup?.ready();
+ }
 }
 document.querySelector('#reset').onclick=async()=>{
   if(!confirm('¿Resetear esta máquina? Se borrará su sesión guardada y volverán a cero el sistema y el disco de prácticas. La otra máquina no cambia.'))return;
   resetting=true;busy=true;activeSave?.abort();
   updateExerciseAvailability();
-  try{await sessions.delete(sessionKey);location.reload();}
+  try{await sessions.delete(sessionKey);leave?.saved();location.reload();}
   catch(error){resetting=false;busy=false;await emulator?.run();document.querySelector('#save').disabled=false;updateExerciseAvailability();sessionStatus.textContent='No se pudo borrar el guardado: '+error.message;}
 };
 document.querySelector('#reboot').onclick=async()=>{
@@ -185,6 +192,7 @@ globalThis.vmSaveSession=async()=>{
     const state=await emulator.save_state();
     savedRecord=await sessions.save(sessionKey,identity,state,displayTranscript,previousSessionSha,saveController.signal);
     previousSessionSha=savedRecord.sha256;
+    leave?.saved();
     sessionStatus.textContent='Sesión guardada: '+new Date(savedRecord.savedAt).toLocaleString()+' · '+(savedRecord.packedBytes/1048576).toFixed(1)+' MiB.';
     setTimeout(()=>{void navigator.storage?.persist?.().catch(()=>false);},0);
     return {savedAt:savedRecord.savedAt,bytes:savedRecord.bytes,packedBytes:savedRecord.packedBytes};
@@ -194,10 +202,11 @@ globalThis.vmSaveSession=async()=>{
 document.querySelector('#save').onclick=()=>globalThis.vmSaveSession().catch(console.error);
 document.querySelector('#start').onclick=async()=>{
   document.querySelector('#start').disabled=true;status.textContent='Cargando Linux real…';
+  startup?.begin();
   const internetEnabled=!examMode;
   const base=new URL('./assets/v86-test/',import.meta.url);
     const qaVariant=examMode&&nodeName==='2'?1:!examMode&&!recoveryScenario&&nodeName==='1'?0:null;
-  const fail=error=>{document.documentElement.dataset.vmState='failed';status.textContent='Laboratorio detenido: '+error.message;document.querySelector('#result').hidden=false;document.querySelector('#result').textContent=error.recoverableDownload?'Vuelve a cargar esta página. Tu guardado se conserva.':'Puedes usar Reset para empezar con la base limpia; perderás el guardado de esta máquina.';console.error(error);emulator?.stop();if(examMode)parent.postMessage({kind:'s2ktux-exam-failed',attempt:examAttempt,error:error.message},location.origin);};
+  const fail=error=>{document.documentElement.dataset.vmState='failed';status.textContent='Laboratorio detenido: '+error.message;startup?.fail();document.querySelector('#result').hidden=false;document.querySelector('#result').textContent=error.recoverableDownload?'Vuelve a cargar esta página. Tu guardado se conserva.':'Puedes usar Reset para empezar con la base limpia; perderás el guardado de esta máquina.';console.error(error);emulator?.stop();if(examMode)parent.postMessage({kind:'s2ktux-exam-failed',attempt:examAttempt,error:error.message},location.origin);};
   try{
     const assets=payloadBase(document.querySelector('meta[name="linux-assets-base"]')?.content,base);
     const external=assets.href!==base.href;
@@ -262,7 +271,11 @@ document.querySelector('#start').onclick=async()=>{
       if(!parts.length||parts.reduce((n,p)=>n+p.bytes,0)!==metadata.packedBytes)throw Error('Lista de estado incompleta');
       const blocks=new Array(parts.length),receivedParts=parts.map(()=>0);let next=0,downloaded=0;
       const loading=()=>document.documentElement.dataset.vmState!=='failed';
-      const progress=received=>{if(loading())status.textContent=received>=metadata.packedBytes?'Verificando la memoria guardada de Linux…':'Recuperando Linux: '+Math.floor(received/metadata.packedBytes*100)+' %';};
+      const progress=received=>{if(loading()){
+        status.textContent=received>=metadata.packedBytes?'Verificando la memoria guardada de Linux…':'Descargando el estado de Linux…';
+        startup?.transfer(received,metadata.packedBytes);
+        if(examMode&&received<metadata.packedBytes)status.textContent='Recuperando Linux: '+Math.floor(received/metadata.packedBytes*100)+' %';
+      }};
       await Promise.all(Array.from({length:Math.min(4,parts.length)},async()=>{
         while(next<parts.length&&loading()){const index=next++,part=parts[index];
           const location=new URL(external?'estados/'+part.sha256+'.gz':part.file,assets);
@@ -277,6 +290,7 @@ document.querySelector('#start').onclick=async()=>{
       if(buffer.byteLength!==metadata.bytes)throw Error('Estado preparado incompleto');
       initialState={buffer};
     }
+    startup?.reach(2);
     const Motor=motorName==='original'?globalThis.V86:(await import('./assets/v86-test/libv86-'+(qaBaked?'release-'+qaVariant:motorName)+'.mjs')).V86;
     const machineOptions={wasm_path:new URL('v86.wasm',base).href,memory_size:768*1048576,
       bios:{url:new URL('seabios.bin',base).href},vga_bios:{url:new URL('vgabios.bin',base).href},
@@ -311,7 +325,7 @@ document.querySelector('#start').onclick=async()=>{
       for(const character of text)if(!exerciseRunner.receive(character))visible.push(character);
       if(visible.length){
         const output=visible.join('');
-        if(prepared&&!savedRecord&&!examMode&&!recoveryScenario&&!consolePrepared&&!consolePreparationFailed){
+        if(prepared&&!savedRecord&&!recoveryScenario&&!consolePrepared&&!consolePreparationFailed){
           showStartupLog(output);
         }else{
           terminal.write(output);
@@ -333,6 +347,7 @@ document.querySelector('#start').onclick=async()=>{
       // Ya está restaurado: las opciones del motor no deben retener otra copia
       // de toda la RAM, especialmente al abrir las dos máquinas del examen.
       delete machineOptions.initial_state;initialState=undefined;
+      startup?.reach(3);
       if(examMode){
         try{examConsole=createExamConsole(emulator,{restored:!!examResume});examBootDetector=createExamBootDetector(()=>examConsole.invalidate());}
         catch(error){fail(error);return;}

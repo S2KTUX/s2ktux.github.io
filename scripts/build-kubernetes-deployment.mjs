@@ -130,9 +130,9 @@ await replaceRequired('debian/multinodo.mjs',/from '\.\/examen-cache\.mjs(?:\?v=
 await replaceRequired('debian/multinodo.mjs',/const cleanRevision='[a-f0-9]+'/,"const cleanRevision='"+revisionPreparacion(preparation,{policies:false,materials:false})+"'");
 await replaceRequired('debian/entrada-laboratorio.mjs',/import\('\.\/multinodo\.mjs(?:\?v=[a-f0-9]+)?'\)/,"import('./multinodo.mjs?v="+await revision('debian/multinodo.mjs')+"')");
 await replaceRequired('debian/multinodo.html',/src="entrada-laboratorio\.mjs(?:\?v=[a-f0-9]+)?"/,'src="entrada-laboratorio.mjs?v='+await revision('debian/entrada-laboratorio.mjs')+'"');
-for(const parent of ['debian/multinodo.html','debian/examen.html']){
+for(const [parent,progress] of [['debian/multinodo.html','progreso-practica'],['debian/examen.html','progreso-arranque']]){
  await replaceRequired(parent,/href="niveles\.css(?:\?v=[a-f0-9]+)?"/,'href="niveles.css?v='+await revision('debian/niveles.css')+'"');
- await replaceRequired(parent,/src="progreso-arranque\.mjs(?:\?v=[a-f0-9]+)?"/,'src="progreso-arranque.mjs?v='+await revision('debian/progreso-arranque.mjs')+'"');
+ await replaceRequired(parent,new RegExp('src="'+progress+'\\.mjs(?:\\?v=[a-z0-9-]+)?"'),'src="'+progress+'.mjs?v='+await revision('debian/'+progress+'.mjs')+'"');
 }
 for(const child of ['examen-cka-banco','examen-cka-motor'])await replaceRequired('debian/examen-cka-ui.mjs',new RegExp("from '\\./"+child+"\\.mjs(?:\\?v=[a-f0-9]+)?'"),"from './"+child+".mjs?v="+await revision('debian/'+child+'.mjs')+"'");
 await replaceRequired('debian/examen-cka-ui.mjs',/import\('\.\/multinodo\.mjs(?:\?v=[a-f0-9]+)?'\)/,"import('./multinodo.mjs?v="+await revision('debian/multinodo.mjs')+"')");

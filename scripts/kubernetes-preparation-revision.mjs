@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 const presentationOnly=new Set([
  // Cambiar dónde se descarga la misma base HA no cambia la preparación.
  'debian/base-ha-publicada.mjs','debian/fabrica-ha-compacta.mjs',
- 'debian/entrada-laboratorio.mjs','debian/interfaz-niveles.mjs','debian/bases-publicadas.mjs','debian/progreso-arranque.mjs','debian/nodo-interfaz.mjs',
+ 'debian/entrada-laboratorio.mjs','debian/interfaz-niveles.mjs','debian/bases-publicadas.mjs','debian/progreso-arranque.mjs','debian/progreso-practica.mjs','debian/nodo-interfaz.mjs',
  'debian/clases-curso.mjs','debian/disponibilidad-curso.mjs',
  'debian/herramientas-practicas.mjs','debian/criterios-equivalentes.mjs',
  'debian/comprobaciones-json.mjs','debian/motor-practicas.mjs',

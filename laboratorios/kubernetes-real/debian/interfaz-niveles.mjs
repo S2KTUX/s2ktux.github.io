@@ -4,7 +4,6 @@ import {ejerciciosClase,ejerciciosExamen} from './ejercicios-niveles.mjs?v=526ec
 import {comprobarPractica,prepararPractica} from './motor-practicas.mjs?v=3e7fb95f619f5d49';
 import {claseDisponible,nivelDisponible} from './disponibilidad-curso.mjs?v=88821d6eaeb21bd5';
 import {renderSolutions} from '../../lab-solutions.mjs?v=20261020-aprendizaje';
-import {showLabExitNotice} from '../../lab-startup.mjs?v=20261214';
 import {solutionsFor} from '../../solution-options.mjs?v=20261020-aprendizaje';
 import {practiceProgress} from '../../practice-progress.mjs?v=20261210-intentada';
 import {urlEscenarioCurso,entornoEjercicio,clasePermitidaEscenario} from './escenarios-curso.mjs?v=4fe1a4528b2e23b6';
@@ -31,10 +30,9 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
  const levelQuestions=clasesNivel(level).reduce((total,lesson)=>total+ejerciciosClase(lesson.number).length,0);
  const levelNodes=config.nodes===1?'Un nodo':config.nodes===2?'Control plane y un worker':'Control plane y dos workers';
  const equipment=document.createElement('p');equipment.className='lab-footnote';equipment.id='lab-equipment-note';
- const haBytes=getState().haDownloadBytes;
- const haNote='HA: recomendado 32 GB de RAM. Con los tres control planes listos, el navegador usó unos 14,8 GB. '+(haBytes?'La primera apertura descarga unos '+(haBytes/1e9).toFixed(2).replace('.',',')+' GB.':'La primera preparación es lenta.');
- equipment.textContent='* '+(getState().scenarioId==='ha-cluster'?haNote:({inicial:'Recomendado: 16 GB de RAM. Con el clúster listo, el navegador usó unos 5,2 GB.',intermedio:'Recomendado: 16 GB de RAM. Con los dos nodos listos, el navegador usó unos 6,8 GB.',avanzado:'Recomendado: 32 GB de RAM. Con los tres nodos listos, el navegador usó unos 11 GB.'}[level]))+' Chrome o Edge; Firefox puede tardar más.';
- document.querySelector('.lab-machine-actions').after(equipment);
+ equipment.textContent='Los nodos se ejecutan en tu navegador. Los entornos con más nodos tardan más en abrir.';
+ $('lab-course-note').before(equipment);
+ $('lab-idle').after($('startup-alternative'),$('exercises'));
  $('lab-course-note').textContent=getState().scenarioId==='montaje-cluster'?'* Clases 25–26 · Una copia de montaje con control plane y dos workers.':getState().scenarioId==='ha-cluster'?'* Clase 24 · Tres control planes con balanceador redundante. Su guardado es independiente de las otras prácticas.':'* Clases '+config.classes+' · '+levelNodes+' · '+levelQuestions+' preguntas disponibles.';
  $('course-intro').hidden=true;$('course-progression').hidden=true;$('mode-topology').hidden=true;$('change-lab').hidden=false;
  $('exercise-class-select').replaceChildren(...clasesNivel(level).map(lesson=>{
@@ -42,8 +40,6 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
  }));
  const free=document.createElement('option');free.value='free';free.textContent='Práctica libre';$('exercise-class-select').prepend(free);
  const examPracticeOption=document.createElement('option');examPracticeOption.value='exam';examPracticeOption.textContent='EXAMEN';examPracticeOption.disabled=!!getState().scenarioId;$('exercise-class-select').append(examPracticeOption);
- const exitNotice=showLabExitNotice(document.querySelector('.lab-machine-actions'),'Antes de salir, guarda la sesión para continuar en este navegador.');
- exitNotice.hidden=true;
  let questionsUnlocked=false,usedLab=false;
  function tasks(){return examPractice?ejerciciosExamen(level):claseDisponible(activeClass)?ejerciciosClase(activeClass):[];}
  function task(){return freeMode?null:tasks()[Number($('exercise-select').value)];}
@@ -85,8 +81,8 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
  }
  function render(){
   globalThis.kubeDebianExerciseResult=null;
-  const current=task(),items=tasks();$('class-empty').hidden=!!current;
-  $('class-empty').textContent=freeMode?'Práctica libre: utiliza la terminal sin un ejercicio seleccionado.':'Próximamente. Esta clase todavía no está disponible en el laboratorio.';
+  const current=task(),items=tasks();$('class-empty').hidden=freeMode||!!current;
+  $('class-empty').textContent=freeMode?'':'Próximamente. Esta clase todavía no está disponible en el laboratorio.';
   $('exercise-title').hidden=$('exercise-prompt').hidden=$('exercise-solution-toggle').hidden=!current;
   $('exercise-select').hidden=$('exercise-count').hidden=!current;
   $('exercise-select').closest('.exercise-field').hidden=!current;
@@ -94,7 +90,7 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
   renderSolutions($('exercise-solution'),current?solutionsFor('kubernetes',current):[],{copy:true});
   const labNote=$('exercise-lab-note');if(labNote){labNote.hidden=!current?.labNote;labNote.textContent=current?.labNote?'* '+current.labNote:'';}
   $('exercise-count').textContent=current?'Práctica '+(Number($('exercise-select').value)+1)+' / '+items.length:'';
-  $('exercise-help').hidden=true;$('exercise-solution-toggle').textContent='Ver solución';$('exercise-solution-toggle').setAttribute('aria-expanded','false');$('exercise-result').textContent='';delete $('exercise-result').dataset.result;update();
+  $('exercise-help').hidden=true;$('exercise-solution-toggle').textContent='Ver solución';$('exercise-solution-toggle').setAttribute('aria-expanded','false');$('exercise-result').textContent='';delete $('exercise-result').dataset.result;progress.refresh();update();
  }
  function update(){
   const state=getState(),blocked=state.busy||switching||checking,current=task();
@@ -102,7 +98,6 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
   if(!state.initialized)questionsUnlocked=false;
   else if(!state.busy)questionsUnlocked=usedLab=true;
   $('exercises').hidden=!questionsUnlocked;
-  exitNotice.hidden=!questionsUnlocked;
   $('enter-lab').disabled=blocked||learningMode!=='practice'||!nivelDisponible(preview)||!claseDisponible(previewClass);
   for(const button of $('course-index').querySelectorAll('button'))button.disabled=blocked;
   $('mode-practice').disabled=$('mode-exam').disabled=blocked;
@@ -117,7 +112,7 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
   $('exercise-setup').hidden=$('exercise-prepare').hidden=!needsPreparation;$('exercise-prepare').disabled=blocked||!state.initialized||prepared.has(current?.id);
   $('start-cluster').hidden=false;
   $('start-cluster').disabled=blocked||learningMode!=='practice'||!nivelDisponible(level)||!claseDisponible(activeClass)||state.nodeCount>0;
-  $('startup-alternative').hidden=state.busy||state.initialized||state.nodeCount===0;
+  $('startup-alternative').hidden=state.initialized||!(state.busy||state.nodeCount);
   $('nodes').hidden=false;$('lab-idle').hidden=$('nodes').childElementCount>0;
   $('node-controls').hidden=state.nodeCount===0;
   document.querySelector('.lab-controls').setAttribute('aria-busy',String(state.busy));
@@ -180,7 +175,7 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
   finally{checking=false;setBusy(false);update();}
  }
  $('exercise-check').onclick=()=>exercise(false);$('exercise-prepare').onclick=()=>exercise(true);
- practiceProgress({mode:'kubernetes-real',select:$('exercise-select'),feedback:$('exercise-result'),getId:()=>task()?.id});
+ const progress=practiceProgress({mode:'kubernetes-real',select:$('exercise-select'),feedback:$('exercise-result'),getId:()=>task()?.id});
  $('exercise-solution-toggle').onclick=()=>{const body=$('exercise-help');body.hidden=!body.hidden;$('exercise-solution-toggle').textContent=body.hidden?'Ver solución':'Ocultar solución';$('exercise-solution-toggle').setAttribute('aria-expanded',String(!body.hidden));};
  const dialog=$('switch-level-dialog');for(const button of dialog.querySelectorAll('[data-switch-action]'))button.onclick=()=>dialog.close(button.dataset.switchAction);
  async function choose(destination,sceneChange=false){
@@ -218,7 +213,7 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
  }
  for(const anchor of document.querySelectorAll('.site-header a,.site-footer a,main a'))anchor.onclick=event=>{
   if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-  if(anchor.closest('.lab-startup-progress')&&!usedLab)return;
+  if(anchor.closest('#startup-alternative')&&!usedLab)return;
   event.preventDefault();requestChange(null,anchor.href).catch(error=>{$('exercise-result').textContent='No se ha salido: '+(error.message||error);});
  };
  globalThis.kubeDebianSelectedLevel=level;globalThis.kubeDebianExerciseCheck=()=>exercise(false);globalThis.kubeDebianPracticePrepare=()=>exercise(true);

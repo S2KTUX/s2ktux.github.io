@@ -13,7 +13,8 @@ for(const [name,path,select,value,toggle,solution]of cases){
   await expect(page.locator('.lab-practice-actions button').first()).toBeDisabled();
   const main=await page.locator('.lab-machine-actions button:visible').allTextContents();expect(main).toEqual(['Iniciar laboratorio','Guardar sesión','Reset']);
   await expect(page.locator('.lab-practices')).not.toContainText('¿Qué quieres practicar?');
-  const order=await page.evaluate(()=>{const nodes=['.lab-practices','.lab-machine-actions','.console'];return nodes.map(s=>document.querySelector(s).getBoundingClientRect().top);});expect(order[0]).toBeLessThan(order[1]);expect(order[1]).toBeLessThan(order[2]);
+  const order=await page.evaluate(()=>['.lab-machine-actions','.lab-milestones','.console','.lab-practices'].map(selector=>document.querySelector(selector).getBoundingClientRect().top));
+  for(let i=1;i<order.length;i++)expect(order[i-1]).toBeLessThan(order[i]);
   await page.locator(toggle).click();
   {
    const alternatives=page.locator(solution+' [data-solution-alternative]');
@@ -36,7 +37,8 @@ test('Kubernetes · muestra las prácticas al arrancar y confirma la salida si e
  await expect(page.locator('#exercises')).toBeHidden();
  const alternative=page.getByRole('link',{name:'práctica simulada',exact:true});
  await page.evaluate(()=>{uiState.nodeCount=1;ui.update();});
- await expect(alternative).toBeHidden();
+ await expect(alternative).toBeVisible();
+ expect(await alternative.evaluate(link=>Boolean(link.closest('.lab-milestones')))).toBe(false);
  await page.evaluate(()=>{uiState.busy=false;uiState.initialized=true;ui.update();});
  await expect(alternative).toBeHidden();
  await page.selectOption('#exercise-class-select','5');await page.selectOption('#exercise-select','1');await page.locator('#exercise-solution-toggle').click();await expect(page.locator('#exercise-help')).toBeVisible();await expect(page.locator('#exercise-title')).not.toBeEmpty();await expect(page.locator('#nodes iframe')).toHaveCount(0);

@@ -74,3 +74,26 @@ html.dark .practice-progress[data-result=failed],html.dark .lab-page [data-resul
 .lab-startup-progress progress{display:block;inline-size:100%;block-size:.7rem;margin-block-start:.55rem;accent-color:var(--head)}
 .lab-startup-progress[hidden],.lab-startup-progress [hidden]{display:none}
 .startup-progress-actions:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1rem;margin-block-start:.7rem}
+.lab-milestones{margin-block:12px 0;padding:8px 12px;border:1px solid var(--line);background:var(--surface);font:14px/1.5 'Share Tech Mono',monospace;overflow-wrap:anywhere}
+.lab-milestones-line{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.lab-milestones-line>*{margin:0!important}
+.lab-milestones-line>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.lab-milestones progress{display:block;inline-size:100%;block-size:.6rem;margin-block:5px;accent-color:var(--head)}
+.lab-page .lab-milestones details{margin:0;padding:0;border:0;background:transparent}
+.lab-milestones summary{cursor:pointer;color:var(--muted)}
+.lab-milestones-log{margin:.5rem 0 0;padding-inline-start:1.75rem;max-block-size:12rem;overflow:auto}
+.lab-milestones+section.console,.lab-milestones+.terminal-stage{margin-block-start:5px}
+.lab-terminal-first h1{margin-bottom:12px}
+.lab-terminal-first .lab-modes{margin-bottom:10px}
+.lab-terminal-first .lab-machine-actions{margin-block:10px}
+.lab-terminal-first :is(.lab-machine-actions,.lab-controls) button:not([hidden]){min-width:0}
+.lab-leave-dialog{max-inline-size:min(28rem,90vw);border:2px solid var(--line);background:var(--surface);color:var(--text);padding:20px}
+.lab-leave-dialog::backdrop{background:#16100988}
+.lab-leave-dialog h2{color:var(--head);font-size:1.15rem;margin:0}
+.lab-leave-dialog form{display:flex;flex-wrap:wrap;gap:12px}
+.lab-leave-dialog button{border:2px solid var(--line);background:var(--surface2);color:var(--head);padding:8px 12px;min-height:42px;font:inherit;cursor:pointer}
+@media(max-width:600px){
+ .lab-terminal-first{padding-top:18px}
+ .lab-terminal-first .lab-machine-actions{gap:7px}
+ .lab-terminal-first .lab-machine-actions button:not([hidden]){padding:7px 8px;flex-shrink:1}
+}

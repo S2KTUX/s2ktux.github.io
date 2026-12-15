@@ -24,7 +24,12 @@
     {
       "id": "arranque-cache",
       "tema": "Rendimiento",
-      "texto": "Seguir reduciendo la descarga inicial, la preparación de complementos y el consumo de memoria al guardar varios nodos. Inicial, intermedio y avanzado ya disponen de bases limpias preparadas; el examen tiene la suya. Mantener sus guardados separados y estudiar la primera preparación de los escenarios independientes, especialmente HA. Evitar que un fallo de lectura de la base preparada obligue a iniciar el clúster desde cero."
+      "texto": "Reducir la espera de Kubernetes, empezando por intermedio en Firefox. Probar una base de un nodo y abrir el segundo cuando la práctica lo necesite. Mantener las copias específicas de montaje, etcd y alta disponibilidad y sus guardados. Revisar por separado la primera preparación y el guardado del simulacro CKA."
+    },
+    {
+      "id": "interfaz-laboratorios-compacta",
+      "tema": "Laboratorios",
+      "texto": "Completar la interfaz compartida de las terminales, con el arranque por hitos, la guía al entrar y el aviso solo si se va a salir con cambios pendientes. Verificar los exámenes y la pantalla móvil con sus guardados."
     },
     {
       "id": "imagen-ligera",
@@ -71,6 +76,7 @@
         "Linux, Docker y Kubernetes muestran la descarga y las fases de arranque en el mismo sitio. Las prácticas aparecen cuando puedes usar la terminal, con una bienvenida que indica si estás en la máquina real o en el simulador.",
         "La bienvenida aparece dentro de la consola, justo antes del prompt. En prácticas, sugiere un primer comando, también al recuperar un guardado.",
         "Linux trae una guía corta para empezar. Puedes volver a leerla con bienvenida. El arranque de la máquina real se consulta debajo de la terminal.",
+        "En las prácticas, la terminal queda encima de los ejercicios y la barra avanza al completar pasos reales del arranque. Práctica libre de Kubernetes queda sin enunciado ni botones de corrección.",
         "El CKA real empieza desde el menú con un solo clic. Si ya hay un intento, abre su guardado. El examen simulado sigue disponible como alternativa y conserva sus intentos."
       ]
     },
