@@ -17,7 +17,7 @@ import {createGuestBootLog} from './v86-boot-log.mjs';
 import {verifiedDownload} from '../verified-download.mjs';
 import {payloadBase,retryAsset} from './v86-assets.mjs';
 import {showLabIdentity,showLabWelcome,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
-import {mountLabMilestones} from '../lab-milestones.mjs';
+import {mountLabMilestones} from '../lab-milestones.mjs?v=20261216-detalles';
 import {guardLabLeave} from '../lab-leave.mjs';
 import {realLinuxWelcome} from '../linux-welcome.mjs';
 // La consola serie de Linux arranca con 80 columnas. Usar su mismo ancho
@@ -38,10 +38,31 @@ const consoleBox=document.querySelector('#terminal');
 const bootDetails=document.querySelector('#boot-details');
 const startup=examMode?null:mountLabMilestones(consoleBox.closest('.console'),{status});
 const leave=examMode?null:guardLabLeave();
-function showStartupLog(text){
- bootDetails.hidden=false;
- const log=bootDetails.querySelector('pre');
- log.textContent=appendTranscript(log.textContent,cleanSerial(text),100000);
+let originalBootText='',bootLogFrame,bootLine='';
+function renderOriginalBootLog(){
+ if(!bootDetails.open||bootLogFrame!==undefined)return;
+ bootLogFrame=requestAnimationFrame(()=>{bootLogFrame=undefined;bootDetails.querySelector('pre').textContent=originalBootText;});
+}
+bootDetails.addEventListener('toggle',renderOriginalBootLog);
+function showStartupLog(text,recorded=false){
+ const clean=cleanSerial(text);
+ if(!examMode){
+  bootDetails.hidden=false;
+  originalBootText=appendTranscript(originalBootText,clean,100000);
+  renderOriginalBootLog();
+ }
+ const source=recorded?'Registro del arranque guardado':'Consola del arranque';
+ const lines=(recorded?clean:bootLine+clean).split('\n');
+ if(!recorded)bootLine=lines.pop().slice(-320);
+ for(const line of lines){
+  const value=line.trim();
+  // En arranque se leen mensajes del kernel y estados de servicios. El texto
+  // de teclas, prompts y comandos internos queda fuera del registro común.
+  if(!/^(?:\[\s*\d+(?:\.\d+)?\]|\[\s*(?:OK|FAILED)\s*\]|\S+\.service\s+loaded\s+active\s+running\b)/.test(value))continue;
+  const detail=source+' · '+value.slice(0,250);
+  if(examMode)parent.postMessage({kind:'s2ktux-exam-startup-log',attempt:examAttempt,text:detail},location.origin);
+  else startup.detail(detail);
+ }
 }
 let welcomed=false;
 function welcome(prompt){
@@ -69,7 +90,7 @@ let initialRecoveryRestart=false;
 const recoveryScenario=params.get('scenario')==='recovery';
 let recoveryBootPending=recoveryScenario;
 let consolePrepared=false,consolePreparing=false,consolePreparationFailed=false;
-let guestBootLog; let qaBaked=false;
+let guestBootLog,examStartupStep; let qaBaked=false;
 let internetUnavailable=false;
 const readyMessage=()=>'Laboratorio disponible.'+(internetUnavailable?' Internet no está disponible. Puedes seguir usando Linux.':'');
 const defaultFinal=!['boot','disk','estado','motor','extras'].some(name=>params.has(name));
@@ -121,17 +142,32 @@ async function prepareConsole(){
  // Una sesión guardada en vi, passwd o login no se interrumpe. Esperar a root.
  const rootShell=/(?:^|\n)(?:V86TEST# |\[root@[^\n]+\]# )$/.test(cleanSerial(globalThis.vmTranscript.slice(-1500)));
  consolePreparing=true;
- status.textContent=recoveryScenario?'Preparando la práctica sin acceso automático a root…':'Preparando el prompt de Linux…';
+ status.textContent=recoveryScenario?'Preparando Linux para recuperar root desde GRUB…':examMode?'Configurando la consola y los servicios del examen…':'Preparando el prompt de Linux…';
  const password=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
  try{
    const initialClock=!savedRecord?Math.floor(Date.now()/1000):undefined;
-   const setup=rootShell?(examMode?(qaBaked&&nodeName==='2'?'cat /proc/sys/kernel/random/boot_id > /var/lib/s2ktux-exam/initial-boot-id && touch /var/lib/s2ktux-exam-'+examAttempt:examSetupCommand(examAttempt,nodeName))+' && '+examConsoleSetupCommand()+' && ':!recoveryScenario?practiceAccountsCommand()+' && ':'')+consoleSetupCommand(recoveryScenario,password,initialClock,!savedRecord&&!examMode,examMode?undefined:nodeName==='2'?'s2ktux-lab-2':'s2ktux-lab'):"stty -F /dev/tty cols 80 rows 28 && export PS1='[\\u@\\h \\W]\\$ '";
+   let examSetup='';
+   if(examMode&&rootShell){
+    const marker='__S2KTUX_EXAM_BOOT_'+crypto.randomUUID().replaceAll('-','')+'_';
+    const labels=['Aplicando la configuración de los servicios del examen…','Conectando el canal de comprobación…','Configurando el tamaño de terminal y confirmando el prompt…'];
+    let tail='';
+    examStartupStep=text=>{
+     const lines=(tail+cleanSerial(text)).split('\n');tail=lines.pop().slice(-320);
+     for(const line of lines){
+      const step=line.startsWith(marker)?/^([0-2])$/.exec(line.slice(marker.length)):null;
+      if(step)status.textContent=labels[Number(step[1])];
+     }
+    };
+    const stage=index=>`printf '\\n${marker}${index}\\n' && `;
+    const services=qaBaked&&nodeName==='2'?'cat /proc/sys/kernel/random/boot_id > /var/lib/s2ktux-exam/initial-boot-id && touch /var/lib/s2ktux-exam-'+examAttempt:examSetupCommand(examAttempt,nodeName);
+    examSetup=stage(0)+services+' && '+stage(1)+examConsoleSetupCommand()+' && '+stage(2);
+   }
+   const setup=rootShell?(examMode?examSetup:!recoveryScenario?practiceAccountsCommand()+' && ':'')+consoleSetupCommand(recoveryScenario,password,initialClock,!savedRecord&&!examMode,examMode?undefined:nodeName==='2'?'s2ktux-lab-2':'s2ktux-lab'):"stty -F /dev/tty cols 80 rows 28 && export PS1='[\\u@\\h \\W]\\$ '";
    let command=qaBaked&&rootShell&&!savedRecord&&!examMode&&!recoveryScenario?'stty -F /dev/tty cols 80 rows 28 && date -u -s @'+initialClock:setup;
    if(!examMode&&!recoveryScenario)command+=' && '+practiceWelcomeCommand(rootShell);
-   if(rootShell&&!savedRecord&&!examMode&&!recoveryScenario){
+   if(rootShell&&!savedRecord&&!recoveryScenario){
      const nonce=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
-     guestBootLog=createGuestBootLog(nonce,showStartupLog);
-     status.textContent='Leyendo los registros del arranque de Linux…';
+     guestBootLog=createGuestBootLog(nonce,text=>showStartupLog(text,true));
      command+=' && '+guestBootLog.command;
    }
    const promise=exerciseRunner.run({checks:[]},command);
@@ -159,7 +195,7 @@ async function prepareConsole(){
    }
  }catch(error){consolePreparationFailed=true;if(!bootDetails.hidden)bootDetails.open=true;status.textContent=error.message;startup?.fail();document.documentElement.dataset.vmState='failed';if(examMode)parent.postMessage({kind:'s2ktux-exam-failed',attempt:examAttempt,error:error.message},location.origin);}
  finally{
-  consolePreparing=false;busy=false;document.querySelector('#save').disabled=!emulator;updateExerciseAvailability();
+  examStartupStep=undefined;consolePreparing=false;busy=false;document.querySelector('#save').disabled=!emulator;updateExerciseAvailability();
   if(document.documentElement.dataset.vmState==='shell')startup?.ready();
  }
 }
@@ -305,6 +341,7 @@ document.querySelector('#start').onclick=async()=>{
     emulator.add_listener('net0-send',frame=>{labFrames.sent++;labWire.postMessage(frame);});
     serialOutput=createSerialOutput(text=>{
       guestBootLog?.receive(text);
+      examStartupStep?.(text);
       examBootDetector?.(text);
       const previousTail=globalThis.vmTranscript.slice(-45);
       const restart=/reboot:\s*Restarting system/.exec(previousTail+text);
@@ -328,6 +365,7 @@ document.querySelector('#start').onclick=async()=>{
         if(prepared&&!savedRecord&&!recoveryScenario&&!consolePrepared&&!consolePreparationFailed){
           showStartupLog(output);
         }else{
+          if(!savedRecord&&!consolePreparationFailed&&(examMode&&!examReadySent||!consolePrepared))showStartupLog(output);
           terminal.write(output);
           displayTranscript=appendTranscript(displayTranscript,output,100000);
         }

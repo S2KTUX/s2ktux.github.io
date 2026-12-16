@@ -5,7 +5,7 @@ import {LocalSessions,hashBytes} from './v86-sessions.mjs';
 import {createEthernetInternet} from './ethernet-internet.mjs';
 import {attachTerminalClipboard} from './v86-clipboard.mjs';
 import {exercises} from './docker-exercises.mjs?v=20261210-imagen-local';
-import {createDockerChecks} from './docker-checks.mjs?v=20261117-release';
+import {createDockerChecks} from './docker-checks.mjs?v=20261216-detalles';
 import {renderSolutions} from '../lab-solutions.mjs?v=20261020-aprendizaje';
 import {solutionsFor} from '../solution-options.mjs?v=20261020-aprendizaje';
 import {mountGroups} from '../lab-groups.mjs?v=20261020-aprendizaje';
@@ -13,7 +13,7 @@ import {mountLabNotices} from '../lab-notices.mjs';
 import {practiceProgress} from '../practice-progress.mjs?v=20261210-intentada';
 import {renderPracticeResult} from '../practice-feedback.mjs?v=20261204-diagnostico';
 import {showLabIdentity,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
-import {mountLabMilestones} from '../lab-milestones.mjs';
+import {mountLabMilestones} from '../lab-milestones.mjs?v=20261216-detalles';
 import {guardLabLeave} from '../lab-leave.mjs';
 import {dockerCommands} from '../lab-command-welcome.mjs';
 const start=document.querySelector('#start'),save=document.querySelector('#save'),reset=document.querySelector('#reset'),status=document.querySelector('#status'),savedStatus=document.querySelector('#session-status');
@@ -81,10 +81,13 @@ function prepareSession(){
  if(initializing||dockerShellReady)return;initializing=true;
  const clock=record?`date -u -s @${Math.floor(Date.now()/1000)} >/dev/null; `:'';
  const defaultTag=record?'':'docker image inspect alpine:latest >/dev/null 2>&1 || docker tag alpine:3.23 alpine:latest; ';
- const result=checker.run({checks:[['Docker disponible',clock+'for n in $(seq 1 120); do test -S /var/run/docker.sock && docker version >/dev/null 2>&1 && { '+defaultTag+'exit 0; }; sleep 1; done; exit 1',120]]});
- busy=true;save.disabled=true;reset.disabled=true;status.textContent='Preparando Docker…';
+ const prefix='__S2KTUX_DOCKER_START_'+crypto.randomUUID().replaceAll('-','')+'_';
+ const command=clock+'for n in $(seq 1 120); do test -S /var/run/docker.sock && docker version >/dev/null 2>&1 && { '+defaultTag+'exit 0; }; if [ "$n" = 1 ] || [ "$((n % 10))" = 0 ]; then printf "\\n'+prefix+'%s\\n" "$n" >/dev/tty; fi; sleep 1; done; exit 1';
+ const result=checker.run({checks:[['Docker disponible',command,120]]},{progress:{prefix,onAttempt:n=>startup.detail(`Docker aún no responde a docker version · comprobación ${n}.`)}});
+ busy=true;save.disabled=true;reset.disabled=true;status.textContent='Comprobando el socket y la respuesta de Docker…';
  result.then(r=>{
   if(!r.ok)throw Error('Docker no ha terminado de arrancar.');
+  startup.detail('El socket está disponible y docker version confirma que el servicio responde.');
   globalThis.dockerShellReady=true;
   document.querySelector('#docker-practices').hidden=false;
   const prompt=promptVisible();
@@ -120,6 +123,7 @@ start.onclick=async()=>{
    prefetchBootDisk(disk,factory);
    const base=new URL(document.querySelector('meta[name=docker-assets-base]').content);
    const chunks=[];
+   const count=factory.parts.length;
    let received=0;
    status.textContent='Descargando la base de Docker…';
    for(const part of factory.parts){
@@ -131,6 +135,7 @@ start.onclick=async()=>{
     startup.transfer(received,factory.packedBytes);
     if(chunk.byteLength!==part.bytes||await hashBytes(chunk)!==part.sha256)throw Error('Fragmento Docker alterado');
     chunks.push(chunk);
+    if(chunks.length===1||chunks.length===count||chunks.length%8===0)startup.detail(`Memoria de Docker · ${chunks.length} de ${count} fragmentos verificados.`);
    }
    const packed=new Blob(chunks);
    if(packed.size!==factory.packedBytes||await hashBytes(await packed.arrayBuffer())!==factory.sha256)throw Error('Base Docker alterada');
@@ -144,8 +149,8 @@ start.onclick=async()=>{
   vm=globalThis.dockerVM=new V86({wasm_path:new URL('motor/v86.wasm',import.meta.url).href,memory_size:1024*1048576,bios:{url:new URL('motor/seabios.bin',import.meta.url).href},vga_bios:{url:new URL('motor/vgabios.bin',import.meta.url).href},bzimage:{url:new URL('artefactos/vmlinuz-docker-v3',import.meta.url).href},initrd:{url:new URL('artefactos/initrd-v2',import.meta.url).href},cmdline:'console=ttyS0,115200 root=/dev/sda rw rootfstype=ext4 net.ifnames=0 biosdevname=0 tsc=reliable nowatchdog',hda:disk,initial_state:initial,preserve_mac_from_state_image:true,autostart:false,disable_keyboard:true,disable_mouse:true,disable_speaker:true});
   globalThis.dockerDisk=disk;
   vm.add_listener('serial0-output-byte',byte=>{const text=decoder.decode(new Uint8Array([byte]),{stream:true});if(!text)return;dockerTranscript=(dockerTranscript+text).slice(-300000);if(promptVisible())typing=false;if(checker.receive(text))return;display(text);if(/Kernel panic|Launching initramfs emergency/.test(dockerTranscript.slice(-1000)))fail(Error('Linux no ha podido arrancar.'));if(atPrompt()){if(!dockerShellReady)prepareSession();else if(!busy)status.textContent='Laboratorio disponible.';}});
-  vm.add_listener('emulator-loaded',()=>{startup.reach(3);internet=createEthernetInternet(vm.bus);globalThis.dockerInternet=internet;vm.run();});
-  vm.add_listener('emulator-started',()=>{busy=false;save.disabled=false;status.textContent=record?'Reanudando Linux…':'Arrancando Linux…';if(initial)vm.serial0_send('\n');});
+  vm.add_listener('emulator-loaded',()=>{startup.reach(3,'Memoria restaurada. Esperando la consola de Linux…');internet=createEthernetInternet(vm.bus);globalThis.dockerInternet=internet;vm.run();});
+  vm.add_listener('emulator-started',()=>{busy=false;save.disabled=false;status.textContent='Conectando con la consola de Linux…';if(initial)vm.serial0_send('\n');});
   terminal.focus();
  }catch(error){busy=false;initializing=false;fail(error);await vm?.destroy();internet?.destroy();vm=globalThis.dockerVM=undefined;start.disabled=false;}
 };

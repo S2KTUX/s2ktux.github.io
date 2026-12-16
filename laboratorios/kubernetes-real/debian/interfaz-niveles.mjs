@@ -32,7 +32,7 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
  const equipment=document.createElement('p');equipment.className='lab-footnote';equipment.id='lab-equipment-note';
  equipment.textContent='Los nodos se ejecutan en tu navegador. Los entornos con más nodos tardan más en abrir.';
  $('lab-course-note').before(equipment);
- $('lab-idle').after($('startup-alternative'),$('exercises'));
+ $('lab-idle').after($('exercises'));
  $('lab-course-note').textContent=getState().scenarioId==='montaje-cluster'?'* Clases 25–26 · Una copia de montaje con control plane y dos workers.':getState().scenarioId==='ha-cluster'?'* Clase 24 · Tres control planes con balanceador redundante. Su guardado es independiente de las otras prácticas.':'* Clases '+config.classes+' · '+levelNodes+' · '+levelQuestions+' preguntas disponibles.';
  $('course-intro').hidden=true;$('course-progression').hidden=true;$('mode-topology').hidden=true;$('change-lab').hidden=false;
  $('exercise-class-select').replaceChildren(...clasesNivel(level).map(lesson=>{
@@ -112,7 +112,7 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
   $('exercise-setup').hidden=$('exercise-prepare').hidden=!needsPreparation;$('exercise-prepare').disabled=blocked||!state.initialized||prepared.has(current?.id);
   $('start-cluster').hidden=false;
   $('start-cluster').disabled=blocked||learningMode!=='practice'||!nivelDisponible(level)||!claseDisponible(activeClass)||state.nodeCount>0;
-  $('startup-alternative').hidden=state.initialized||!(state.busy||state.nodeCount);
+  $('startup-alternative').hidden=!state.busy||globalThis.kubeDebianClusterReady;
   $('nodes').hidden=false;$('lab-idle').hidden=$('nodes').childElementCount>0;
   $('node-controls').hidden=state.nodeCount===0;
   document.querySelector('.lab-controls').setAttribute('aria-busy',String(state.busy));
@@ -213,7 +213,9 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
  }
  for(const anchor of document.querySelectorAll('.site-header a,.site-footer a,main a'))anchor.onclick=event=>{
   if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-  if(anchor.closest('#startup-alternative')&&!usedLab)return;
+  // Durante la preparación todavía no se han habilitado las actividades.
+  // Navegar en la misma pestaña cierra el clúster sin abrir dos laboratorios.
+  if(anchor.hasAttribute('data-lab-simulator')&&getState().busy&&!globalThis.kubeDebianClusterReady)return;
   event.preventDefault();requestChange(null,anchor.href).catch(error=>{$('exercise-result').textContent='No se ha salido: '+(error.message||error);});
  };
  globalThis.kubeDebianSelectedLevel=level;globalThis.kubeDebianExerciseCheck=()=>exercise(false);globalThis.kubeDebianPracticePrepare=()=>exercise(true);
