@@ -16,9 +16,9 @@ import {ordenPromptDinamico,promptConfirmado} from './prompt.mjs';
 import {identidadNodoDebian} from './sesiones-cluster.mjs?v=11a5d7a0fcdfee23';
 import {comandosTlsLaboratorio,comandosTlsApiServer,ordenEntornoTls,entornoTlsConfirmado} from './tls-laboratorio.mjs';
 import {comandosMontajeComponentes} from './montaje-componentes.mjs';
-import {PresentacionConsola} from './presentacion-consola.mjs';
+import {PresentacionConsola} from './presentacion-consola.mjs?v=20261216-detalles';
 // Inicio bienvenida de consola
-import {bienvenidaNodo} from './nodo-interfaz.mjs?v=632de17b49821f85';
+import {bienvenidaNodo} from './nodo-interfaz.mjs?v=cd074f63d479d880';
 // Fin bienvenida de consola
 import {prepararPerfilConsola,ordenCambiarConsola,consolaConfirmada,consolaCgroup} from './consola-scope.mjs';
 import {prepararAdministracion} from './preparar-administracion.mjs?v=17c552621f536152';
