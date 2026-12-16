@@ -139,8 +139,16 @@ globalThis.kubeDebianRun=async(label,command,timeout=180000)=>{
  if(!vm||busy||!consoleState.idle)throw Error('Espera al prompt vacío.');busy=true;
  try{return await checks.run({checks:[[label,command]]},timeout);}finally{busy=false;}
 };
+// Inicio perfil interactivo del examen
+let preparingExamShortcuts=false;
+// Fin perfil interactivo del examen
 globalThis.kubeDebianExamShortcuts=async()=>{
  if(factoryVersion!=='v15'||!clustered||worker||busy||!consoleState.idle)throw Error('La consola del examen todavía no está disponible');
+ // Inicio perfil interactivo del examen
+ if(presentation.opened)throw Error('Los atajos deben prepararse antes de abrir la consola');
+ preparingExamShortcuts=true;
+ try{
+ // Fin perfil interactivo del examen
  busy=true;
  try{
   const marker='__CKA_SHORTCUTS_'+crypto.randomUUID().replaceAll('-','')+'__';
@@ -158,6 +166,9 @@ globalThis.kubeDebianExamShortcuts=async()=>{
    if(Date.now()>deadline)throw Error('Bash no confirmó los atajos del examen');await new Promise(resolve=>setTimeout(resolve,100));
   }
  }finally{busy=false;}
+ // Inicio perfil interactivo del examen
+ }finally{preparingExamShortcuts=false;}
+ // Fin perfil interactivo del examen
 };
 // Solo las máquinas frías privadas de HA cambian su identidad tras arrancar.
 // Cambiar el PS1 del Bash real; nunca dibujar un nombre distinto en xterm.
@@ -228,7 +239,13 @@ function flush(){
  // Inicio prompt interactivo
  if(presentation.opened)consoleState.receiveInteractive(kubeDebianTranscript);
  // Fin prompt interactivo
+ // Inicio perfil interactivo del examen
+ if(!preparingExamShortcuts){
+ // Fin perfil interactivo del examen
  if(!checks.receive(text)){if(!presentation.opened)terminal.write(text);else presentation.write(text);}
+ // Inicio perfil interactivo del examen
+ }
+ // Fin perfil interactivo del examen
  if(panicDeArranque(kubeDebianTranscript,kubeDebianReady))fail(Error('El kernel no ha podido arrancar.'));
  if(!kubeDebianReady&&prompt())prepare();
 }
