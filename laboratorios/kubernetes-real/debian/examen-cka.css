@@ -8,3 +8,5 @@
 #exam-task-prompt{max-width:80ch;line-height:1.8}
 #exam-attempt .exercise-nav{margin:1.5rem 0;display:flex;flex-wrap:wrap;gap:.7rem 1rem;align-items:center}
 #exam-question{min-width:10rem;max-width:100%}
+#exam-error:empty{display:none}
+.cka-console-setup iframe{visibility:hidden}

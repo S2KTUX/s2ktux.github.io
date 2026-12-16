@@ -15,11 +15,22 @@ history.replaceState(history.state,'',url.href);document.documentElement.lang=la
 let attempt=null,finishing=false,interval=null,autosave=null,saving=null,results=null,lastSavedState=null;
 const captureView=()=>JSON.stringify([$('exam-question').value,attempt?.marked,
  ...[...(globalThis.kubeDebianClusterNodes?.values()||[])].map(node=>node.window.kubeDebianVisibleTerminal?.()||'')]);
-const run=(node,label,command,timeout)=>globalThis.kubeDebianClusterCheck(node,label,'export S2KTUX_CKA_CERT='+CKA_CREDENTIAL_DIR+'/tls.crt S2KTUX_CKA_KEY='+CKA_CREDENTIAL_DIR+'/tls.key; '+command,timeout);
+async function run(node,label,command,timeout){
+ const began=performance.now();
+ let result;
+ try{
+  result=await globalThis.kubeDebianClusterCheck(node,label,'export S2KTUX_CKA_CERT='+CKA_CREDENTIAL_DIR+'/tls.crt S2KTUX_CKA_KEY='+CKA_CREDENTIAL_DIR+'/tls.key; '+command,timeout);
+  return result;
+ }finally{
+  if(!attempt)document.dispatchEvent(new CustomEvent('cka-startup-activity',{detail:`${label} · ${result?.ok?say('confirmado','confirmed'):say('falló','failed')} · ${((performance.now()-began)/1000).toFixed(1)} s`}));
+ }
+}
 globalThis.kubeDebianExamRun=run;
 $('exam-intro-text').textContent=say('Dos horas, 100 puntos y aprobado desde 66. La preparación de las máquinas queda fuera del tiempo. Podrás finalizar cuando quieras.','Two hours, 100 points, passing score 66. Machine preparation is not timed. You can finish at any time.');
 $('exam-session-note').textContent=say('El intento se guarda cada cinco minutos si las terminales están libres. El tiempo sigue corriendo al cerrar.','The attempt is saved every five minutes when the terminals are idle. Time keeps running while the page is closed.');
-const equipment=document.createElement('p');equipment.className='lab-footnote';equipment.textContent=say('Las dos máquinas se ejecutan en tu navegador. La primera apertura descarga la base del examen.','Both virtual machines run in your browser. The first visit downloads the exam base.');$('nodes').after(equipment);
+$('exam-machine-title').textContent=say('Información de las máquinas','Machine information');
+$('exam-attempt').querySelector('.lab-practice-label').textContent=say('Actividad del examen','Exam task');
+const equipment=document.createElement('p');equipment.className='lab-footnote';equipment.textContent=say('Las dos máquinas se ejecutan en tu navegador. La primera apertura descarga la base del examen.','Both virtual machines run in your browser. The first visit downloads the exam base.');$('exam-machine-info').append(equipment);
 $('simulated-exam-link').textContent=say('Usar el CKA simulado','Open the simulated CKA');
 $('save-exam').textContent=say('Guardar intento','Save attempt');
 $('resume-exam').textContent=say('Reanudar intento','Resume attempt');
@@ -42,6 +53,7 @@ function clock(){
 }
 function el(tag,text){const item=document.createElement(tag);if(text!==undefined)item.textContent=text;return item;}
 function showResults(report){
+ $('exam-controls').hidden=true;
  const section=$('exam-results');section.replaceChildren();
  section.append(el('h2',report.unverified?say('Evaluación incompleta','Incomplete assessment'):report.passed?say('Aprobado','Passed'):say('No aprobado','Not passed')));
  section.append(el('p',`${report.score}/100 · ${Math.round(report.elapsedMs/60000)} min`));
@@ -85,10 +97,11 @@ async function saveAttempt(){
 $('save-exam').onclick=()=>saveAttempt();
 async function begin(resume){
  $('begin-exam').disabled=$('resume-exam').disabled=true;$('exam-error').textContent='';
+ $('exam-intro').hidden=true;
  $('cluster-status').textContent=resume?say('Recuperando tu intento…','Restoring your attempt…'):say('Abriendo el simulacro…','Opening the mock exam…');
  try{
   globalThis.kubeDebianExamResumeRequested=resume;
-  await import('./multinodo.mjs?v=872f2ba832c552ac');
+  await import('./multinodo.mjs?v=bfe1045d6c04ca48');
   document.querySelector('h1').textContent=say('Simulacro CKA','CKA mock exam');
   await $('start-cluster').onclick();
   if(!globalThis.kubeDebianClusterReady||globalThis.kubeDebianClusterErrors?.length)throw Error(say('El clúster no está disponible. No ha comenzado el tiempo.','The cluster is not ready. The timer has not started.'));
@@ -99,11 +112,15 @@ async function begin(resume){
    $('exam-question').value=String(metadata.question);
   }else{
    await prepararExamenCKA(run,{fresh:globalThis.kubeDebianClusterRecovered!==true,prepared:globalThis.kubeDebianExamBaseUsed===true,capture:globalThis.kubeDebianExamCacheSave});
-   attempt=nuevoIntento();
   }
-  globalThis.kubeDebianExamOpenTerminals();
-  await globalThis.kubeDebianClusterNodes.get('controlplane').window.kubeDebianExamShortcuts();
-  $('exam-intro').hidden=true;$('exam-attempt').hidden=false;renderIndex();
+  $('nodes').classList.add('cka-console-setup');
+  try{
+   $('cluster-status').textContent=say('Configurando los atajos en Bash…','Configuring Bash shortcuts…');
+   await globalThis.kubeDebianClusterNodes.get('controlplane').window.kubeDebianExamShortcuts();
+   globalThis.kubeDebianExamOpenTerminals();
+  }finally{$('nodes').classList.remove('cka-console-setup');}
+  if(!resume)attempt=nuevoIntento();
+  $('exam-attempt').hidden=false;$('exam-controls').hidden=false;renderIndex();
   globalThis.ckaExam={get attempt(){return attempt;},finish,save:saveAttempt,get tasks(){return TAREAS_CKA;}};
   if(attempt.finishedAt&&results){finishing=true;$('exam-attempt').hidden=true;showResults(informeCKA(results,attempt));$('cluster-status').textContent=say('Evaluación finalizada.','Assessment complete.');return;}
   clock();if(!finishing){interval=setInterval(clock,1000);autosave=setInterval(()=>{if(!finishing&&[...globalThis.kubeDebianClusterNodes.values()].every(node=>node.window.kubeDebianSnapshot.idle))saveAttempt();},300000);if(!resume)await saveAttempt();else{lastSavedState=captureView();$('exam-save-status').textContent=say('Intento recuperado del último guardado.','Attempt restored from the last save.');}}

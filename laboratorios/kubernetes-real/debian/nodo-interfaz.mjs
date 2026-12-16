@@ -15,3 +15,4 @@ export function bienvenidaNodo(terminal,prompt){
    ...kubernetesCommands].join('\r\n');
  writeLabWelcome(terminal,text,prompt);
 }
+bienvenidaNodo.ocultarAtajosGuardados=exam;

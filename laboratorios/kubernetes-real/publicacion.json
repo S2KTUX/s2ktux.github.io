@@ -43,8 +43,8 @@
     },
     {
       "path": "debian/cliente.mjs",
-      "bytes": 31632,
-      "sha256": "8c569e20870cfdad63fee7415caec8f883fcb2b1293329f3fddd139226c14ec4"
+      "bytes": 32283,
+      "sha256": "9442d8ef7f75da7ebcf4b9400265ad43c515f5e35017f50e85eb2b07307eeb1b"
     },
     {
       "path": "debian/compartir-ejecutable-admin.mjs",
@@ -84,7 +84,7 @@
     {
       "path": "debian/entrada-laboratorio.mjs",
       "bytes": 4827,
-      "sha256": "e831a36907b873625f85b9d3f2b062dc4c9cc273fd7423234d173f5d999a6192"
+      "sha256": "002249b25c7c55b0d25da981c341e6a9c322212b0503de1af67bf3adc2370ca1"
     },
     {
       "path": "debian/esperar-firma-jws.mjs",
@@ -114,12 +114,12 @@
     {
       "path": "debian/index.html",
       "bytes": 1882,
-      "sha256": "eab25c0b45bc8476e5373aad8782463bd7e22d04c584d10b79b333a938e19f4f"
+      "sha256": "cf54d913c6537ff2befebdf5045fb1e2b02f53082f4c84514a14827584995716"
     },
     {
       "path": "debian/interfaz-niveles.mjs",
-      "bytes": 20508,
-      "sha256": "15f2e106941ee04af11ca92eeca819879f46ab19f0ef30dfcc687a004c35d45d"
+      "bytes": 20683,
+      "sha256": "12e70919a55ef8bbbd171abc241ae05c3576d58bf6d542ae9a06e30008bd3a92"
     },
     {
       "path": "debian/kernel-perfil.mjs",
@@ -143,13 +143,13 @@
     },
     {
       "path": "debian/multinodo.html",
-      "bytes": 9563,
-      "sha256": "2a3d19072f4d69e3aaedbcf1e1114682d1a53cefbaef0182e02087fb615a8144"
+      "bytes": 9759,
+      "sha256": "7162b37952e4fb95663288416e2fd480554a6c05d2b56b52e9057cfee2fbbeb3"
     },
     {
       "path": "debian/multinodo.mjs",
       "bytes": 37805,
-      "sha256": "872f2ba832c552ac2dda6cc1edb882dedffabf5bdc39ee0ab572ff2d0da0322e"
+      "sha256": "bfe1045d6c04ca482fba4347423c65991e004885f8bbb7a9b5206ada01658d49"
     },
     {
       "path": "debian/niveles.css",
@@ -183,8 +183,8 @@
     },
     {
       "path": "debian/presentacion-consola.mjs",
-      "bytes": 1574,
-      "sha256": "d69ba149b66db8b5fe31d1fe5cf193c18a4beb123faa2e3103fc1ba72bdfc52f"
+      "bytes": 2452,
+      "sha256": "d9dab544083601cf86c7c0f0fa7b504c8aa5048762602ba80498993d55702850"
     },
     {
       "path": "debian/progresion-curso.mjs",
@@ -683,8 +683,8 @@
     },
     {
       "path": "debian/examen-cka-ui.mjs",
-      "bytes": 12319,
-      "sha256": "22cb5e8df6465233ceda3d4fa846408a673e0162c479149b6512f75c6f2ace08"
+      "bytes": 13171,
+      "sha256": "ac7c353b89138a02748fad540d8c3fa0bd1d2a20639cf12fc06f252e05e38d29"
     },
     {
       "path": "debian/examen-runtime.mjs",
@@ -698,13 +698,13 @@
     },
     {
       "path": "debian/examen.html",
-      "bytes": 3919,
-      "sha256": "cd561188f8e80b81bf10300018cbaabc4b1d7a74fa29ef821127361b12a590d5"
+      "bytes": 4233,
+      "sha256": "08b727c02f0451eb90dc1463ebe86564948487e50f3d0c60fe6695a9e0dc9d05"
     },
     {
       "path": "debian/examen-cka.css",
-      "bytes": 778,
-      "sha256": "5424c2e2f2813a25b39171fa3b3ad34735b9437d325943b48dca947433ae7240"
+      "bytes": 855,
+      "sha256": "71532f3b234f4de2de3b9c90129ed2f899a5a5bd336b27ba7239a7263fc89438"
     },
     {
       "path": "debian/arranque-ha-discos.mjs",
@@ -748,13 +748,13 @@
     },
     {
       "path": "debian/progreso-arranque.mjs",
-      "bytes": 4225,
-      "sha256": "263b286a99fc9257102cbbceba976b3454549a8d00d9f466155986e7d32dda79"
+      "bytes": 3078,
+      "sha256": "42a42db985f9524400922a0434e3bd9adea01e5ff42e806520a21104fbe6706d"
     },
     {
       "path": "debian/nodo-interfaz.mjs",
-      "bytes": 948,
-      "sha256": "632de17b49821f85cf14fc4486adc82d0b78514cbc7fea5c89b18e8e5d4a660b"
+      "bytes": 992,
+      "sha256": "cd074f63d479d880cbe4b0bba783f8f84f660ac16199507c83829c7253361264"
     }
   ]
 }

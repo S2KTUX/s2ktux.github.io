@@ -1,11 +1,11 @@
-import {mountLabMilestones} from '../../lab-milestones.mjs';
+import {mountLabMilestones} from '../../lab-milestones.mjs?v=20261216-detalles';
 
 const status=document.getElementById('cluster-status');
 const view=mountLabMilestones(document.getElementById('nodes'));
 status.hidden=true;
 status.setAttribute('aria-live','off');
 
-let interval,active=false,ended=false,failed=false,lastMessage,previousErrors=0;
+let interval,active=false,ended=false,failed=false,lastMessage,previousErrors=0,seenStages=0;
 function stop(){
  clearInterval(interval);
  interval=undefined;
@@ -20,11 +20,17 @@ function update(){
   active=true;
   failed=false;
   previousErrors=globalThis.kubeDebianClusterErrors?.length||0;
+  seenStages=globalThis.kubeDebianClusterStages?.length||0;
   view.begin('Preparando el clúster…');
   interval=setInterval(update,350);
  }
  if(!active||failed)return;
  if(message!==lastMessage){lastMessage=message;view.detail(message);}
+ const stages=globalThis.kubeDebianClusterStages||[];
+ while(seenStages<stages.length){
+  const stage=stages[seenStages++];
+  view.detail(`${stage.label} · ${stage.ok?'confirmado':'falló'} · ${stage.seconds.toFixed(1)} s`);
+ }
  if((globalThis.kubeDebianClusterErrors?.length||0)>previousErrors||/^La entrada rápida no ha superado/.test(message)){
   failed=true;
   view.fail('El arranque se ha detenido. Tus guardados se conservan.');
@@ -41,16 +47,15 @@ function update(){
   return;
  }
  const download=/^Descargando (?:la )?base.*?(\d+)\s*%$/.exec(message);
- if(download)view.transfer(Number(download[1]),100,'Descargando los archivos del laboratorio');
- else if(message.startsWith('Verificando'))view.reach(1,'Verificando los archivos del laboratorio');
+ if(download)view.transfer(Number(download[1]),100,'Descargando los archivos del laboratorio…');
+ else if(message.startsWith('Verificando'))view.reach(1,message);
  else if(/^cka-[\w-]+\s*·/.test(message)){
-  const label='Arrancando '+message.split('·')[0].trim();
-  if(/systemd es PID 1|containerd responde/.test(message))view.reach(2,label);
-  else view.label(label);
+  if(/systemd es PID 1|containerd responde/.test(message)||nodes.some(({window})=>window.kubeDebianReady))view.reach(2,message);
+  else view.label(message);
  }else if(/^(Esperar|Comprobar|Consultar).*?(API|nodos|clúster)/.test(message)){
   if(globalThis.kubeDebianClusterReady)view.reach(3,'Comprobando las terminales del clúster');
-  else view.label('Comprobando la disponibilidad del clúster');
- }
+  else view.label(message);
+ }else view.label(message);
 }
 
 new MutationObserver(update).observe(status,{childList:true,subtree:true,characterData:true});

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createKubeChecks} from '../laboratorios/kubernetes-real/serial-checks.mjs';
 import {EstadoConsola} from '../laboratorios/kubernetes-real/debian/estado-consola.mjs';
+import {limpiarAtajosGuardados} from '../laboratorios/kubernetes-real/debian/presentacion-consola.mjs';
 
 let input='',visible=0,diagnostic='';
 const checker=createKubeChecks(text=>input=text,()=>true,text=>diagnostic=text,{onOutput:text=>visible+=text.length});
@@ -34,4 +35,14 @@ for(const running of [rawPrompt+'kubectl get pods',rawPrompt+'\nregistro en curs
  interactive.input('orden');interactive.receiveInteractive(running);assert.equal(interactive.idle,false);
 }
 for(const prefix of ['',('registro\r\n').repeat(30000),'x'.repeat(300000)])for(const tail of ['[root@cka-cp1 ~]# ','[alumno@cka-cp1 /tmp]$ ','\x1b[?2004h[root@cka-cp1 ~]# ','[root@cka-cp1 ~]# \r\n','registro incompleto']){const text=prefix+tail,state=new EstadoConsola();state.receive(text);const original=/(?:^|\n)\[[^\n@\]]+@[^\n\]]+ [^\n\]]*\][#$] $/.test(text.replace(/\r/g,'').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,''));assert.equal(state.idle,original);}
-console.log('Sesiones largas: salida continua sin límite de historial acumulado; diagnóstico acotado, resultados retenidos y códigos fallidos no sobrescritos.');
+const marker='__CKA_SHORTCUTS_'+'a'.repeat(32)+'__';
+const prompt='[root@cka-cp1 ~]# ';
+const learner=`${prompt}echo ${marker}\r\n${marker}\r\n${prompt}kubectl get pods\r\n`;
+const transport='case "${GODEBUG-}" in http2client=0|*,http2client=0) ;; *) export GODEBUG="${GODEBUG:+$GODEBUG,}http2client=0";; esac; ';
+for(const prefix of ['',transport]){
+ const echo=`${prompt}${prefix}alias k=kubectl; export do='--dry-run=client -o yaml'; printf '\\n${marker}\\n'\r\n\x1b[?2004l\r\r\n${marker}\r\n`;
+ assert.equal(limpiarAtajosGuardados('\r\n'+echo+'\x1b[?2004h'+learner),'\r\n\x1b[?2004h'+learner);
+ const withoutConfirmation=echo.replace(`${marker}\r\n`, 'Sin confirmación\r\n');
+ assert.equal(limpiarAtajosGuardados(withoutConfirmation),withoutConfirmation);
+}
+console.log('Sesiones largas: salida acotada y resultados retenidos. Recuperar el CKA retira solo el eco interno confirmado y conserva el historial del alumno.');

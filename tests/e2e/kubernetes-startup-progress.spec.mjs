@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 
 const root = '/laboratorios/kubernetes-real/debian/';
-const panel = '.lab-startup-progress';
+const panel = '.lab-milestones';
 const setStatus = (page,text) => page.locator('#cluster-status').evaluate((node,value) => { node.textContent=value; },text);
 
 test('el indicador de práctica mantiene los hitos alcanzados y espera a la terminal',async({page})=>{
@@ -22,6 +22,12 @@ test('el indicador de práctica mantiene los hitos alcanzados y espera a la term
  await expect(bar).toHaveAttribute('value','50');
  await setStatus(page,'Esperar a que la API y los nodos recuperados estén disponibles…');
  await expect(bar).toHaveAttribute('value','50');
+  const top=await page.locator('#nodes').evaluate(node=>node.getBoundingClientRect().top);
+  await page.locator(`${panel} summary`).click();
+  await expect(page.locator(`${panel} ol`)).toContainText('Esperar a que la API y los nodos recuperados estén disponibles');
+  expect(await page.locator('#nodes').evaluate(node=>node.getBoundingClientRect().top)).toBe(top);
+  await expect(page.locator(`${panel} .lab-milestones-waiting`)).toContainText('Tiempo en esta fase');
+  await page.keyboard.press('Escape');
  await page.evaluate(()=>{
   globalThis.kubeDebianClusterReady=true;
   globalThis.kubeDebianClusterNodes.set('controlplane',{window:{kubeDebianSnapshot:{terminalOpened:false,idle:false}}});
@@ -41,9 +47,10 @@ test('el indicador móvil del examen ofrece reintento y simulación al fallar @m
  await expect(page.locator('#begin-exam')).toBeEnabled();
  await setStatus(page,'Opening the mock exam…');
  await setStatus(page,'Descargando el examen preparado… 7 %');
- await expect(page.getByRole('progressbar')).toHaveAttribute('value','7');
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value','1');
+  await expect(page.getByRole('progressbar')).toHaveCount(1);
  await page.locator('#exam-error').evaluate(node=>{node.textContent='Unavailable';});
- await expect(page.getByRole('progressbar')).toBeHidden();
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value','1');
  await expect(page.locator(panel)).toContainText('Your saved sessions are kept.');
  await expect(page.locator(panel).getByRole('button',{name:'Retry'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Open the simulated CKA'})).toHaveCount(1);
