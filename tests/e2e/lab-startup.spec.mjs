@@ -105,6 +105,7 @@ test('Linux · el examen muestra el progreso de su consola antes de enseñar las
   contentType:'text/html',body:`<script>
    const send=(kind,text)=>parent.postMessage({kind:'s2ktux-exam-'+kind,text,attempt:new URLSearchParams(location.search).get('exam')},location.origin);
    send('startup','Recuperando Linux: 38 %');
+   send('startup-log','Registro del arranque guardado · [ 0.000000] Linux version real');
    addEventListener('message',({data})=>send(data));
   </script>`,
  }));
@@ -112,6 +113,9 @@ test('Linux · el examen muestra el progreso de su consola antes de enseñar las
  await page.locator('#exam-start').click();
  const progress=page.getByRole('progressbar');
  await expect(progress).toHaveAttribute('value','9');
+ await page.locator('.lab-milestones summary').click();
+ await expect(page.locator('.lab-milestones-log')).toContainText('Máquina 1 · Registro del arranque guardado · [ 0.000000] Linux version real');
+ await expect(page.locator('body > .site-app-shell > .site-footer')).toBeVisible();
  await expect(page.locator('#exam-question-workspace')).toBeHidden();
  const frame=page.locator('#exam-machines iframe');
  await frame.evaluate(node=>node.contentWindow.postMessage('ready',location.origin));

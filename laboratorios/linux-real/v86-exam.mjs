@@ -5,7 +5,7 @@ import {solutionsFor} from '../solution-options.mjs?v=20261020-aprendizaje';
 import {domainResults,renderDomains,rhcsaDomain} from '../exam-report.mjs';
 import {LinuxExamSessions} from './v86-exam-sessions.mjs?v=20261130';
 import {showLabIdentity} from '../lab-startup.mjs?v=20261214';
-import {mountLabMilestones} from '../lab-milestones.mjs';
+import {mountLabMilestones} from '../lab-milestones.mjs?v=20261216-detalles';
 const $=s=>document.querySelector(s),make=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
 const examStatus=$('#exam-status');
 const startup=mountLabMilestones($('#exam-machines'));
@@ -19,7 +19,7 @@ new MutationObserver(()=>{
   if(transfer){startup.transfer(Number(transfer[1]),100,'Descargando la máquina Linux…');return;}
   if(/^Verificando|^Descomprimiendo/.test(text))startup.reach(1,text);
   else if(/^Arrancando|^Reanudando/.test(text))startup.reach(2,text);
-  else if(/^Preparando el prompt/.test(text))startup.reach(3,text);
+  else if(/^Configurando la consola/.test(text))startup.reach(3,text);
   else startup.label(text);
  }else examStatus.hidden=false;
 }).observe(examStatus,{childList:true,subtree:true,characterData:true});
@@ -75,8 +75,11 @@ window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.data?.attempt!==attempt)return;
  const entry=[...machines].find(([,m])=>m.frame.contentWindow===event.source);if(!entry)return;
  const [node,m]=entry,data=event.data;
- if(data.kind==='s2ktux-exam-ready'){m.ready=true;m.resolve();}
- else if(data.kind==='s2ktux-exam-startup'&&!m.ready&&node===selected&&['preparing','restoring'].includes(phase)&&typeof data.text==='string'){
+ if(data.kind==='s2ktux-exam-ready'){m.ready=true;startup.detail(`Máquina ${node} · La terminal responde.`);m.resolve();}
+ else if(data.kind==='s2ktux-exam-startup-log'&&!m.ready&&['preparing','restoring'].includes(phase)&&typeof data.text==='string'){
+  startup.detail(`Máquina ${node} · ${data.text.slice(0,300)}`);
+ }
+ else if(data.kind==='s2ktux-exam-startup'&&!m.ready&&['preparing','restoring'].includes(phase)&&typeof data.text==='string'){
   $('#exam-status').textContent=data.text.trim()+' · Máquina '+node;
  }
  else if(data.kind==='s2ktux-exam-activity'){m.touched=true;unsaved=true;}
@@ -107,7 +110,7 @@ function pauseClock(){
 async function startMachine(node){
  if(machines.has(node)||!['intro','running','failed'].includes(phase))return;
  pauseClock();
- phase='preparing';updateControls();startup.begin(`Preparando máquina ${node}…`);$('#exam-status').textContent=`Preparando máquina ${node}… Cronómetro pausado durante la preparación.`;
+ phase='preparing';updateControls();startup.begin(`Preparando máquina ${node}…`,{keepDetails:node==='2'});$('#exam-status').textContent=`Preparando máquina ${node}… Cronómetro pausado durante la preparación.`;
  try{
   await createMachine(node);if(phase!=='preparing')return;startedAt??=Date.now();
   phase='running';unsaved=true;selectNode(selected);startClock();

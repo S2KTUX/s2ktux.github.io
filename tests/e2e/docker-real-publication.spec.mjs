@@ -55,7 +55,8 @@ for(const path of ['/laboratorios/docker-real/','/laboratorios/docker-real/infor
 }
 test('Docker real · notas breves sin bloque de explicación técnica',async({page})=>{
  await page.goto('/laboratorios/docker-real/');
- await expect(page.locator('.lab-information p')).toHaveCount(5);
+ const info=page.getByRole('complementary',{name:'Información de la máquina',exact:true});
+ await expect(info.locator('p')).toHaveText([/curl/,/32 bits.*Docker Hub requiere Internet/,/Usar el simulador.*Ir al curso de Docker/]);
  await expect(page.locator('main a[href="informacion.html"]')).toHaveCount(0);
  await expect(page.locator('.lab-information')).not.toContainText('Alpine');
  await expect(page.locator('.lab-information')).not.toContainText('puente público');

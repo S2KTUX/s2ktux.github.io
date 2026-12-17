@@ -22,6 +22,12 @@ test('el indicador de práctica mantiene los hitos alcanzados y espera a la term
  await expect(bar).toHaveAttribute('value','50');
  await setStatus(page,'Esperar a que la API y los nodos recuperados estén disponibles…');
  await expect(bar).toHaveAttribute('value','50');
+  const top=await page.locator('#nodes').evaluate(node=>node.getBoundingClientRect().top);
+  await page.locator('.lab-milestones summary').click();
+  await expect(page.locator('.lab-milestones ol')).toContainText('Esperar a que la API y los nodos recuperados estén disponibles');
+  expect(await page.locator('#nodes').evaluate(node=>node.getBoundingClientRect().top)).toBe(top);
+  await expect(page.locator('.lab-milestones .lab-milestones-waiting')).toContainText('Tiempo en esta fase');
+  await page.keyboard.press('Escape');
  await page.evaluate(()=>{
   globalThis.kubeDebianClusterReady=true;
   globalThis.kubeDebianClusterNodes.set('controlplane',{window:{kubeDebianSnapshot:{terminalOpened:false,idle:false}}});

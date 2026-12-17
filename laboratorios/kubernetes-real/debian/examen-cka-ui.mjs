@@ -88,7 +88,7 @@ async function begin(resume){
  $('cluster-status').textContent=resume?say('Recuperando tu intento…','Restoring your attempt…'):say('Abriendo el simulacro…','Opening the mock exam…');
  try{
   globalThis.kubeDebianExamResumeRequested=resume;
-  await import('./multinodo.mjs?v=872f2ba832c552ac');
+  await import('./multinodo.mjs?v=32d69f3fc4f19247');
   document.querySelector('h1').textContent=say('Simulacro CKA','CKA mock exam');
   await $('start-cluster').onclick();
   if(!globalThis.kubeDebianClusterReady||globalThis.kubeDebianClusterErrors?.length)throw Error(say('El clúster no está disponible. No ha comenzado el tiempo.','The cluster is not ready. The timer has not started.'));

@@ -1,8 +1,10 @@
 // El porcentaje representa hitos cumplidos, no una estimación del tiempo.
 const stages=4;
+const logLimit=80;
 const time=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 
-export function mountLabMilestones(terminal,{status,description='Progreso del arranque'}={}){
+export function mountLabMilestones(terminal,{status,english=false,description=english?'Startup progress':'Progreso del arranque'}={}){
+ const say=(es,en)=>english?en:es;
  const panel=document.createElement('section');
  panel.className='lab-milestones';
  panel.dataset.state='idle';
@@ -11,7 +13,7 @@ export function mountLabMilestones(terminal,{status,description='Progreso del ar
  line.className='lab-milestones-line';
  const phase=status||document.createElement('p');
  phase.setAttribute('role','status');
- if(!phase.textContent.trim())phase.textContent='Listo para iniciar.';
+ if(!phase.textContent.trim())phase.textContent=say('Listo para iniciar.','Ready to start.');
  const percentage=document.createElement('span');
  percentage.setAttribute('aria-hidden','true');
  const meter=document.createElement('progress');
@@ -19,45 +21,85 @@ export function mountLabMilestones(terminal,{status,description='Progreso del ar
  meter.setAttribute('aria-label',description);
  const details=document.createElement('details');
  const summary=document.createElement('summary');
- summary.textContent='Detalles';
+ summary.textContent=say('Detalles','Details');
+ const body=document.createElement('div');
+ body.className='lab-milestones-details';
+ const heading=document.createElement('p');
+ heading.textContent=say('Actividad de arranque','Startup activity');
+ const waiting=document.createElement('p');
+ waiting.className='lab-milestones-waiting';
  const log=document.createElement('ol');
  log.className='lab-milestones-log';
- details.append(summary,log);
+ log.tabIndex=0;
+ body.append(heading,waiting,log);
+ details.append(summary,body);
  line.append(phase,percentage);
  panel.append(line,meter,details);
  terminal.before(panel);
 
- let value=0,from,lastText,completed=0;
+ const records=[];
+ let value=0,from,lastText,completed=0,phaseStarted,renderFrame,timer;
+ function renderWait(){
+  waiting.hidden=panel.dataset.state!=='loading';
+  if(!waiting.hidden)waiting.textContent=say('Tiempo en esta fase: ','Time in this phase: ')+Math.floor((performance.now()-phaseStarted)/1000)+' s';
+ }
+ function renderLog(){
+  renderFrame=undefined;
+  if(!details.open)return;
+  const atEnd=log.scrollTop+log.clientHeight>=log.scrollHeight-4;
+  const rows=document.createDocumentFragment();
+  for(const entry of records){
+   const row=document.createElement('li'),stamp=document.createElement('time');
+   stamp.dateTime=new Date(entry.at).toISOString();
+   stamp.textContent=time.format(entry.at)+(entry.elapsed===null?'':' · +'+entry.elapsed+' s');
+   row.append(stamp,' · '+entry.text);rows.append(row);
+  }
+  log.replaceChildren(rows);
+  if(atEnd)log.scrollTop=log.scrollHeight;
+ }
+ function flushDetails(){
+  if(details.open&&renderFrame===undefined)renderFrame=requestAnimationFrame(renderLog);
+ }
+ details.addEventListener('toggle',()=>{
+  clearInterval(timer);
+  if(details.open){renderWait();flushDetails();if(panel.dataset.state==='loading')timer=setInterval(renderWait,1000);}
+ });
+ details.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){details.open=false;summary.focus();}
+ });
  function show(next){
   value=Math.max(value,next);
-  percentage.textContent=value+' %';
-  meter.value=value;
+  const text=value+' %';
+  if(percentage.textContent!==text)percentage.textContent=text;
+  if(!meter.hasAttribute('value')||meter.value!==value)meter.value=value;
  }
  function add(text){
-  text=text.trim();
-  if(!text||text===lastText)return;
-  lastText=text;
-  const row=document.createElement('li');
-  row.textContent=time.format(new Date())+(from===undefined?'':' · '+Math.floor((performance.now()-from)/1000)+' s')+' · '+text;
-  if(log.childElementCount===24)log.firstElementChild.remove();
-  log.append(row);
+  if(typeof text!=='string')return;
+  text=text.replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+\d+\s*%$/, '').trim().slice(0,320);
+  if(!text||text===records.at(-1)?.text)return;
+  records.push({text,at:Date.now(),elapsed:from===undefined?null:Math.floor((performance.now()-from)/1000)});
+  if(records.length>logLimit)records.shift();
+  flushDetails();
  }
  function label(text){
-  if(text!==undefined){
-   if(text===phase.textContent)return;
-   phase.textContent=text;
-  }
-  add(phase.textContent);
+  if(text!==undefined&&text!==phase.textContent)phase.textContent=text;
+  const current=phase.textContent.trim();
+  if(current!==lastText){lastText=current;phaseStarted=performance.now();}
+  add(current);
  }
- new MutationObserver(()=>add(phase.textContent)).observe(phase,{childList:true,subtree:true,characterData:true});
- label();
- show(0);
+
+ new MutationObserver(()=>label()).observe(phase,{childList:true,subtree:true,characterData:true});
+ addEventListener('pagehide',()=>clearInterval(timer));
+ addEventListener('pageshow',event=>{if(event.persisted&&details.open&&panel.dataset.state==='loading')timer=setInterval(renderWait,1000);});
+ label();show(0);renderWait();
  return {
   panel,
-  begin(text){
+  begin(text,{keepDetails=false}={}){
    completed=0;value=0;lastText=undefined;from=performance.now();
-   log.replaceChildren();panel.dataset.state='loading';
-   show(0);label(text);
+   if(!keepDetails)records.length=0;
+   phaseStarted=from;panel.dataset.state='loading';
+   clearInterval(timer);if(details.open)timer=setInterval(renderWait,1000);
+   renderWait();flushDetails();show(0);label(text);
   },
   transfer(received,total,text){
    if(panel.dataset.state!=='loading')return;
@@ -75,11 +117,11 @@ export function mountLabMilestones(terminal,{status,description='Progreso del ar
   },
   ready(text){
    panel.dataset.state='ready';
-   show(100);label(text);
+   clearInterval(timer);renderWait();show(100);label(text);
   },
   fail(text){
    panel.dataset.state='failed';
-   label(text);
+   clearInterval(timer);renderWait();label(text);
   },
   label,
   detail:add,
