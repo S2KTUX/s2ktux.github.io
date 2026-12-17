@@ -16,7 +16,10 @@ test('Linux real · acceso independiente, guía y soluciones sin ejecutar', asyn
   await expect(page.locator('#clipboard-status')).toBeHidden();
   await expect(page.locator('.lab-modes')).toBeVisible();
   for(const selector of ['#lab-help','#more-options','#internet','a[href="CHULETA_LINUX_REAL.html"]','.lab-legal'])await expect(page.locator(selector)).toHaveCount(0);
-  await expect(page.locator('.lab-information small')).toHaveCount(6);
+  const info=page.getByRole('complementary',{name:'Información de la máquina',exact:true});
+  await expect(info.locator('p')).toHaveText([/Debian.*DNF.*APT/,/recuperación de root/,/servicio externo.*datos de prácticas/,/8 GB.*4 núcleos.*Usar el simulador/]);
+  await expect(page.getByRole('heading',{name:'Actividad',exact:true})).toBeVisible();
+  await expect(page.locator('.lab-information a[href="/cursos/rhcsa-9/"]')).toBeVisible();
   await expect(page.getByText('Recomendado: Chrome o Edge. Firefox funciona, pero es más lento.',{exact:false})).toBeVisible();
   expect(await page.locator('.lab-information').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeLessThan(14);
   await expect(page.locator('#network-note')).not.toContainText('no ping externo');

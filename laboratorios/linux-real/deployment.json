@@ -3,19 +3,19 @@
   "imageSha256": "95d428c63c01967ef44e573955c3f05d25fb6fa7db363584551b3754851f7c97",
   "originalFileCount": 1501,
   "originalBytes": 715816799,
-  "verifiedPackageBytes": 715712993,
+  "verifiedPackageBytes": 715712945,
   "modifications": [
     {
       "path": "index.html",
       "before": "4bfc8891ba06a56294a617a077e2f23efcc577b03a8e1c69189a19b26789aa2f",
-      "sha256": "4a88538c884e63e2a3e27773e3cf0ad85f6776e58c8319c16d01880c4859e129",
-      "bytes": 6061
+      "sha256": "e1642ccff030cf146330fe5df567050c1368bfab0fe4f58f011601bf8c0c5e17",
+      "bytes": 5996
     },
     {
       "path": "v86-test.html",
       "before": "ebe0f96af6baeb2a084f2b0e8885ce543d4fd7de881b21a7ea921bbf4874e16d",
-      "sha256": "74f4769e6bf3d8170b14702eef717a49bd5aed21d0adb05ad0a6a8abd2788c85",
-      "bytes": 5689
+      "sha256": "8e5b1d93509e216e077e517416b83dcbe11910474a292144a890a36545ccefb9",
+      "bytes": 5706
     },
     {
       "path": "v86-test.mjs",
