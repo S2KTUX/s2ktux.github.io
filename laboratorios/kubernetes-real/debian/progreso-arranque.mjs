@@ -1,91 +1,58 @@
-import {createLabStartup} from '../../lab-startup.mjs?v=20261214';
+import {mountLabMilestones} from '../../lab-milestones.mjs?v=20261217-registro';
 
-const status = document.getElementById('cluster-status');
-const nodes = document.getElementById('nodes');
-const error = document.getElementById('exam-error');
-const exam = document.documentElement.dataset.ckaExam === 'true';
-const english = exam && new URLSearchParams(location.search).get('lang') === 'en';
-const say = (es, en) => english ? en : es;
+const status=document.getElementById('cluster-status');
+const nodes=document.getElementById('nodes');
+const error=document.getElementById('exam-error');
+const english=new URLSearchParams(location.search).get('lang')==='en';
+const say=(es,en)=>english?en:es;
+const view=mountLabMilestones(nodes,{english,source:'CKA'});
+status.hidden=true;
+status.setAttribute('aria-live','off');
 
-if (status && nodes) {
-  const view = createLabStartup(status.parentElement);
-  const {phase,actions} = view;
-  const examSave = document.getElementById('save-exam');
-  const examFallback = document.getElementById('simulated-exam-link');
-  const fallbackSlot = examFallback?.parentElement;
-  const retry = document.createElement('button');
-  retry.type = 'button';
-  retry.hidden = true;
-  retry.textContent = say('Volver a intentar', 'Retry');
-  retry.onclick = () => location.reload();
-  actions.append(retry);
+const retry=document.createElement('button');
+retry.type='button';
+retry.hidden=true;
+retry.textContent=say('Volver a intentar','Retry');
+retry.onclick=()=>location.reload();
+view.panel.append(retry);
 
-  let interval;
-  let done = false;
-  const originalLive = status.getAttribute('aria-live');
-
-  function setPhase(text) {
-    if (phase.textContent !== text) phase.textContent = text;
-  }
-
-  function end(failed) {
-    clearInterval(interval);
-    interval = undefined;
-    done = true;
-    if (originalLive === null) status.removeAttribute('aria-live');
-    else status.setAttribute('aria-live',originalLive);
-    status.hidden = failed;
-    view.stop({keep:failed,failed});
-    retry.hidden = !failed;
-    if (failed) setPhase(say('El arranque se ha detenido. Tus guardados se conservan.', 'Startup stopped. Your saved sessions are kept.'));
-  }
-
-  function update() {
-    const message = status.textContent.trim();
-    if (!interval && !done && /^(Recuperando (?:cka-cp1|tu intento)|Restoring your attempt|Abriendo el simulacro|Opening the mock exam)/.test(message)) {
-      status.hidden = true;
-      status.setAttribute('aria-live','off');
-      if (fallbackSlot) nodes.after(fallbackSlot);
-      interval = setInterval(update, 350);
-    }
-    if (!interval) return;
-    const machineWindows = [...(globalThis.kubeDebianClusterNodes?.values() || [])].map(node => node.window);
-    const consolesOpen = machineWindows.length > 0 && machineWindows.every(node => {
-      const state = node.kubeDebianSnapshot;
-      return state?.terminalOpened && state.idle;
-    });
-    if (error?.textContent.trim() || globalThis.kubeDebianClusterErrors?.length || /^La entrada rápida no ha superado/.test(message)) {
-      end(true);
-      return;
-    }
-    const manual = globalThis.kubeDebianClusterProfile?.scenarioId === 'montaje-cluster';
-    if (consolesOpen && (globalThis.kubeDebianClusterReady || manual) && (!exam || globalThis.ckaExam?.attempt && !examSave.disabled)) {
-      end(false);
-      return;
-    }
-
-    const downloading = /^Descargando (?:la |el )?(?:base|examen).*?(\d+)\s*%$/.exec(message);
-    if (downloading && Number(downloading[1]) < 100) {
-      view.show(say('Descargando los archivos del laboratorio', 'Downloading lab files'),Number(downloading[1]));
-    } else {
-      view.show();
-      if (/^(Descargando |Verificando )/.test(message)) setPhase(say('Verificando y preparando los archivos', 'Verifying and preparing the files'));
-      else if (/^(cka-[\w-]+)\s*·/.test(message)) setPhase(say('Arrancando ', 'Starting ') + message.split('·')[0].trim());
-      else if (/^(Esperar|Comprobar|Consultar).*?(API|nodos|clúster)/.test(message)) setPhase(say('Comprobando la disponibilidad del clúster', 'Checking cluster availability'));
-      else if (exam && globalThis.ckaExam?.attempt && examSave.disabled) setPhase(say('Guardando el primer estado del intento', 'Saving the initial exam state'));
-      else setPhase(exam ? say('Preparando el simulacro', 'Preparing the mock exam') : 'Preparando el laboratorio');
-    }
-  }
-
-  const observer = new MutationObserver(update);
-  observer.observe(status,{childList:true,characterData:true,subtree:true});
-  if (error) observer.observe(error,{childList:true,characterData:true,subtree:true});
-  addEventListener('pagehide',() => clearInterval(interval));
-  addEventListener('pageshow',event => {
-    if (event.persisted && interval) {
-      interval = setInterval(update,350);
-      update();
-    }
-  });
-  update();
+let interval,started=false,ready=false,failed=false,seenStages=0;
+function stop(){clearInterval(interval);interval=undefined;}
+function update(){
+ const text=status.textContent.trim();
+ if(!started&&/^(Recuperando tu intento|Restoring your attempt|Abriendo el simulacro|Opening the mock exam)/.test(text)){
+  started=true;
+  view.begin(text);
+  interval=setInterval(update,400);
+ }
+ if(!started||failed)return;
+ if(ready){view.label(text);return;}
+ const stages=globalThis.kubeDebianClusterStages||[];
+ while(seenStages<stages.length){
+  const stage=stages[seenStages++];
+  view.detail(`${stage.label} · ${stage.ok?say('confirmado','confirmed'):say('falló','failed')} · ${stage.seconds.toFixed(1)} s`,stage.node);
+ }
+ if(error.textContent.trim()||globalThis.kubeDebianClusterErrors?.length||/^La entrada rápida no ha superado/.test(text)){
+  view.detail(error.textContent||text);
+  view.fail(say('El arranque se ha detenido. Tus guardados se conservan.','Startup stopped. Your saved sessions are kept.'));
+  failed=true;retry.hidden=false;stop();return;
+ }
+ const machines=[...(globalThis.kubeDebianClusterNodes?.values()||[])];
+ const opened=machines.length===2&&machines.every(({window})=>window.kubeDebianSnapshot?.terminalOpened&&window.kubeDebianSnapshot.idle);
+ if(globalThis.ckaExam?.attempt&&globalThis.kubeDebianClusterReady&&opened&&!nodes.inert){
+  ready=true;
+  view.ready(document.getElementById('save-exam').disabled?say('Terminales disponibles. Guardando el intento inicial…','Terminals available. Saving the initial attempt…'):say('Simulacro disponible.','Mock exam ready.'));
+  stop();return;
+ }
+ const transfer=/^Descargando (?:la |el )?(?:base|examen).*?(\d+)\s*%$/.exec(text);
+ if(transfer)view.transfer(Number(transfer[1]),100,say('Descargando los archivos del examen…','Downloading the exam files…'));
+ else if(/^Verificando/.test(text))view.reach(1,text);
+ else if(machines.length===2&&machines.every(({window})=>window.kubeDebianReady))view.reach(globalThis.kubeDebianClusterReady?3:2,text);
+ else view.label(text);
 }
+document.addEventListener('cka-startup-activity',event=>view.detail(event.detail.text,event.detail.node));
+const observer=new MutationObserver(update);
+for(const node of [status,error])observer.observe(node,{childList:true,subtree:true,characterData:true});
+addEventListener('pagehide',stop);
+addEventListener('pageshow',event=>{if(event.persisted&&started&&!ready&&!failed)interval=setInterval(update,400);});
+update();

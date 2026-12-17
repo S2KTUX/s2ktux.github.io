@@ -17,7 +17,7 @@ import {createGuestBootLog} from './v86-boot-log.mjs';
 import {verifiedDownload} from '../verified-download.mjs';
 import {payloadBase,retryAsset} from './v86-assets.mjs';
 import {showLabIdentity,showLabWelcome,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
-import {mountLabMilestones} from '../lab-milestones.mjs?v=20261216-detalles';
+import {mountLabMilestones} from '../lab-milestones.mjs?v=20261217-registro';
 import {guardLabLeave} from '../lab-leave.mjs';
 import {realLinuxWelcome} from '../linux-welcome.mjs';
 // La consola serie de Linux arranca con 80 columnas. Usar su mismo ancho
@@ -36,7 +36,11 @@ const examRoom=/^[a-f0-9]{32}$/.test(params.get('room')||'')?params.get('room'):
 const examResume=examMode&&params.get('resume');
 const consoleBox=document.querySelector('#terminal');
 const bootDetails=document.querySelector('#boot-details');
-const startup=examMode?null:mountLabMilestones(consoleBox.closest('.console'),{status});
+const startup=examMode?null:mountLabMilestones(consoleBox.closest('.console'),{status,source:'Linux'});
+function reportBoot(text,source){
+ if(examMode)parent.postMessage({kind:'s2ktux-exam-startup-log',attempt:examAttempt,text,source},location.origin);
+ else startup.detail(text,source);
+}
 const leave=examMode?null:guardLabLeave();
 let originalBootText='',bootLogFrame,bootLine='';
 function renderOriginalBootLog(){
@@ -51,7 +55,6 @@ function showStartupLog(text,recorded=false){
   originalBootText=appendTranscript(originalBootText,clean,100000);
   renderOriginalBootLog();
  }
- const source=recorded?'Registro del arranque guardado':'Consola del arranque';
  const lines=(recorded?clean:bootLine+clean).split('\n');
  if(!recorded)bootLine=lines.pop().slice(-320);
  for(const line of lines){
@@ -59,9 +62,8 @@ function showStartupLog(text,recorded=false){
   // En arranque se leen mensajes del kernel y estados de servicios. El texto
   // de teclas, prompts y comandos internos queda fuera del registro común.
   if(!/^(?:\[\s*\d+(?:\.\d+)?\]|\[\s*(?:OK|FAILED)\s*\]|\S+\.service\s+loaded\s+active\s+running\b)/.test(value))continue;
-  const detail=source+' · '+value.slice(0,250);
-  if(examMode)parent.postMessage({kind:'s2ktux-exam-startup-log',attempt:examAttempt,text:detail},location.origin);
-  else startup.detail(detail);
+  const service=/\.service\s+loaded|^\[\s*(OK|FAILED)/.test(value);
+  reportBoot(value.slice(0,250),service?'systemd':recorded?'Kernel · archivo':'Kernel');
  }
 }
 let welcomed=false;
@@ -167,7 +169,18 @@ async function prepareConsole(){
    if(!examMode&&!recoveryScenario)command+=' && '+practiceWelcomeCommand(rootShell);
    if(rootShell&&!savedRecord&&!recoveryScenario){
      const nonce=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
-     guestBootLog=createGuestBootLog(nonce,text=>showStartupLog(text,true));
+     let journal=false,services=false;
+     guestBootLog=createGuestBootLog(nonce,text=>{
+      if(!journal){
+       journal=true;
+       reportBoot('Últimos mensajes del arranque anterior. Las horas indican cuándo se leyeron.','journalctl');
+      }
+      if(!services&&/\.service\s+loaded/.test(text)){
+       services=true;
+       reportBoot('Servicios en ejecución al consultar la máquina.','systemctl');
+      }
+      showStartupLog(text,true);
+     });
      command+=' && '+guestBootLog.command;
    }
    const promise=exerciseRunner.run({checks:[]},command);
@@ -305,7 +318,7 @@ document.querySelector('#start').onclick=async()=>{
       const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
       const parts=metadata.parts||[{file:metadata.file,bytes:metadata.packedBytes,sha256:metadata.sha256}];
       if(!parts.length||parts.reduce((n,p)=>n+p.bytes,0)!==metadata.packedBytes)throw Error('Lista de estado incompleta');
-      const blocks=new Array(parts.length),receivedParts=parts.map(()=>0);let next=0,downloaded=0;
+      const blocks=new Array(parts.length),receivedParts=parts.map(()=>0);let next=0,downloaded=0,verified=0;
       const loading=()=>document.documentElement.dataset.vmState!=='failed';
       const progress=received=>{if(loading()){
         status.textContent=received>=metadata.packedBytes?'Verificando la memoria guardada de Linux…':'Descargando el estado de Linux…';
@@ -315,8 +328,12 @@ document.querySelector('#start').onclick=async()=>{
       await Promise.all(Array.from({length:Math.min(4,parts.length)},async()=>{
         while(next<parts.length&&loading()){const index=next++,part=parts[index];
           const location=new URL(external?'estados/'+part.sha256+'.gz':part.file,assets);
-          const data=await retryAsset(()=>verifiedDownload(location,{hash:part.sha256,bytes:part.bytes,timeoutMs:30000,notify:received=>{receivedParts[index]=received;progress(receivedParts.reduce((a,b)=>a+b,0));}}).catch(error=>{if(error.message==='No se pudo descargar el recurso de arranque')error.retryable=true;throw error;}),'un fragmento del estado de Linux');
-          blocks[index]=data;downloaded+=data.byteLength;progress(downloaded);
+          const data=await retryAsset(attempt=>{
+           if(attempt)reportBoot('Reintentando el fragmento '+(index+1)+' de '+parts.length+'.','Descarga');
+           return verifiedDownload(location,{hash:part.sha256,bytes:part.bytes,timeoutMs:30000,notify:received=>{receivedParts[index]=received;progress(receivedParts.reduce((a,b)=>a+b,0));}}).catch(error=>{if(error.message==='No se pudo descargar el recurso de arranque')error.retryable=true;throw error;});
+          },'un fragmento del estado de Linux');
+          blocks[index]=data;downloaded+=data.byteLength;verified++;
+          if(verified===1||verified===parts.length||verified%8===0)reportBoot(verified+' de '+parts.length+' fragmentos verificados · '+(downloaded/1048576).toFixed(1)+' MiB.','SHA-256');
         }
       }));
       const packedBlob=new Blob(blocks);
@@ -324,6 +341,7 @@ document.querySelector('#start').onclick=async()=>{
       status.textContent='Descomprimiendo la memoria guardada de Linux…';
       const buffer=await new Response(packedBlob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       if(buffer.byteLength!==metadata.bytes)throw Error('Estado preparado incompleto');
+      reportBoot('Memoria descomprimida · '+(buffer.byteLength/1048576).toFixed(1)+' MiB.','gzip');
       initialState={buffer};
     }
     startup?.reach(2);

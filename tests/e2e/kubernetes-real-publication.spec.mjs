@@ -40,7 +40,7 @@ test('Kubernetes · clases y preguntas comparten el laboratorio sin volver a arr
  await expect(page.locator('.exercise-field label')).toHaveText(['Clase','Pregunta']);
  const practiceGaps=await page.evaluate(()=>({prompt:document.querySelector('#exercise-prompt').getBoundingClientRect().top-document.querySelector('#exercise-title').getBoundingClientRect().bottom,padding:parseFloat(getComputedStyle(document.querySelector('#exercises')).paddingTop)}));
  expect(practiceGaps.prompt).toBeGreaterThanOrEqual(16);expect(practiceGaps.padding).toBe(0);
- await expect(page.locator('#lab-course-note')).toHaveText('* Clases 01–06 · Un nodo · 15 preguntas disponibles.');
+ await expect(page.locator('#lab-course-note')).toHaveText('Clases 01–06.');
  expect(await page.locator('#lab-course-note').evaluate(node=>parseFloat(getComputedStyle(node).fontSize))).toBeLessThan(13);
  for(const number of ['1','2','3','4','5','6']){
   await page.selectOption('#exercise-class-select',number);const count=number==='4'?4:number==='6'?3:2;await expect(page.locator('#exercise-select option')).toHaveCount(count);
@@ -50,7 +50,7 @@ test('Kubernetes · clases y preguntas comparten el laboratorio sin volver a arr
  await page.locator('[data-choose-stage=intermedio]').click();await page.locator('#enter-lab').click();
  await expect(page.locator('#exercise-class-select')).toHaveValue('7');await expect(page.locator('#exercise-class-select option')).toHaveCount(19);
  await expect(page.locator('#mode-stamp')).toContainText('Modo práctica · Intermedio');
- await expect(page.locator('#lab-course-note')).toHaveText('* Clases 07–23 · Control plane y un worker · 50 preguntas disponibles.');
+ await expect(page.locator('#lab-course-note')).toHaveText('Clases 07–23.');
  await page.selectOption('#exercise-class-select','13');await expect(page.locator('#exercise-select option')).toHaveCount(3);
  await page.selectOption('#exercise-class-select','14');await expect(page.locator('#exercise-select option')).toHaveCount(2);
  for(const number of ['8','9','10','11']){await page.selectOption('#exercise-class-select',number);await expect(page.locator('#exercise-select option')).toHaveCount(4);}

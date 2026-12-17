@@ -5,10 +5,10 @@ import {solutionsFor} from '../solution-options.mjs?v=20261020-aprendizaje';
 import {domainResults,renderDomains,rhcsaDomain} from '../exam-report.mjs';
 import {LinuxExamSessions} from './v86-exam-sessions.mjs?v=20261130';
 import {showLabIdentity} from '../lab-startup.mjs?v=20261214';
-import {mountLabMilestones} from '../lab-milestones.mjs?v=20261216-detalles';
+import {mountLabMilestones} from '../lab-milestones.mjs?v=20261217-registro';
 const $=s=>document.querySelector(s),make=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
 const examStatus=$('#exam-status');
-const startup=mountLabMilestones($('#exam-machines'));
+const startup=mountLabMilestones($('#exam-machines'),{source:'Examen Linux'});
 $('#exam-machines').after($('#exam-question-workspace'));
 new MutationObserver(()=>{
  const text=examStatus.textContent.trim();
@@ -77,7 +77,8 @@ window.addEventListener('message',event=>{
  const [node,m]=entry,data=event.data;
  if(data.kind==='s2ktux-exam-ready'){m.ready=true;startup.detail(`Máquina ${node} · La terminal responde.`);m.resolve();}
  else if(data.kind==='s2ktux-exam-startup-log'&&!m.ready&&['preparing','restoring'].includes(phase)&&typeof data.text==='string'){
-  startup.detail(`Máquina ${node} · ${data.text.slice(0,300)}`);
+  const source=typeof data.source==='string'?data.source.slice(0,30):'Linux';
+  startup.detail(data.text.slice(0,300),`M${node} · ${source}`);
  }
  else if(data.kind==='s2ktux-exam-startup'&&!m.ready&&['preparing','restoring'].includes(phase)&&typeof data.text==='string'){
   $('#exam-status').textContent=data.text.trim()+' · Máquina '+node;

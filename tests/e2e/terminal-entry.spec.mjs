@@ -62,7 +62,8 @@ test('Menú inicial · no ofrece alternativas simuladas de Linux ni Docker',asyn
 test('Entrada principal · Kubernetes abre el laboratorio y ofrece la simulada dentro',async({page})=>{
  await page.goto('/terminal.html');await page.locator('[data-pick-mode="kubernetes"]').click();
  await expect(page).toHaveURL(/laboratorios\/kubernetes-real/);await expect(page.locator('#practice-configuration')).toBeVisible();
- await page.getByRole('link',{name:'versión simulada',exact:true}).click();
+ await page.locator('#enter-lab').click();
+ await page.getByRole('complementary',{name:'Información de la máquina'}).getByRole('link',{name:'versión simulada',exact:true}).click();
  await expect(page).toHaveURL(/terminal\.html\?mode=kubernetes$/);
  await expect(page.locator('#chal-select-class')).toBeVisible();
 });

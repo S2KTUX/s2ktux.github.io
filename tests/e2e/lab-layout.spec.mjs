@@ -35,12 +35,13 @@ test('Kubernetes · muestra las prácticas al arrancar y confirma la salida si e
  await page.locator('#mode-practice').click();await page.locator('#enter-lab').click();await page.evaluate(()=>{uiState.busy=true;ui.update();});
  await expect(page.locator('#start-cluster')).toBeDisabled();await expect(page.locator('#exercise-check')).toBeDisabled();
  await expect(page.locator('#exercises')).toBeHidden();
- const alternative=page.getByRole('link',{name:'Abrir el simulador mientras arranca',exact:true});
+ const alternative=page.getByRole('complementary',{name:'Información de la máquina'}).getByRole('link',{name:'versión simulada',exact:true});
  await page.evaluate(()=>{uiState.nodeCount=1;ui.update();});
  await expect(alternative).toBeVisible();
  expect(await alternative.evaluate(link=>Boolean(link.closest('.lab-milestones')))).toBe(false);
  await page.evaluate(()=>{uiState.busy=false;uiState.initialized=true;ui.update();});
- await expect(alternative).toBeHidden();
+ await expect(alternative).toBeVisible();
+ await expect(page.locator('#startup-alternative')).toHaveCount(0);
  await page.selectOption('#exercise-class-select','5');await page.selectOption('#exercise-select','1');await page.locator('#exercise-solution-toggle').click();await expect(page.locator('#exercise-help')).toBeVisible();await expect(page.locator('#exercise-title')).not.toBeEmpty();await expect(page.locator('#nodes iframe')).toHaveCount(0);
  await page.evaluate(()=>{uiState.initialized=false;ui.update();});
  await expect(page.locator('#exercise-check')).toBeDisabled();
@@ -62,7 +63,7 @@ test('Kubernetes · se puede cambiar al simulador con la descarga en curso',asyn
  });
  await page.locator('#mode-practice').click();await page.locator('#enter-lab').click();
  await page.evaluate(()=>{Object.assign(testState,{busy:true,initialized:true,nodeCount:1});testLab.update();});
- await page.getByRole('link',{name:'Abrir el simulador mientras arranca'}).click();
+ await page.getByRole('complementary',{name:'Información de la máquina'}).getByRole('link',{name:'versión simulada'}).click();
  await expect(page).toHaveURL(/terminal\.html\?mode=kubernetes$/);
  await expect(page.locator('#terminal-shell')).toBeVisible();
 });
