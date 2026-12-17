@@ -27,13 +27,11 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
   const back=$('return-study')||document.createElement('button');back.id='return-study';back.type='button';back.className='lab-link';back.textContent='Volver a mis prácticas';
   $('change-lab').before(back);back.onclick=()=>requestScenario(null);
  }
- const levelQuestions=clasesNivel(level).reduce((total,lesson)=>total+ejerciciosClase(lesson.number).length,0);
- const levelNodes=config.nodes===1?'Un nodo':config.nodes===2?'Control plane y un worker':'Control plane y dos workers';
  const equipment=document.createElement('p');equipment.className='lab-footnote';equipment.id='lab-equipment-note';
  equipment.textContent='Los nodos se ejecutan en tu navegador. Los entornos con más nodos tardan más en abrir.';
  $('lab-course-note').before(equipment);
  $('lab-idle').after($('exercises'));
- $('lab-course-note').textContent=getState().scenarioId==='montaje-cluster'?'* Clases 25–26 · Una copia de montaje con control plane y dos workers.':getState().scenarioId==='ha-cluster'?'* Clase 24 · Tres control planes con balanceador redundante. Su guardado es independiente de las otras prácticas.':'* Clases '+config.classes+' · '+levelNodes+' · '+levelQuestions+' preguntas disponibles.';
+ $('lab-course-note').textContent=getState().scenarioId==='montaje-cluster'?'* Clases 25–26 · Una copia de montaje con control plane y dos workers.':getState().scenarioId==='ha-cluster'?'* Clase 24 · Tres control planes con balanceador redundante. Su guardado es independiente de las otras prácticas.':'Clases '+config.classes+'.';
  $('course-intro').hidden=true;$('course-progression').hidden=true;$('mode-topology').hidden=true;$('change-lab').hidden=false;
  $('exercise-class-select').replaceChildren(...clasesNivel(level).map(lesson=>{
   const option=document.createElement('option');option.value=String(lesson.number);option.disabled=!claseDisponible(lesson.number)||!clasePermitidaEscenario(lesson.number,getState().scenarioId);option.textContent=lesson.id+' — '+lesson.title+(!claseDisponible(lesson.number)?' · Próximamente':'');return option;
@@ -112,7 +110,6 @@ export function montarInterfazNiveles({level,getState,run,setBusy,save,stop,star
   $('exercise-setup').hidden=$('exercise-prepare').hidden=!needsPreparation;$('exercise-prepare').disabled=blocked||!state.initialized||prepared.has(current?.id);
   $('start-cluster').hidden=false;
   $('start-cluster').disabled=blocked||learningMode!=='practice'||!nivelDisponible(level)||!claseDisponible(activeClass)||state.nodeCount>0;
-  $('startup-alternative').hidden=!state.busy||globalThis.kubeDebianClusterReady;
   $('nodes').hidden=false;$('lab-idle').hidden=$('nodes').childElementCount>0;
   $('node-controls').hidden=state.nodeCount===0;
   document.querySelector('.lab-controls').setAttribute('aria-busy',String(state.busy));

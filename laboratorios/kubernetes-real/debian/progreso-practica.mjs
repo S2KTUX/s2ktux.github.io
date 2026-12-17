@@ -1,7 +1,7 @@
-import {mountLabMilestones} from '../../lab-milestones.mjs?v=20261216-detalles';
+import {mountLabMilestones} from '../../lab-milestones.mjs?v=20261217-registro';
 
 const status=document.getElementById('cluster-status');
-const view=mountLabMilestones(document.getElementById('nodes'));
+const view=mountLabMilestones(document.getElementById('nodes'),{source:'Kubernetes'});
 status.hidden=true;
 status.setAttribute('aria-live','off');
 
@@ -33,7 +33,7 @@ function update(){
  const stages=globalThis.kubeDebianClusterStages||[];
  while(seenStages<stages.length){
   const stage=stages[seenStages++];
-  view.detail(`${stage.label} · ${stage.ok?'confirmado':'falló'} · ${stage.seconds.toFixed(1)} s`);
+  view.detail(`${stage.label} · ${stage.ok?'confirmado':'falló'} · ${stage.seconds.toFixed(1)} s`,stage.node);
  }
  if((globalThis.kubeDebianClusterErrors?.length||0)>previousErrors||/^La entrada rápida no ha superado/.test(message)){
   failed=true;

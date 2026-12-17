@@ -5,7 +5,7 @@ import {LocalSessions,hashBytes} from './v86-sessions.mjs';
 import {createEthernetInternet} from './ethernet-internet.mjs';
 import {attachTerminalClipboard} from './v86-clipboard.mjs';
 import {exercises} from './docker-exercises.mjs?v=20261210-imagen-local';
-import {createDockerChecks} from './docker-checks.mjs?v=20261216-detalles';
+import {createDockerChecks} from './docker-checks.mjs?v=20261217-registro';
 import {renderSolutions} from '../lab-solutions.mjs?v=20261020-aprendizaje';
 import {solutionsFor} from '../solution-options.mjs?v=20261020-aprendizaje';
 import {mountGroups} from '../lab-groups.mjs?v=20261020-aprendizaje';
@@ -13,13 +13,13 @@ import {mountLabNotices} from '../lab-notices.mjs';
 import {practiceProgress} from '../practice-progress.mjs?v=20261210-intentada';
 import {renderPracticeResult} from '../practice-feedback.mjs?v=20261204-diagnostico';
 import {showLabIdentity,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
-import {mountLabMilestones} from '../lab-milestones.mjs?v=20261216-detalles';
+import {mountLabMilestones} from '../lab-milestones.mjs?v=20261217-registro';
 import {guardLabLeave} from '../lab-leave.mjs';
 import {dockerCommands} from '../lab-command-welcome.mjs';
 const start=document.querySelector('#start'),save=document.querySelector('#save'),reset=document.querySelector('#reset'),status=document.querySelector('#status'),savedStatus=document.querySelector('#session-status');
 mountLabNotices(document.querySelector('main'));
 const terminalSection=document.querySelector('#terminal').closest('.console');
-const startup=mountLabMilestones(terminalSection,{status});
+const startup=mountLabMilestones(terminalSection,{status,source:'Docker'});
 terminalSection.after(savedStatus,document.querySelector('#docker-practices'));
 showLabIdentity(document.querySelector('h1'),'Entorno real');
 const leave=guardLabLeave();
@@ -135,13 +135,14 @@ start.onclick=async()=>{
     startup.transfer(received,factory.packedBytes);
     if(chunk.byteLength!==part.bytes||await hashBytes(chunk)!==part.sha256)throw Error('Fragmento Docker alterado');
     chunks.push(chunk);
-    if(chunks.length===1||chunks.length===count||chunks.length%8===0)startup.detail(`Memoria de Docker · ${chunks.length} de ${count} fragmentos verificados.`);
+    if(chunks.length===1||chunks.length===count||chunks.length%8===0)startup.detail(`${chunks.length} de ${count} fragmentos verificados · ${(received/1048576).toFixed(1)} MiB.`,'SHA-256');
    }
    const packed=new Blob(chunks);
    if(packed.size!==factory.packedBytes||await hashBytes(await packed.arrayBuffer())!==factory.sha256)throw Error('Base Docker alterada');
    status.textContent='Descomprimiendo la memoria de Docker…';
    const buffer=await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
    if(buffer.byteLength!==factory.bytes)throw Error('Base Docker incompleta');
+   startup.detail('Memoria descomprimida · '+(buffer.byteLength/1048576).toFixed(1)+' MiB.','gzip');
    initial={buffer};
   }
   if(record){display(record.terminalText);dockerTranscript=record.terminalText;}

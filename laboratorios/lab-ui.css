@@ -81,11 +81,20 @@ html.dark .practice-progress[data-result=failed],html.dark .lab-page [data-resul
 .lab-milestones progress{display:block;inline-size:100%;block-size:.6rem;margin-block:5px;accent-color:var(--head)}
 .lab-page .lab-milestones details{margin:0;padding:0;border:0;background:transparent}
 .lab-milestones summary{cursor:pointer;color:var(--muted)}
-.lab-milestones-details{position:absolute;inset-inline-end:0;inset-block-start:100%;inline-size:min(100%,36rem);z-index:5;padding:.75rem 1rem;border:1px solid var(--line);background:var(--surface);box-shadow:var(--pixel-shadow-sm)}
-.lab-page .lab-milestones-details p{margin:0 0 .4rem}
-.lab-milestones-waiting,.lab-milestones-log time{color:var(--muted);font-variant-numeric:tabular-nums}
-.lab-milestones-log{margin:0;padding-inline-start:1.25rem;max-block-size:min(12rem,27vh);overflow:auto;overscroll-behavior:contain}
-.lab-milestones-log li+li{margin-block-start:.25rem}
+.lab-milestones-details{margin-block-start:.35rem;border-block-start:1px solid var(--line);font:inherit;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;max-block-size:min(15rem,27svh)}
+.lab-page .lab-milestones-details p{margin:.25rem 0;font:inherit;line-height:1.35}
+.lab-milestones-log{margin:0;padding:.3rem 0;list-style:none;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;min-block-size:2.5rem}
+.lab-milestones-log li{display:grid;grid-template-columns:9rem 8rem minmax(0,1fr);gap:0 .6rem;padding:.2rem 0;line-height:1.35;overflow-wrap:anywhere}
+.lab-milestones-log li+li{border-top:1px dotted var(--line)}
+.lab-milestones-log time{color:var(--muted)}
+.lab-milestones-log strong{color:var(--head);font-weight:normal}
+.lab-milestones :is(summary,ol):focus-visible{outline:2px solid var(--head);outline-offset:-2px}
+@media(max-width:680px){
+ .lab-milestones-details{max-block-size:min(11rem,22svh)}
+ .lab-milestones-log li{grid-template-columns:auto 1fr}
+ .lab-milestones-log li span{grid-column:1/-1}
+ .lab-milestones-waiting{flex-shrink:0}
+}
 .lab-machine-info-group{margin-block:1.2rem;padding-block-start:.75rem;border-block-start:1px solid var(--line)}
 .lab-machine-info-group>h2,.lab-practice-label{display:block;margin:0 0 .65rem;color:var(--head);font:16px/1.5 'Space Mono',monospace}
 .lab-milestones+section.console,.lab-milestones+.terminal-stage{margin-block-start:5px}

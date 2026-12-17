@@ -83,21 +83,50 @@ test('CKA · el primer clic disponible prepara el examen y un fallo deja acceso 
  await expect(page.locator('#exam-finish')).toBeVisible();
 });
 
+for(const viewport of ['escritorio','@mobile'])test('Detalles se abre en el flujo, admite teclado y conserva la terminal · '+viewport,async({page})=>{
+ for(const path of ['/laboratorios/linux-real/','/laboratorios/docker-real/','/laboratorios/kubernetes-real/debian/examen.html','/laboratorios/kubernetes-real/']){
+  await page.goto(path);
+  if(path.endsWith('kubernetes-real/'))await page.locator('#enter-lab').click();
+  const bar=page.locator('.lab-milestones'),summary=bar.locator('summary');
+  await expect(summary).toBeVisible();
+  const height=await bar.evaluate(el=>el.offsetHeight);
+  await summary.focus();await page.keyboard.press('Enter');
+  await expect(bar.locator('details')).toHaveAttribute('open','');
+  const geometry=await bar.evaluate(el=>{
+   const log=el.querySelector('.lab-milestones-details').getBoundingClientRect();
+   return {height:el.offsetHeight,limit:innerHeight*.28,details:log.height,
+    below:log.top>=el.querySelector('progress').getBoundingClientRect().bottom,
+    inside:log.bottom<=el.getBoundingClientRect().bottom+1,overflow:document.documentElement.scrollWidth>innerWidth+1};
+  });
+  expect(geometry.height).toBeGreaterThan(height);
+  expect(geometry.details).toBeLessThanOrEqual(geometry.limit);
+  expect(geometry).toMatchObject({below:true,inside:true,overflow:false});
+  await page.keyboard.press('Tab');await expect(bar.locator('ol')).toBeFocused();
+  await page.keyboard.press('Escape');await expect(summary).toBeFocused();
+  await expect(bar.locator('details')).not.toHaveAttribute('open');
+  await expect(page.locator('.site-header a[href="/proyectos.html"]')).toHaveCount(1);
+  await expect(page.locator('body > .site-app-shell > .site-footer')).toBeVisible();
+ }
+});
+
 test('CKA · la barra sigue visible mientras se guarda el primer estado',async({page})=>{
  await page.route('**/debian/examen-cka-ui.mjs*',route=>route.fulfill({contentType:'text/javascript',body:`
   document.querySelector('#cluster-status').textContent='Abriendo el simulacro…';
   document.querySelector('#save-exam').disabled=true;
   globalThis.kubeDebianClusterReady=true;
-  const idleConsole={window:{kubeDebianSnapshot:{terminalOpened:true,idle:true}}};
+  const idleConsole={window:{kubeDebianSnapshot:{terminalOpened:true,idle:false}}};
   globalThis.kubeDebianClusterNodes=new Map([['controlplane',idleConsole],['worker1',idleConsole]]);
   globalThis.ckaExam={attempt:{}};
  `}));
  await page.goto('/laboratorios/kubernetes-real/debian/examen.html');
- const progress=page.getByRole('progressbar',{name:'Guardando el primer estado del intento'});
+ const progress=page.getByRole('progressbar',{name:'Progreso del arranque'});
  await expect(progress).toBeVisible();
- await expect(progress).not.toHaveAttribute('value');
+ await expect(progress).not.toHaveAttribute('value','100');
+ await page.evaluate(()=>{for(const node of kubeDebianClusterNodes.values())node.window.kubeDebianSnapshot.idle=true;});
+ await expect(progress).toHaveAttribute('value','100');
+ await expect(page.locator('.lab-milestones')).toContainText('Guardando el intento inicial');
  await page.locator('#save-exam').evaluate(button=>{button.disabled=false;});
- await expect(progress).toBeHidden();
+ await expect(progress).toHaveCount(1);
 });
 
 test('Linux · el examen muestra el progreso de su consola antes de enseñar las preguntas @mobile',async({page})=>{
@@ -105,7 +134,7 @@ test('Linux · el examen muestra el progreso de su consola antes de enseñar las
   contentType:'text/html',body:`<script>
    const send=(kind,text)=>parent.postMessage({kind:'s2ktux-exam-'+kind,text,attempt:new URLSearchParams(location.search).get('exam')},location.origin);
    send('startup','Recuperando Linux: 38 %');
-   send('startup-log','Registro del arranque guardado · [ 0.000000] Linux version real');
+   send('startup-log','[ 0.000000] Linux version real');
    addEventListener('message',({data})=>send(data));
   </script>`,
  }));
@@ -114,7 +143,7 @@ test('Linux · el examen muestra el progreso de su consola antes de enseñar las
  const progress=page.getByRole('progressbar');
  await expect(progress).toHaveAttribute('value','9');
  await page.locator('.lab-milestones summary').click();
- await expect(page.locator('.lab-milestones-log')).toContainText('Máquina 1 · Registro del arranque guardado · [ 0.000000] Linux version real');
+ await expect(page.locator('.lab-milestones-log li').filter({hasText:'Linux version real'}).locator('strong')).toHaveText('M1 · Linux');
  await expect(page.locator('body > .site-app-shell > .site-footer')).toBeVisible();
  await expect(page.locator('#exam-question-workspace')).toBeHidden();
  const frame=page.locator('#exam-machines iframe');
