@@ -4,6 +4,11 @@ import { createHash } from 'node:crypto';
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 const deployment = JSON.parse(read('laboratorios/linux-real/deployment.json'));
+// La entrada del menú conserva sus metadatos y la segunda habilita el examen incrustado.
+// Ambas deben servir la misma interfaz y cargar las mismas revisiones de CSS y JS.
+const practiceUI=name=>read('laboratorios/linux-real/'+name).split('<link rel="stylesheet" href="/fonts.css').at(1);
+assert.ok(practiceUI('index.html'));
+assert.equal(practiceUI('index.html'),practiceUI('v86-test.html'));
 assert.equal(deployment.replacesCurrentTerminal, true);
 assert.equal(deployment.imageSha256, '95d428c63c01967ef44e573955c3f05d25fb6fa7db363584551b3754851f7c97');
 assert.deepEqual(deployment.modifications.map(item => item.path).sort(), ['CHULETA_LINUX_REAL.html', 'GUIA_CURSO_LABORATORIO.html', 'PRACTICAS_V86.html', 'index.html', 'licencias/LEEME.html', 'licencias/LEEME.md', 'v86-check-runner.mjs', 'v86-course-exercises.mjs', 'v86-exercise-panel.mjs', 'v86-exercises.mjs', 'v86-extra-exercises.mjs', 'v86-sessions.mjs', 'v86-test.html', 'v86-test.mjs']);

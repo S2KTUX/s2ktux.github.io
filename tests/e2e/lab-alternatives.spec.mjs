@@ -47,7 +47,7 @@ for(const [path,mode,count] of [['/laboratorios/docker-real/','docker',15],['/la
   const link=page.locator('a[href="/terminal.html?mode='+mode+'&enter=1"]');
   await expect(link).toHaveCount(1);await expect(link).toBeVisible();
   expect(await link.evaluate(node=>parseFloat(getComputedStyle(node.closest('.lab-information')).fontSize))).toBeLessThanOrEqual(12);
-  if(mode==='docker')await expect(page.getByRole('complementary',{name:'Notas importantes'})).toContainText('32 bits');
+  if(mode==='docker')await expect(page.getByRole('complementary',{name:'Información de la máquina',exact:true})).toContainText('32 bits');
   expect(await link.getAttribute('target')).toBeNull();const pages=page.context().pages().length;
   await expect(page.locator('main')).not.toContainText('Los ejercicios comunes comparten enunciado');
   await link.click();const alternative=page;

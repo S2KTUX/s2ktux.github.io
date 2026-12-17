@@ -1,5 +1,5 @@
 {
-  "version": "3.18",
+  "version": "3.19",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -29,7 +29,7 @@
     {
       "id": "interfaz-laboratorios-compacta",
       "tema": "Laboratorios",
-      "texto": "Completar la interfaz compartida de las terminales, con el arranque por hitos, la guía al entrar y el aviso solo si se va a salir con cambios pendientes. Verificar los exámenes y la pantalla móvil con sus guardados."
+      "texto": "Llevar el detalle de arranque al CKA real y comprobar su consola desde el primer intento. Ajustar el aviso de salida de Kubernetes para que aparezca cuando queden cambios sin guardar."
     },
     {
       "id": "imagen-ligera",
@@ -68,6 +68,16 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.19",
+      "fecha": "2026-12-17",
+      "resumen": "Puedes ver qué está haciendo la máquina al arrancar, justo encima de la terminal.",
+      "cambios": [
+        "Detalles muestra las operaciones de arranque y el tiempo que llevan. En Linux incluye registros del sistema y separa los que se recuperan de un arranque anterior. Docker indica qué archivos ha comprobado y cuándo responde el servicio.",
+        "Las prácticas quedan aparte de la información de la máquina. En el examen Linux vuelve a verse el pie de página y las dos máquinas comparten un solo indicador.",
+        "En las prácticas de Kubernetes puedes cambiar al simulador mientras arranca la máquina real. El último guardado se conserva."
+      ]
+    },
     {
       "version": "3.18",
       "fecha": "2026-12-15",

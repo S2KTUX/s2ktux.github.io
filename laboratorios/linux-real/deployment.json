@@ -3,25 +3,25 @@
   "imageSha256": "95d428c63c01967ef44e573955c3f05d25fb6fa7db363584551b3754851f7c97",
   "originalFileCount": 1501,
   "originalBytes": 715816799,
-  "verifiedPackageBytes": 715712993,
+  "verifiedPackageBytes": 715712945,
   "modifications": [
     {
       "path": "index.html",
       "before": "4bfc8891ba06a56294a617a077e2f23efcc577b03a8e1c69189a19b26789aa2f",
-      "sha256": "4a88538c884e63e2a3e27773e3cf0ad85f6776e58c8319c16d01880c4859e129",
-      "bytes": 6061
+      "sha256": "e1642ccff030cf146330fe5df567050c1368bfab0fe4f58f011601bf8c0c5e17",
+      "bytes": 5996
     },
     {
       "path": "v86-test.html",
       "before": "ebe0f96af6baeb2a084f2b0e8885ce543d4fd7de881b21a7ea921bbf4874e16d",
-      "sha256": "befd0414b40f93d583a55a51a1868d21af52789a3b3f9e829e07544f19a9bc88",
-      "bytes": 5771
+      "sha256": "8e5b1d93509e216e077e517416b83dcbe11910474a292144a890a36545ccefb9",
+      "bytes": 5706
     },
     {
       "path": "v86-test.mjs",
       "before": "19daeca171274eacbdd2b4d982aaf678dd9db0baeb42d00c68b08593b722475b",
-      "sha256": "aaef6efaf5df2e27ef4ed049db212328e0b4ff20595440148a97043d64f7abc2",
-      "bytes": 32738
+      "sha256": "71a15ff0abeff6cdb2edce44c7bcb8875e1cd3cc74848ae7f0b4b71062aa3137",
+      "bytes": 34826
     },
     {
       "path": "v86-exercise-panel.mjs",
@@ -98,8 +98,8 @@
     },
     {
       "path": "linux-real.css",
-      "sha256": "3b33fab667ecb689ebc6c4c4d72a57ca9be9627d3478dfe8cd9a2028327f6250",
-      "bytes": 5832
+      "sha256": "6274c83763deeefdec56e994b8e84ead13e73349c71ccb604466b690a53fdaa9",
+      "bytes": 5783
     },
     {
       "path": "v86-clipboard.mjs",
@@ -113,13 +113,13 @@
     },
     {
       "path": "examen.html",
-      "sha256": "b3aa9b45a1685bc28d0456f2b160d86b23308b607e3d2be89384939276ff0138",
-      "bytes": 5389
+      "sha256": "4810d14965d5ef8f07cff2dc2d024204ad1ac1bca1f78ff8cf15537ba123c161",
+      "bytes": 5503
     },
     {
       "path": "v86-exam.mjs",
-      "sha256": "e0aa22565a5861102684d03dcba40f117c3369d2b8121f9e7751838b52a83fe7",
-      "bytes": 19805
+      "sha256": "acc1e2a0f6f191fed91046dbab60925e6d26ce61e31fc01848ec8691030171d1",
+      "bytes": 20097
     },
     {
       "path": "v86-exam-data.mjs",

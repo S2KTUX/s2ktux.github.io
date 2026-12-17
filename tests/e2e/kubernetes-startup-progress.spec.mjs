@@ -12,6 +12,7 @@ test('el indicador de práctica mantiene los hitos alcanzados y espera a la term
  await expect(bar).toBeVisible();
  await expect(bar).toHaveAttribute('value','0');
  await setStatus(page,'Recuperando cka-cp1…');
+ for(let n=0;n<36;n++)await setStatus(page,'Descargando base preparada… '+n+' %');
  await setStatus(page,'Descargando base preparada… 36 %');
  await expect(bar).toHaveAttribute('value','9');
  await setStatus(page,'Descargando base preparada… 100 %');
@@ -22,6 +23,14 @@ test('el indicador de práctica mantiene los hitos alcanzados y espera a la term
  await expect(bar).toHaveAttribute('value','50');
  await setStatus(page,'Esperar a que la API y los nodos recuperados estén disponibles…');
  await expect(bar).toHaveAttribute('value','50');
+  const top=await page.locator('#nodes').evaluate(node=>node.getBoundingClientRect().top);
+  await page.locator('.lab-milestones summary').click();
+  await expect(page.locator('.lab-milestones ol')).toContainText('Esperar a que la API y los nodos recuperados estén disponibles');
+  await expect(page.locator('.lab-milestones li').filter({hasText:'Descargando base preparada'})).toHaveCount(1);
+  await expect(page.locator('.lab-milestones li').filter({hasText:'Recuperando cka-cp1'})).toHaveCount(1);
+  expect(await page.locator('#nodes').evaluate(node=>node.getBoundingClientRect().top)).toBe(top);
+  await expect(page.locator('.lab-milestones .lab-milestones-waiting')).toContainText('Tiempo en esta fase');
+  await page.keyboard.press('Escape');
  await page.evaluate(()=>{
   globalThis.kubeDebianClusterReady=true;
   globalThis.kubeDebianClusterNodes.set('controlplane',{window:{kubeDebianSnapshot:{terminalOpened:false,idle:false}}});
