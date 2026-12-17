@@ -25,7 +25,11 @@ function update(){
   interval=setInterval(update,350);
  }
  if(!active||failed)return;
- if(message!==lastMessage){lastMessage=message;view.detail(message);}
+ const download=/^(Descargando (?:la )?base.*?)\s*(\d+)\s*%$/.exec(message);
+ if(message!==lastMessage){
+  lastMessage=message;
+  if(!download)view.detail(message);
+ }
  const stages=globalThis.kubeDebianClusterStages||[];
  while(seenStages<stages.length){
   const stage=stages[seenStages++];
@@ -46,8 +50,7 @@ function update(){
   stop();
   return;
  }
- const download=/^Descargando (?:la )?base.*?(\d+)\s*%$/.exec(message);
- if(download)view.transfer(Number(download[1]),100,'Descargando los archivos del laboratorio…');
+ if(download)view.transfer(Number(download[2]),100,download[1]);
  else if(message.startsWith('Verificando'))view.reach(1,message);
  else if(/^cka-[\w-]+\s*·/.test(message)){
   if(/systemd es PID 1|containerd responde/.test(message)||nodes.some(({window})=>window.kubeDebianReady))view.reach(2,message);
