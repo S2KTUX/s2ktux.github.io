@@ -22,15 +22,37 @@ export function examSetupCommand(attempt,node){
     'cat /proc/sys/kernel/random/boot_id > /var/lib/s2ktux-exam/initial-boot-id',
   ];
   if(node==='1')lines.push(
-    'systemctl disable --now cron autofs chrony',
+    // Aplazar la recarga de systemd hasta instalar la consola de evaluación.
+    // Evita repetir la sincronización SysV de unidades que ya están deshabilitadas.
+    `set --
+for unit in cron autofs chrony apache2; do
+  if [ "$(systemctl show "$unit.service" -p UnitFileState --value)" != disabled ] || ls /etc/rc[2345].d/S[0-9][0-9]"$unit" >/dev/null 2>&1; then
+    set -- "$@" "$unit.service"
+  fi
+done
+if [ "$#" -gt 0 ]; then systemctl --no-reload disable "$@"; fi`,
+    'systemctl stop cron autofs chrony',
     // Un fallo real de bind de Apache bajo SELinux; no se modifica el HTML.
     'find /var/www/html -type f -exec sha256sum {} + > /var/lib/s2ktux-exam/web-files.sha256',
     "sed -i 's/^Listen 80$/Listen 82/' /etc/apache2/ports.conf",
     "sed -i 's/<VirtualHost \*:80>/<VirtualHost *:82>/' /etc/apache2/sites-available/000-default.conf",
     'restorecon /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf',
     waitForFirewall,
-    'firewall-cmd --permanent --add-port=82/tcp','firewall-cmd --reload',
-    'systemctl disable apache2','systemctl restart apache2 || true',
+    // Misma zona predeterminada y mismo puerto que firewall-cmd. Usar la
+    // interfaz de firewalld ya cargada y conservar el cliente como alternativa.
+    `(
+  service=org.fedoraproject.FirewallD1
+  path=/org/fedoraproject/FirewallD1
+  fw(){ busctl --system call "$service" "$@"; }
+  zone=$(fw "$path" "$service" getDefaultZone) || exit 1
+  zone=\${zone#'s "'}; zone=\${zone%'"'}
+  config=$(fw "$path/config" "$service.config" getZoneByName s "$zone") || exit 1
+  config=\${config#'o "'}; config=\${config%'"'}
+  fw "$config" "$service.config.zone" addPort ss 82 tcp &&
+  fw "$path" "$service" reload &&
+  test "$(fw "$path" "$service.zone" queryPort sss "$zone" 82 tcp)" = 'b true'
+) || { firewall-cmd --permanent --add-port=82/tcp && firewall-cmd --reload; }`,
+    'systemctl restart apache2 || true',
     // No IP inicial: el alumno debe configurar NetworkManager.
     'nmcli -t -f UUID,TYPE con show | while IFS=: read -r uuid type; do test "$type" != 802-3-ethernet || nmcli con delete "$uuid"; done',
     'ip addr flush dev eth0',
