@@ -13,6 +13,11 @@ const transport=files.map(file=>file.path==='debian/multinodo.mjs'?{
 }:file);
 transport.push({path:'debian/fabrica-ha-compacta.mjs',source:'transporte de los mismos bytes'});
 assert.equal(revisionPreparacion(transport,profile),hash,'Cambiar el transporte exacto de HA conserva la preparación de estudio');
+const resume=files.map(file=>file.path==='debian/multinodo.mjs'?{
+ ...file,source:'// Inicio consulta de sesión de estudio\nif(saved&&!examRuntime)consultar();\n// Fin consulta de sesión de estudio\n'+file.source
+}:file);
+assert.equal(revisionPreparacion(resume,profile),hash,'Consultar una sesión personal no altera la base limpia');
+assert.notEqual(revisionPreparacion(resume.map(f=>({...f,source:f.source.replace("boot='real'","boot='nuevo'")})),profile),hash,'Una modificación del arranque sigue invalidando la base');
 const examConsole=[...files,{path:'debian/cliente.mjs',source:'arranque nativo\n'}];
 const examWithTransport=[...files,{path:'debian/cliente.mjs',source:'arranque nativo\n// Inicio perfil interactivo del examen\nexportar ajuste después de abrir la consola\n// Fin perfil interactivo del examen\n'}];
 assert.equal(revisionPreparacion(examWithTransport,profile),revisionPreparacion(examConsole,profile),'El transporte de la consola del examen conserva la revisión de la base');

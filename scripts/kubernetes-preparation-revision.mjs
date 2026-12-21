@@ -23,6 +23,9 @@ export function revisionPreparacion(files,{policies,materials}){
   // El transporte compacto recompone los mismos bytes de HA. El perfil y
   // las recetas que construyen otras bases no dependen de cómo se descargan.
   if(path==='debian/multinodo.mjs'||path==='debian/cliente.mjs')source=source.replace(/^[ \t]*\/\/ Inicio transporte HA\n[\s\S]*?^[ \t]*\/\/ Fin transporte HA\n/gm,'');
+  // Estas lecturas solo ocurren al reabrir una sesión personal, después
+  // de descartar las bases limpias. No forman parte de su construcción.
+  if(path==='debian/multinodo.mjs')source=source.replace(/^[ \t]*\/\/ Inicio consulta de sesión de estudio\n[\s\S]*?^[ \t]*\/\/ Fin consulta de sesión de estudio\n/gm,'');
   // La detección interactiva solo se ejecuta después de abrir la consola.
   // La preparación y la captura siguen usando el mismo detector de arranque.
   if(path==='debian/cliente.mjs'||path==='debian/estado-consola.mjs')source=source.replace(/^[ \t]*\/\/ Inicio prompt interactivo\n[\s\S]*?^[ \t]*\/\/ Fin prompt interactivo\n/gm,'');

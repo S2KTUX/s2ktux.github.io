@@ -228,6 +228,26 @@ start.onclick=async()=>{
     }
    }
    catch{
+    // Inicio consulta de sesión de estudio
+    if(saved&&!examRuntime&&!scenario?.ha&&!scenario?.manual){
+     // La primera consulta puede vencer al reanudar las VM. No reparar ni
+     // reiniciar nada: el alumno puede haber dejado nodos caídos a propósito.
+     const probe=`set -eu
+ready=$(kubectl get --raw=/readyz --request-timeout=20s)
+test "$ready" = ok
+nodes=$(kubectl get nodes -o json --request-timeout=20s)
+printf '%s\\n' "$nodes" | jq -se 'length==1 and (.[0].items | length==${nodes.size} and all(.[]; any(.status.conditions[]; .type=="Ready" and .status=="True")))' >/dev/null`;
+     for(let retry=1;retry<=2;retry++){
+      if(!nodes.get('controlplane').window.kubeDebianSnapshot?.idle)break;
+      try{
+       await phase('controlplane','Volver a consultar la API y los nodos recuperados ('+retry+'/2)',probe,55000);
+       kubeDebianClusterReady=true;
+       status.textContent='Clúster guardado recuperado. Tus cambios se conservan.';
+       return;
+      }catch{ /* Conservar la sesión incluso si la API sigue sin responder. */ }
+     }
+    }
+    // Fin consulta de sesión de estudio
     if(cleanBase&&scenario?.ha){initialized=false;fail(Error('La base HA se ha recuperado, pero sus APIs todavía no están disponibles; la copia verificada se conserva'));}
     else if(cleanBase){initialized=false;kubeDebianClusterReady=false;try{sessionStorage.setItem(preparedExam?failedExamKey:failedPublishedKey,'1');}catch{}try{await (preparedExam?examCleanBases:cleanBases).resetCluster(cleanBase.sha256);}catch(error){console.warn('No se ha retirado la base inválida:',error.message);}status.textContent=examRuntime?'La entrada rápida no ha superado la comprobación. Recarga para preparar una base nueva.':'La entrada rápida no ha superado la comprobación. Pulsa Reset para preparar una base nueva; tus sesiones guardadas no se han modificado.';}
     else status.textContent='Sesión recuperada. Revisa el clúster desde sus terminales; no se han reparado tus cambios.';

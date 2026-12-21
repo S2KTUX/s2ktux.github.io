@@ -43,9 +43,15 @@ function update(){
  }
  const nodes=[...(globalThis.kubeDebianClusterNodes?.values()||[])];
  const consolesOpen=nodes.length>0&&nodes.every(({window})=>window.kubeDebianSnapshot?.terminalOpened&&window.kubeDebianSnapshot.idle);
+ if(globalThis.kubeDebianClusterRecovered&&nodes.length&&nodes.every(({window})=>window.kubeDebianSnapshot?.terminalOpened)&&!globalThis.kubeDebianClusterReady){
+  view.fail('Sesión recuperada. No se pudo confirmar la API. Puedes consultar el clúster en las terminales con kubectl get nodes.');
+  ended=true;
+  stop();
+  return;
+ }
  const manual=globalThis.kubeDebianClusterProfile?.scenarioId==='montaje-cluster';
  if(consolesOpen&&(globalThis.kubeDebianClusterReady||manual)){
-  view.ready('Laboratorio disponible.');
+  view.ready(message.startsWith('Sesión recuperada con nodos no disponibles')?message:'Laboratorio disponible.');
   ended=true;
   stop();
   return;
