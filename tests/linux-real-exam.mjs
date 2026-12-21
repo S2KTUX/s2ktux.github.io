@@ -1,3 +1,4 @@
+import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {examQuestions,scoreQuestion,EXAM_TOTAL,EXAM_PASS,EXAM_SECONDS} from '../laboratorios/linux-real/v86-exam-data.mjs';
@@ -13,6 +14,33 @@ const sessionControls=name=>readFileSync(new URL('../laboratorios/linux-real/'+n
 assert.ok(sessionControls('index.html'));
 assert.equal(sessionControls('index.html'),sessionControls('v86-test.html'));
 const task=number=>examQuestions.find(q=>q.number===number);
+// Ejecutar el script de la pregunta 10 sin consultar servicios del equipo.
+// Tras la primera espera, la fuente aparece en estado ?. Sigue siendo válida.
+const sourceCheck=task(10).checks[2];
+assert.equal(sourceCheck[2],65);
+assert.match(sourceCheck[1],/^timeout 60 /);
+for(const [state,unit,configured,proc,listed,expected] of [
+ ['inactive','disabled',1,1,0,1],
+ ['inactive','disabled',1,1,1,0],
+ ['active','enabled',0,0,0,0],
+ ['activating','enabled',1,1,0,0],
+ ['inactive','disabled',0,1,0,0],
+ ['inactive','disabled',1,0,0,0],
+ ['inactive','disabled',1,2,0,0],
+ ['inactive','enabled',1,1,0,0],
+]){
+ const script=`
+ timeout(){ (eval "$4"); }
+ sleep(){ waited=1; }
+ chronyc(){ if [ "${listed}" = 1 ] || [ "$waited" = 1 ]; then echo '^? 10.42.0.11 0'; else echo '^* 10.42.0.110 0'; fi; }
+ systemctl(){ if [ "$4" = ActiveState ]; then echo ${state}; else echo ${unit}; fi; }
+ pgrep(){ return ${proc}; }
+ grep(){ if [ "$1" = -Eiq ]; then return ${configured}; fi; command grep "$@"; }
+ ${sourceCheck[1]}`;
+ const result=spawnSync('bash',['-c',script],{encoding:'utf8',timeout:3000});
+ assert.equal(result.status,expected,JSON.stringify({state,unit,configured,proc,listed,error:result.stderr}));
+}
+
 assert.match(task(1).goal,/puerta de enlace 10\.42\.0\.11/);
 assert.doesNotMatch(task(1).goal,/MAC/);
 assert.match(task(3).goal,/puerto 82/);
@@ -80,7 +108,7 @@ assert.match(buildProbe(q,nonce),/base64 -w0/);
 assert.throws(()=>parseProbe(q,nonce,output.replace(`__LAB_${nonce}_0=0`,`__LAB_${nonce}_0=124`)));
 assert.throws(()=>parseProbe(q,nonce,output.replace(/__LAB_[a-f0-9]{24}_OBS0=[^\n]+\n/,'')));
 const guest=readFileSync(new URL('../laboratorios/linux-real/v86-test.mjs',import.meta.url),'utf8');
-assert.match(guest,/v86-exam-setup\.mjs\?v=20261020-aprendizaje/,'Renovar la caché de la preparación de examen');
+assert.match(guest,/v86-exam-setup\.mjs\?v=20261221-servicios/,'Renovar la caché de la preparación de examen');
 assert.match(guest,/v86-guest-console\.mjs\?v=20261215-guia/,'La consola debe cargar la revisión con la guía de Linux');
 assert.match(guest,/examMode\?undefined:nodeName==='2'\?'s2ktux-lab-2':'s2ktux-lab'/,'No renombrar las máquinas del examen');
 assert.match(guest,/examConsole\.run\(exercise\)/,'El corrector no utiliza la consola del alumno');

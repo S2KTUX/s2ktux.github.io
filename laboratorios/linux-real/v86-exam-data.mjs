@@ -67,7 +67,22 @@ def message(command):
 r=subprocess.run(['crontab','-u','natasha','-l'],capture_output=True,text=True)
 assert r.returncode==0 and any(len(f)==6 and f[:5]==['*']*5 and message(f[5]) for f in (line.split(None,5) for line in r.stdout.splitlines()))`);
 const chronyServer=String.raw`grep -Eiq '^[[:space:]]*server[[:space:]]+10\.42\.0\.11([[:space:]]|$)' /etc/chrony/chrony.conf /etc/chrony/conf.d/*.conf 2>/dev/null`;
-const chronySource='timeout 60 /bin/sh -c '+shellQuote("while :; do if chronyc -n sources | grep -Eq '^[[:space:]]*[#=^][*+?x~-][[:space:]]+10[.]42[.]0[.]11([[:space:]]|$)'; then exit 0; fi; sleep 1; done")+' || exit 1';
+// Tras el reinicio, un servicio inactivo y deshabilitado sin configuración
+// ni proceso no está convergiendo. Consultar primero por si funciona fuera
+// de systemd y mantener los 60 s si hay una fuente configurada o alguna duda.
+const chronySource='timeout 60 /bin/sh -c '+shellQuote(`while :; do
+  if chronyc -n sources | grep -Eq '^[[:space:]]*[#=^][*+?x~-][[:space:]]+10[.]42[.]0[.]11([[:space:]]|$)'; then exit 0; fi
+  if [ -z "$consultado" ]; then
+    consultado=1
+    if ! ${chronyServer} &&
+       [ "$(systemctl show chrony.service -p ActiveState --value)" = inactive ] &&
+       [ "$(systemctl show chrony.service -p UnitFileState --value)" = disabled ]; then
+      pgrep -x chronyd >/dev/null
+      if [ "$?" = 1 ]; then exit 1; fi
+    fi
+  fi
+  sleep 1
+done`)+' || exit 1';
 const unitForContainer=`pid=$(podman inspect -f '{{.State.ConmonPid}}' mycontainer) && test "$pid" -gt 0 && unit=$(sed -n 's|.*/\\([^/]*\\.service\\)\\(/.*\\)\\?$|\\1|p' /proc/$pid/cgroup | tail -n 1) && test -n "$unit"`;
 
 export const examQuestions=[
