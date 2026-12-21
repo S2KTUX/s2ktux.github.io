@@ -44,6 +44,30 @@ test('el indicador de práctica mantiene los hitos alcanzados y espera a la term
  await expect(page.locator('.lab-milestones a')).toHaveCount(0);
 });
 
+for(const ok of [true,false])test('reabrir práctica · la barra termina con API '+(ok?'disponible':'sin confirmar'),async({page})=>{
+ await page.goto(root+'multinodo.html');
+ await page.locator('#enter-lab').click();
+ await expect(page.locator('#start-cluster')).toBeEnabled();
+ await setStatus(page,'Recuperando cka-cp1…');
+ await page.evaluate(()=>{
+  globalThis.kubeDebianClusterRecovered=true;
+  globalThis.kubeDebianClusterReady=false;
+  for(const id of ['controlplane','worker1'])kubeDebianClusterNodes.set(id,{window:{kubeDebianSnapshot:{terminalOpened:false,idle:true}}});
+ });
+ await setStatus(page,'Volver a consultar la API y los nodos recuperados (1/2)…');
+ await expect(page.locator(panel)).not.toHaveAttribute('data-state','failed');
+ await page.evaluate(ok=>{
+  globalThis.kubeDebianClusterReady=ok;
+  for(const node of kubeDebianClusterNodes.values())node.window.kubeDebianSnapshot.terminalOpened=true;
+ },ok);
+ await expect(page.locator(panel)).toHaveAttribute('data-state',ok?'ready':'failed');
+ if(ok)await expect(page.getByRole('progressbar')).toHaveAttribute('value','100');
+ else{
+  await expect(page.getByRole('progressbar')).not.toHaveAttribute('value','100');
+  await expect(page.locator(panel)).toContainText('kubectl get nodes');
+ }
+});
+
 test('el indicador móvil del examen ofrece reintento y simulación al fallar @mobile',async({page})=>{
  page.on('dialog',dialog=>dialog.accept());
  await page.goto(root+'examen.html?lang=en');

@@ -1,5 +1,5 @@
 {
-  "version": "3.19",
+  "version": "3.20",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -68,6 +68,15 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.20",
+      "fecha": "2026-12-21",
+      "resumen": "Al recuperar una práctica de Kubernetes, si la API tarda en responder, el laboratorio vuelve a comprobarla.",
+      "cambios": [
+        "Al volver a abrir el nivel, puedes recuperar tu sesión con Iniciar laboratorio. Si la primera consulta falla, repetimos la comprobación de la API y de los nodos hasta dos veces.",
+        "Si la API sigue sin responder, la barra deja de esperar y te indica cómo comprobar los nodos desde la terminal. Se conservan tus cambios, incluso si estabas practicando con un nodo caído."
+      ]
+    },
     {
       "version": "3.19",
       "fecha": "2026-12-17",
