@@ -8575,6 +8575,7 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
     return false;
   };
   const SHELL_BUILTINS = new Set([
+    "bienvenida",
     "help",
     "clear",
     "reset",
@@ -9448,6 +9449,10 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
         });
         await applyDockerWorkerResult(result);
       }
+      return;
+    }
+    if (name === 'bienvenida') {
+      outMany(guide(MODE,{simulated:true}));
       return;
     }
     if (typeof runtimeCommands[name] === "function") {
@@ -18157,6 +18162,7 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
   }
 
   const COMMON_CMDS = [
+    "bienvenida",
     "help",
     "clear",
     "reset",
@@ -18774,7 +18780,7 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
     const rb = document.querySelector("#term-reboot");
     if (rb)
       rb.addEventListener("click", () => {
-        if (!grubState && !booting) {
+        if (!grubState && !booting && confirm("¿Reiniciar el simulador para entrar en GRUB? Se cerrará la sesión actual.")) {
           startGrub();
         }
         input.focus();
@@ -18784,7 +18790,7 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
     const rm = document.querySelector("#term-rebootm");
     if (rm)
       rm.addEventListener("click", () => {
-        if (!grubState && !booting) {
+        if (!grubState && !booting && confirm("¿Reiniciar la máquina simulada? Se detendrán los procesos en ejecución.")) {
           rebootMachine();
         }
         input.focus();
@@ -18797,25 +18803,10 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
   }
   {
     const rs = document.querySelector("#term-reset");
-    let resetArmed = false,
-      resetArmTimer = null;
-    const resetLabel = rs ? rs.textContent : "";
     if (rs)
       rs.addEventListener("click", () => {
         if (booting) return;
-        if (!resetArmed) {
-          resetArmed = true;
-          rs.textContent = "⚠ Confirmar borrado";
-          rs.style.color = "#c0392b";
-          resetArmTimer = setTimeout(() => {
-            resetArmed = false;
-            rs.textContent = resetLabel;
-            rs.style.color = "var(--head)";
-          }, 4000);
-          return;
-        }
-        clearTimeout(resetArmTimer);
-        resetArmed = false;
+        if (!confirm("¿Restablecer el simulador? Se perderán los cambios de esta práctica.")) return;
         if (LIGHT) return resetLight();
         booting = true;
         recovery = null;
@@ -18908,7 +18899,7 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
   }, 100);
 
   // ---------------- prácticas guiadas (propiedad del runtime elegido) ----------------
-  const {mountSimulatedLayout}=await import('./laboratorios/simulated-lab-ui.mjs');
+  const {mountSimulatedLayout,guide}=await import('./laboratorios/simulated-lab-ui.mjs');
   const welcome = mountSimulatedLayout(MODE,{light:LIGHT});
   for(const text of [welcome].flat().filter(Boolean)){
     const line=document.createElement('div');

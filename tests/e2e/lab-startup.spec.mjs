@@ -176,28 +176,23 @@ for(const [path,panel,ready] of [
  await expect(page.locator(panel)).toBeHidden();
 });
 
-for(const [mode,command] of [['docker','docker images'],['kubernetes','kubectl get nodes']]){
- test('El simulador '+mode+' escribe una pista junto al primer prompt',async({page})=>{
+for(const [mode,hint] of [['docker','docker network ls'],['kubernetes','kubectl get services'],['linux','grep root /etc/passwd']]){
+ test('Simulador '+mode+' · bienvenida bajo demanda y Reset cancelable',async({page})=>{
   await page.goto('/terminal.html?mode='+mode+'&enter=1');
   await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
   const rows=page.locator('#term-xterm .xterm-rows');
-  await expect(rows).toContainText('Simulador · Escribe '+command);
+  await expect(rows).toContainText('Escribe bienvenida');
+  await expect(rows).not.toContainText(hint);
   await expect(page.locator('.lab-environment')).toHaveText('Simulador');
+  const input=page.locator('#term-xterm .xterm-helper-textarea');
+  await input.pressSequentially('bienvenida');
+  await input.press('Enter');
+  await expect(rows).toContainText(hint);
+  page.once('dialog',d=>d.dismiss());
+  await page.locator('#term-reset').click();
+  await expect(rows).toContainText(hint);
+  await input.pressSequentially('echo CONSERVADO');
+  await input.press('Enter');
+  await expect(rows).toContainText(/CONSERVADO\s*CONSERVADO/);
  });
 }
-
-test('Linux simulado · la guía precede al prompt y vuelve a aparecer con bienvenida',async({page})=>{
- await page.goto('/terminal.html?mode=linux&enter=1');
- await page.waitForFunction(()=>document.documentElement.dataset.terminalReady==='true');
- const rows=page.locator('#term-xterm .xterm-rows');
- const title='Bienvenido a Linux · Simulador';
- await expect(rows).toContainText(title);
- await expect(rows).toContainText('más limitadas que en Debian');
- const input=page.locator('#term-xterm .xterm-helper-textarea');
- await input.pressSequentially('bienvenida');
- await input.press('Enter');
- await expect(rows.getByText(title,{exact:true})).toHaveCount(2);
- await input.pressSequentially('ls -la');
- await input.press('Enter');
- await expect(rows).toContainText(/total \d+/);
-});

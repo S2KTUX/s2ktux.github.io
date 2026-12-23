@@ -15,7 +15,7 @@ import {renderPracticeResult} from '../practice-feedback.mjs?v=20261204-diagnost
 import {showLabIdentity,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
 import {mountLabMilestones} from '../lab-milestones.mjs?v=20261217-registro';
 import {guardLabLeave} from '../lab-leave.mjs';
-import {dockerCommands} from '../lab-command-welcome.mjs';
+import {installGuide} from '../lab-command-welcome.mjs?v=20261223';
 const start=document.querySelector('#start'),save=document.querySelector('#save'),reset=document.querySelector('#reset'),status=document.querySelector('#status'),savedStatus=document.querySelector('#session-status');
 mountLabNotices(document.querySelector('main'));
 const terminalSection=document.querySelector('#terminal').closest('.console');
@@ -33,9 +33,14 @@ const clean=text=>text.replace(/\r/g,'').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'');
 const promptVisible=()=>/(?:^|\n)(\[[^\n@\]]+@[^\n\]]+ [^\n\]]*\][#$] )$/.exec(clean(dockerTranscript.slice(-1500)))?.[1];
 const atPrompt=()=>!typing&&promptVisible();
 globalThis.dockerTranscript='';globalThis.dockerErrors=[];globalThis.dockerShellReady=false;
-function fail(error){dockerErrors.push(error.message||String(error));status.textContent='No se pudo continuar: '+(error.message||error);startup.fail();vm?.stop();save.disabled=true;}
+function fail(error){dockerErrors.push(error.message||String(error));status.textContent='No se pudo continuar: '+(error.message||error)+(vm?'':' · Vuelve a pulsar Iniciar laboratorio. Tu guardado se conserva.');startup.fail();vm?.stop();save.disabled=true;}
 const display=text=>{visibleTranscript=(visibleTranscript+text).slice(-100000);terminal.write(text);};
-const checker=createDockerChecks(command=>vm.serial0_send(command),()=>!!vm&&!busy&&atPrompt(),display);
+const checker=createDockerChecks(command=>vm.serial0_send(command),()=>!!vm&&!busy&&atPrompt(),text=>{
+ // Las dos sondas devuelven un prompt propio. Conserva el primero de
+ // la consola hasta que la bienvenida lo sustituya, sin borrar historial.
+ if(initializing&&!dockerShellReady&&text==='\r\n'+promptVisible())return;
+ display(text);
+});
 class DockerBootDisk extends ChunkDisk{
  warming=new Map();
  restoreFactory=false;
@@ -85,17 +90,20 @@ function prepareSession(){
  const command=clock+'for n in $(seq 1 120); do test -S /var/run/docker.sock && docker version >/dev/null 2>&1 && { '+defaultTag+'exit 0; }; if [ "$n" = 1 ] || [ "$((n % 10))" = 0 ]; then printf "\\n'+prefix+'%s\\n" "$n" >/dev/tty; fi; sleep 1; done; exit 1';
  const result=checker.run({checks:[['Docker disponible',command,120]]},{progress:{prefix,onAttempt:n=>startup.detail(`Docker aún no responde a docker version · comprobación ${n}.`)}});
  busy=true;save.disabled=true;reset.disabled=true;status.textContent='Comprobando el socket y la respuesta de Docker…';
- result.then(r=>{
+ result.then(async r=>{
   if(!r.ok)throw Error('Docker no ha terminado de arrancar.');
   startup.detail('El socket está disponible y docker version confirma que el servicio responde.');
+  // Dos envíos separados para no saturar la entrada serie al restaurar la VM.
+  busy=false;
+  const guide=checker.run({checks:[['Guía de práctica',installGuide('docker'),15]]});
+  busy=true;
+  const available=(await guide).ok;
   globalThis.dockerShellReady=true;
   document.querySelector('#docker-practices').hidden=false;
   const prompt=promptVisible();
   if(prompt)writeLabWelcome(terminal,[
    'Entorno real · Docker en Debian',
-   'Prueba imágenes, contenedores y Compose en práctica libre o con un ejercicio.',
-   'Las imágenes de práctica ya están en la máquina. Docker Hub es opcional.',
-   ...dockerCommands,
+   available?'Prueba contenedores y Compose. Escribe bienvenida para ver ejemplos.':'Guía no disponible en esta consola.',
   ].join('\r\n'),prompt);
   status.textContent=record?'Sesión recuperada.':'Laboratorio disponible.';
  }).catch(e=>{dockerErrors.push(e.message);status.textContent=e.message;startup.fail();}).finally(()=>{busy=false;save.disabled=false;reset.disabled=false;syncPractice();if(dockerShellReady)startup.ready();});

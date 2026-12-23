@@ -61,6 +61,7 @@ export const ALL_DISPATCH_COMMANDS = [
   "gunzip",
   "gzip",
   "head",
+  "bienvenida",
   "help",
   "history",
   "host",
@@ -284,6 +285,7 @@ export const SAFE_COMMANDS = [
   "gunzip",
   "gzip",
   "head",
+  "bienvenida",
   "help",
   "history",
   "host",
@@ -465,6 +467,7 @@ const OVERRIDES = {
   "which": "which sh",
   "command": "command -v sh",
   "builtin": "builtin echo smoke",
+  "bienvenida": "bienvenida",
   "help": "help",
   "labhosts": "labhosts",
   "neofetch": "neofetch"
