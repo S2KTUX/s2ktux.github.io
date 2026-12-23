@@ -82,7 +82,7 @@ for(const mode of MODES){
 test('Linux · recuperación RHCSA 9 completa mediante GRUB',async({page})=>{
   const errors=captureRuntimeErrors(page);
   await openMode(page,'linux',{solved:false});
-  await page.locator('#term-reboot').click();
+  page.once('dialog',d=>d.accept());await page.locator('#term-reboot').click();
   await expect(page.locator('#term-body')).toContainText('GNU GRUB');
   await focusXterm(page);
   await page.keyboard.press('e');

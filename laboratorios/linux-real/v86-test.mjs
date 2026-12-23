@@ -9,7 +9,7 @@ import {examQuestions} from './v86-exam-data.mjs?v=20261221-chrony';
 import {createEthernetInternet} from './v86-ethernet-internet.mjs?v=20261020-aprendizaje';
 import {restartMachine} from './v86-restart.mjs?v=20261020-aprendizaje';
 import {attachTerminalClipboard} from './v86-clipboard.mjs?v=20261020-aprendizaje';
-import {consoleSetupCommand,practiceAccountsCommand,practiceWelcomeCommand} from './v86-guest-console.mjs?v=20261215-guia';
+import {consoleSetupCommand,practiceAccountsCommand,practiceWelcomeCommand} from './v86-guest-console.mjs?v=20261223';
 import {createSerialOutput,appendTranscript} from './v86-serial.mjs';
 import {createExamConsole,examConsoleSetupCommand,createExamBootDetector} from './v86-exam-console.mjs?v=20261203';
 import {mountLabNotices} from '../lab-notices.mjs';
@@ -19,7 +19,7 @@ import {payloadBase,retryAsset} from './v86-assets.mjs';
 import {showLabIdentity,showLabWelcome,writeLabWelcome} from '../lab-startup.mjs?v=20261215';
 import {mountLabMilestones} from '../lab-milestones.mjs?v=20261217-registro';
 import {guardLabLeave} from '../lab-leave.mjs';
-import {realLinuxWelcome} from '../linux-welcome.mjs';
+import {realLinuxWelcome} from '../linux-welcome.mjs?v=20261223';
 // La consola serie de Linux arranca con 80 columnas. Usar su mismo ancho
 // evita que Readline redibuje encima de la línea al continuar un comando.
 const terminal=new Terminal({cols:80,rows:28,scrollback:5000,fontSize:15,fontFamily:'"Share Tech Mono", monospace',theme:{background:'#161009',foreground:'#e9ddc7',cursor:'#e0a458',selectionBackground:'#6b543f'}});
@@ -255,7 +255,7 @@ document.querySelector('#start').onclick=async()=>{
   const internetEnabled=!examMode;
   const base=new URL('./assets/v86-test/',import.meta.url);
     const qaVariant=examMode&&nodeName==='2'?1:!examMode&&!recoveryScenario&&nodeName==='1'?0:null;
-  const fail=error=>{document.documentElement.dataset.vmState='failed';status.textContent='Laboratorio detenido: '+error.message;startup?.fail();document.querySelector('#result').hidden=false;document.querySelector('#result').textContent=error.recoverableDownload?'Vuelve a cargar esta página. Tu guardado se conserva.':'Puedes usar Reset para empezar con la base limpia; perderás el guardado de esta máquina.';console.error(error);emulator?.stop();if(examMode)parent.postMessage({kind:'s2ktux-exam-failed',attempt:examAttempt,error:error.message},location.origin);};
+  const fail=error=>{document.documentElement.dataset.vmState='failed';status.textContent='Laboratorio detenido: '+error.message;startup?.fail();document.querySelector('#result').hidden=false;document.querySelector('#result').textContent='Vuelve a cargar esta página para reintentar. Tu guardado se conserva. No uses Reset si quieres mantenerlo.';console.error(error);emulator?.stop();if(examMode)parent.postMessage({kind:'s2ktux-exam-failed',attempt:examAttempt,error:error.message},location.origin);};
   try{
     const assets=payloadBase(document.querySelector('meta[name="linux-assets-base"]')?.content,base);
     const external=assets.href!==base.href;

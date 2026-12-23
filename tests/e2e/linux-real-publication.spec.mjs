@@ -117,7 +117,7 @@ test('Linux real · recuperación con reinicio accesible y error de arranque vis
   await page.locator('#start').click();
   await expect(page.locator('#status')).toContainText('Laboratorio detenido');
   await expect(page.locator('#result')).toBeVisible();
-  await expect(page.locator('#result')).toContainText('perderás el guardado');
+  await expect(page.locator('#result')).toContainText('Tu guardado se conserva');
 });
 
 test('Linux real · portapapeles bajo acción del usuario y errores visibles', async ({ page }) => {

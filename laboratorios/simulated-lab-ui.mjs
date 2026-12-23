@@ -1,7 +1,7 @@
 import {showLabExitNotice,showLabIdentity} from './lab-startup.mjs?v=20261215';
 import {simulatedLinuxWelcome} from './linux-welcome.mjs';
 import {mountLabMilestones} from './lab-milestones.mjs';
-import {dockerCommands,kubernetesCommands} from './lab-command-welcome.mjs';
+export {guide} from './lab-command-welcome.mjs';
 
 export function mountSimulatedLayout(mode,{light=false}={}){
  const main=document.querySelector('#main-content');if(!main||main.dataset.labLayout)return;
@@ -54,11 +54,9 @@ export function mountSimulatedLayout(mode,{light=false}={}){
  else import('./practice-progress.mjs?v=20261210-intentada').then(({practiceProgress})=>practiceProgress({mode:light?'kubernetes-ligero':mode+'-simulado',select,feedback:result}));
  return isExam?'Simulador · Lee la tarea antes de usar la terminal.':{
   linux:simulatedLinuxWelcome,
-  docker:['Simulador · Escribe docker images para ver las imágenes del modelo.',
-   'Practica imágenes, contenedores y Compose. Los contenedores se simulan.',
-   ...dockerCommands],
-  kubernetes:['Simulador · Escribe kubectl get nodes para ver los nodos simulados.',
-   'Practica con objetos Kubernetes. No hay un clúster real ni red entre nodos.',
-   ...kubernetesCommands],
+  docker:['Simulador · Escribe bienvenida para ver ejemplos de Docker.',
+   'Los contenedores y las imágenes se simulan.'],
+  kubernetes:['Simulador · Escribe bienvenida para ver ejemplos de Kubernetes.',
+   'Practica con objetos simulados. No hay tráfico real entre nodos.'],
  }[mode];
 }

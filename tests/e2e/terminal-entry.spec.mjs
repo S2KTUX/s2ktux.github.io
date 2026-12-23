@@ -49,7 +49,7 @@ test('El simulador carga los módulos de la página aunque siga activa la caché
  await page.goto('/terminal.html?mode=docker&enter=1');
  expect(await page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
  await expect(page.locator('html')).toHaveAttribute('data-terminal-ready','true');
- await expect(page.locator('#term-xterm .xterm-rows')).toContainText('Simulador · Escribe docker images');
+ await expect(page.locator('#term-xterm .xterm-rows')).toContainText('Simulador · Escribe bienvenida');
 });
 
 test('Menú inicial · no ofrece alternativas simuladas de Linux ni Docker',async({page})=>{

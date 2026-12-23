@@ -1,5 +1,5 @@
 {
-  "version": "3.20",
+  "version": "3.21",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -68,6 +68,15 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.21",
+      "fecha": "2026-12-23",
+      "resumen": "Escribe bienvenida en Linux, Docker y los tres simuladores para ver ejemplos de comandos agrupados por tarea.",
+      "cambios": [
+        "El saludo ocupa menos espacio y la guía de cada terminal explica qué puedes hacer en ella. El simulador de Kubernetes indica qué operaciones puedes practicar.",
+        "El simulador pide confirmación antes de reiniciar o borrar la práctica. Si falla el arranque de Linux, puedes recargar sin borrar la sesión guardada."
+      ]
+    },
     {
       "version": "3.20",
       "fecha": "2026-12-21",
