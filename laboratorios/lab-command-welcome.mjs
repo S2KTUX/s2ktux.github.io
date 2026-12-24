@@ -62,12 +62,17 @@ const kubernetes=[
  line('kubectl apply -f app.yaml','Aplica los recursos del archivo'),
  line('kubectl get pods -o wide','Revisa las IP y los nodos asignados'),
 ];
-export function guide(mode,{simulated=false}={}){
+export function guide(mode,{simulated=false,worker=false}={}){
  const title=simulated?'Simulador':'Entorno real';
  if(mode==='linux')return ['Linux · '+title,...linux(simulated),...(simulated?['La red y las opciones de cada orden se simulan.']:[
   'Ayuda y registros',line('man ls','Lee el manual, sal con q'),line('journalctl -b -n 10','Últimos mensajes de arranque')])];
  if(mode==='docker')return ['Docker · '+title,...docker,...(simulated?['El modelo no ejecuta imágenes ni descarga capas reales.']:[
   line('docker compose config','Valida el archivo Compose'),line('docker compose logs','Lee los registros')])];
+ if(worker)return ['Kubernetes · Nodo de trabajo · Entorno real','Ejecuta kubectl desde el control plane.',
+  'Estado del nodo',line('hostname','Identifica la máquina'),line('uptime','Consulta el tiempo activo'),line('df -h','Comprueba el espacio disponible'),line('ip addr','Muestra las interfaces'),
+  'Servicios',line('systemctl status kubelet','Estado del agente'),line('systemctl status containerd','Estado del runtime'),
+  line('journalctl -u kubelet -n 20','Últimos mensajes del agente'),
+  'Contenedores',line('crictl ps -a','Incluye los detenidos'),line('crictl pods','Lista los pods locales'),line('crictl images','Lista las imágenes')];
  return ['Kubernetes · '+title,...kubernetes,...(simulated?['Los objetos se simulan. No hay tráfico real entre nodos.']:[
   'Contexto y eventos',line('kubectl config current-context','Confirma el contexto'),line('kubectl get events','Revisa los últimos eventos')])];
 }

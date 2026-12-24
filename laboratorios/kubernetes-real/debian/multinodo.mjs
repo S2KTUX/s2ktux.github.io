@@ -2,7 +2,7 @@ import {apartarManifiestosHA,restaurarManifiestosHA,arrancarAPIsHAEnOrden} from 
 import {SesionesDiscosHA} from './sesiones-ha-discos.mjs?v=47182e9f6caade91';
 import {BasesLimpiasExamen,REVISION_EXAMEN,PREPARACIONES_EXAMEN_COMPATIBLES} from './examen-cache.mjs?v=e1566e96d8e588b7';
 import {BASE_EXAMEN_PUBLICADA,cargarBaseExamen} from './examen-base-publicada.mjs?v=8fbe0a26ce7da1a4';
-import {cargarBaseAvanzada} from './base-avanzada-publicada.mjs?v=e68e2f3d5d35ad48';
+import {cargarBaseAvanzada} from './base-avanzada-publicada.mjs?v=005460297f77c7e3';
 import {ordenRetirarWorkerExamen} from './examen-runtime.mjs?v=bf0f315f540fa13e';
 import {SesionesCheckpointV15,BasesLimpiasCheckpointV15} from './sesiones-checkpoint.mjs?v=b978ec0f4145b839';
 import {SesionesExamen} from './sesiones-examen.mjs?v=0fb81b015ee71b34';
@@ -49,7 +49,7 @@ const schedulingAPI=new URLSearchParams(location.search).get('use-scheduling-api
 if(['v8','v13','v14','v15'].includes(factoryVersion)&&(!schedulingAPI||integratedPolicies||(progressive&&level!=='avanzado')))throw Error('Administración requiere Scheduler API, sin políticas integradas y nivel avanzado');
 const scenario=escenarioCurso(new URLSearchParams(location.search).get('escenario'),{factoryVersion,level});
 const classicalTls=new URLSearchParams(location.search).get('tls')==='classical'||factoryVersion!=='v1';
-const nodeUIRevision='eab25c0b45bc8476';
+const nodeUIRevision='97b645a991d6eddd';
 const workerComponents=['v8','v13','v14','v15'].includes(factoryVersion)?'v7':new URLSearchParams(location.search).get('netpol')==='metrics386'||(progressive&&level!=='inicial')?'v8':'v7';
 // Recuperación desde discos HA: candidato solo local hasta validarlo.
 const persistentHA=scenario?.ha&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('ha-disks')==='1';
@@ -306,7 +306,7 @@ printf '%s\\n' "$nodes" | jq -se 'length==1 and (.[0].items | length==${nodes.si
   await phase('controlplane',experimentalFast?'Comprobar CoreDNS sin recrearlo':'Restaurar CoreDNS en la red del curso',(experimentalFast?'':'kubectl -n kube-system scale deployment coredns --replicas=1 && ')+'kubectl -n kube-system rollout status deployment/coredns --timeout=180s',240000);
   if(integratedPolicies)await instalarPoliticasDebian(phase);
   initialized=true;kubeDebianClusterReady=true;status.textContent='Control plane y cka-w1 disponibles. Prueba privada.';
- }catch(error){fail(error);}finally{for(const id of stagedHANodes)try{await restaurarManifiestosHA(id,haBootToken,runForPractice);}catch(error){fail(error);}if(!examRuntime)for(const node of nodes.values())try{node.window.kubeDebianOpenTerminal({diagnostic:!kubeDebianClusterReady});}catch(error){fail(error);}busy=false;updateControls();}
+ }catch(error){fail(error);}finally{for(const id of stagedHANodes)try{await restaurarManifiestosHA(id,haBootToken,runForPractice);}catch(error){fail(error);}if(!examRuntime)for(const node of nodes.values())try{if(kubeDebianClusterReady)await node.window.kubeDebianGuide();node.window.kubeDebianOpenTerminal({diagnostic:!kubeDebianClusterReady});}catch(error){fail(error);}busy=false;updateControls();}
 };
 globalThis.kubeDebianExamOpenTerminals=()=>{
  if(!examRuntime||busy||!kubeDebianClusterReady)throw Error('El examen no está listo');

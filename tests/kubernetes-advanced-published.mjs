@@ -17,3 +17,51 @@ const many={...manifest,nodes:manifest.nodes.map(n=>({...n,packedBytes:36,parts:
 await assert.rejects(cargarBaseAvanzada({...config,sha256:hash(manyBytes)},{...deps,fetcher:async()=>new Response(manyBytes),sessions:{validate:async()=>{throw Error('No validar una descarga incompleta');}},download:async()=>{const first=++attempted===1;inFlight++;try{await new Promise(r=>setTimeout(r,first?0:5));if(first)throw Error('Checksum incorrecto');return data.buffer;}finally{inFlight--;}}}),/Checksum incorrecto/);
 assert.equal(inFlight,0,'Esperar a las descargas ya iniciadas antes de devolver el fallo');assert.ok(attempted<=6,'No seguir descargando la base completa tras un fallo');
 console.log('Base avanzada: tres nodos v15, origen y checksum fijados; rechaza estados parciales y no omite validar perfiles ni discos.');
+
+// El estado puede llegar desordenado. Evitar conservar un Blob intermedio
+// por fragmento hasta el hash global (NotReadableError en Chrome).
+const payloads=[Uint8Array.of(10,11),Uint8Array.of(21)];
+const combined=Uint8Array.of(10,11,21);
+const split={...manifest,nodes:manifest.nodes.map(n=>({...n,sha256:hash(combined),parts:payloads.map((p,i)=>({
+ offset:i===0?0:2,bytes:p.length,sha256:hash(p),file:hash(p)+'.part'
+}))}))};
+const splitBytes=new TextEncoder().encode(JSON.stringify(split));
+const NativeBlob=globalThis.Blob;
+let nested=false;
+try{
+ globalThis.Blob=class extends NativeBlob{
+  constructor(parts,...opts){
+   if(parts.some(part=>part instanceof NativeBlob))nested=true;
+   super(parts,...opts);
+  }
+ };
+ const loaded=await cargarBaseAvanzada({...config,sha256:hash(splitBytes)},{
+  ...deps,fetcher:async()=>new Response(splitBytes),download:async(url,{hash:expected})=>{
+   const packet=payloads.find(p=>hash(p)===expected);
+   if(packet===payloads[0])await new Promise(resolve=>setTimeout(resolve,5));
+   return packet.buffer;
+  }
+ });
+ assert.equal(nested,false);
+ for(const node of loaded.nodes)assert.deepEqual(new Uint8Array(await node.packed.arrayBuffer()),combined);
+}finally{globalThis.Blob=NativeBlob}
+
+// El primer Blob falla al leerse en Chromium. Una relectura debe mantener
+// la validación completa sin volver a descargar ni construir máquinas.
+const arrayBuffer=NativeBlob.prototype.arrayBuffer;
+let reads=0,retries=0;
+try{
+ NativeBlob.prototype.arrayBuffer=async function(){
+  if(++reads===1)throw new DOMException('No se pudo leer el archivo temporal','NotReadableError');
+  return arrayBuffer.call(this);
+ };
+ const previousCount=downloads;
+ validated=false;
+ await cargarBaseAvanzada(config,{...deps,notify:line=>{if(line.includes('Recomponiendo'))retries++;}});
+ assert.equal(validated,true);assert.equal(retries,1);assert.equal(downloads-previousCount,3);
+ NativeBlob.prototype.arrayBuffer=async function(){throw new DOMException('No se puede leer tampoco la copia','NotReadableError');};
+ await assert.rejects(cargarBaseAvanzada(config,deps),{name:'NotReadableError'});
+ NativeBlob.prototype.arrayBuffer=async function(){return new Uint8Array([0,2,3]).buffer;};
+ await assert.rejects(cargarBaseAvanzada(config,{...deps,notify:line=>{if(line.includes('Recomponiendo'))retries++;}}),/Estado del nodo alterado/);
+ assert.equal(retries,1,'Nunca intentar recomponer un hash incorrecto');
+}finally{NativeBlob.prototype.arrayBuffer=arrayBuffer;}

@@ -18,7 +18,7 @@ import {comandosTlsLaboratorio,comandosTlsApiServer,ordenEntornoTls,entornoTlsCo
 import {comandosMontajeComponentes} from './montaje-componentes.mjs';
 import {PresentacionConsola} from './presentacion-consola.mjs';
 // Inicio bienvenida de consola
-import {bienvenidaNodo} from './nodo-interfaz.mjs?v=632de17b49821f85';
+import {bienvenidaNodo,instalarGuiaNodo} from './nodo-interfaz.mjs?v=966295ed2fa12281';
 // Fin bienvenida de consola
 import {prepararPerfilConsola,ordenCambiarConsola,consolaConfirmada,consolaCgroup} from './consola-scope.mjs';
 import {prepararAdministracion} from './preparar-administracion.mjs?v=17c552621f536152';
@@ -93,6 +93,7 @@ terminal.open(document.querySelector('#terminal'));
 const presentation=new PresentacionConsola(terminal);
 // Inicio bienvenida de consola
 presentation.welcome=bienvenidaNodo;
+globalThis.kubeDebianGuide=instalarGuiaNodo;
 // Fin bienvenida de consola
 globalThis.kubeDebianBootNotice=text=>status.textContent=String(text);
 globalThis.kubeDebianOpenTerminal=options=>{if(!options?.diagnostic&&(busy||!consoleState.idle))throw Error('El shell todavía está ocupado');presentation.open(kubeDebianTranscript,options);};

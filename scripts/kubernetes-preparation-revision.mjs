@@ -20,12 +20,20 @@ export function revisionPreparacion(files,{policies,materials}){
  if(typeof policies!=='boolean'||typeof materials!=='boolean')throw Error('Preparación sin perfil de componentes');
  const records=files.filter(({path})=>path.endsWith('.mjs')&&!presentationOnly.has(path)&&!(!materials&&courseMaterials.has(path))&&!/^debian\/ejercicios-[a-z-]+\.mjs$/.test(path)).map(({path,source})=>{
   source=source.replaceAll('\r\n','\n').replace(/\?v=[a-zA-Z0-9-]+(?=['"])/g,'');
+  // Solo cambia el ensamblado en navegador: un Blob por nodo frente a uno
+  // por fragmento. Se conservan el orden, la validación y la identidad de la VM.
+  if(path==='debian/base-avanzada-publicada.mjs')source=source
+   .replace('buffers[i]=value','buffers[i]=new Blob([value])')
+   .replace('node.result.packed=await memoriaVerificada(node,notify)','node.result.packed=new Blob(node.buffers)')
+   .replace(/^\/\/ Inicio ensamblado de memoria validada\n[\s\S]*?^\/\/ Fin ensamblado de memoria validada\n/gm,'');
   // El transporte compacto recompone los mismos bytes de HA. El perfil y
   // las recetas que construyen otras bases no dependen de cómo se descargan.
   if(path==='debian/multinodo.mjs'||path==='debian/cliente.mjs')source=source.replace(/^[ \t]*\/\/ Inicio transporte HA\n[\s\S]*?^[ \t]*\/\/ Fin transporte HA\n/gm,'');
   // Estas lecturas solo ocurren al reabrir una sesión personal, después
   // de descartar las bases limpias. No forman parte de su construcción.
   if(path==='debian/multinodo.mjs')source=source.replace(/^[ \t]*\/\/ Inicio consulta de sesión de estudio\n[\s\S]*?^[ \t]*\/\/ Fin consulta de sesión de estudio\n/gm,'');
+  // Solo se instala tras la captura limpia del curso, fuera del examen.
+  if(path==='debian/multinodo.mjs')source=source.replace('if(kubeDebianClusterReady)await node.window.kubeDebianGuide();','');
   // La detección interactiva solo se ejecuta después de abrir la consola.
   // La preparación y la captura siguen usando el mismo detector de arranque.
   if(path==='debian/cliente.mjs'||path==='debian/estado-consola.mjs')source=source.replace(/^[ \t]*\/\/ Inicio prompt interactivo\n[\s\S]*?^[ \t]*\/\/ Fin prompt interactivo\n/gm,'');
