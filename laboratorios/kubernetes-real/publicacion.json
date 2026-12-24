@@ -43,8 +43,8 @@
     },
     {
       "path": "debian/cliente.mjs",
-      "bytes": 31632,
-      "sha256": "8c569e20870cfdad63fee7415caec8f883fcb2b1293329f3fddd139226c14ec4"
+      "bytes": 31694,
+      "sha256": "fb876d92a9771c90c4e3378dd295eaf7291cad7ff0f8006a2bd4b542cc203f9f"
     },
     {
       "path": "debian/compartir-ejecutable-admin.mjs",
@@ -84,7 +84,7 @@
     {
       "path": "debian/entrada-laboratorio.mjs",
       "bytes": 4827,
-      "sha256": "d31fdf936cfdf84d1ec3c397d1fd742329be76c28ef52fc1227cb956823998a6"
+      "sha256": "213af2925a03cc3e692ddee8fca49b7a7f52b962187808455d79f1b9ebdec0e1"
     },
     {
       "path": "debian/esperar-firma-jws.mjs",
@@ -114,7 +114,7 @@
     {
       "path": "debian/index.html",
       "bytes": 1882,
-      "sha256": "eab25c0b45bc8476e5373aad8782463bd7e22d04c584d10b79b333a938e19f4f"
+      "sha256": "97b645a991d6edddcf397930f5e32a0360db078b92c6856f03f9cbdb30cc2363"
     },
     {
       "path": "debian/interfaz-niveles.mjs",
@@ -144,12 +144,12 @@
     {
       "path": "debian/multinodo.html",
       "bytes": 9435,
-      "sha256": "fe422de4779beafe4fe4ac1904253fd27cf791cc2f6767992fe54def28a1e0ae"
+      "sha256": "a02b72851f3f1bd89a899f22fe4f41c784db8b66a46a7664beb5bcce3e348c5f"
     },
     {
       "path": "debian/multinodo.mjs",
-      "bytes": 38916,
-      "sha256": "6fca2ba2b1f6d5c60a6743242b521f950ef06aa1dbf2a018ba43facb1070f37f"
+      "bytes": 38978,
+      "sha256": "8481c1d106f6ef26898a874e920083f06cdc360de0d3eb11a0e9210c1202195a"
     },
     {
       "path": "debian/niveles.css",
@@ -684,7 +684,7 @@
     {
       "path": "debian/examen-cka-ui.mjs",
       "bytes": 12916,
-      "sha256": "6b56b49c4073f9de618ab328df21f2302a55f6929f22540199ea90b3b31e35d6"
+      "sha256": "14dc2db41d0a4c37763cc161ca716357ddf3542f4803adc2d65f026360dfdb0b"
     },
     {
       "path": "debian/examen-runtime.mjs",
@@ -699,7 +699,7 @@
     {
       "path": "debian/examen.html",
       "bytes": 4103,
-      "sha256": "415b85b71e0a79cdebf2bcccac4456ada470c9e5d1b474a2797ac7718acda6a3"
+      "sha256": "e47165743c2ce755c81219480ab580e65d406167bb7f3f65b98eb486ec2852ea"
     },
     {
       "path": "debian/examen-cka.css",
@@ -723,8 +723,8 @@
     },
     {
       "path": "debian/base-avanzada-publicada.mjs",
-      "bytes": 4851,
-      "sha256": "e68e2f3d5d35ad48295b45cc72255474a68f766c9a634e0c6c3e12935a095620"
+      "bytes": 5837,
+      "sha256": "005460297f77c7e31a62bb7234ba4b091ae329bf9608491ebae54d6321f63b99"
     },
     {
       "path": "reloj-pausable.mjs",
@@ -753,8 +753,8 @@
     },
     {
       "path": "debian/nodo-interfaz.mjs",
-      "bytes": 948,
-      "sha256": "632de17b49821f85cf14fc4486adc82d0b78514cbc7fea5c89b18e8e5d4a660b"
+      "bytes": 1261,
+      "sha256": "966295ed2fa1228143059dad2aeeb9ba0acce59b01132e5a80b3fcfe6cf94093"
     }
   ]
 }

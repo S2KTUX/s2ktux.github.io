@@ -1,5 +1,5 @@
 {
-  "version": "3.21",
+  "version": "3.22",
   "pendientes": [
     {
       "id": "kubernetes-tamano-ha",
@@ -68,6 +68,15 @@
     }
   ],
   "versiones": [
+    {
+      "version": "3.22",
+      "fecha": "2026-12-24",
+      "resumen": "Escribe bienvenida en las prácticas de Kubernetes para ver qué comandos puedes usar en cada nodo.",
+      "cambios": [
+        "La guía del nodo de control agrupa ejemplos de kubectl por tarea. En los nodos de trabajo encontrarás órdenes para consultar los servicios, la red y los contenedores.",
+        "Si el navegador no puede leer la memoria de un nodo al abrir el nivel avanzado, el laboratorio intenta reconstruirla una vez con los fragmentos descargados. Comprueba su integridad antes de arrancar."
+      ]
+    },
     {
       "version": "3.21",
       "fecha": "2026-12-23",

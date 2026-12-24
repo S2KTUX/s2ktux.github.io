@@ -23,7 +23,9 @@ for(const mode of ['linux','docker','kubernetes']){
  assert.ok(file.startsWith('#!/bin/sh\n'));
  for(const text of guide(mode))assert.ok(file.includes(text));
 }
+assert.doesNotMatch(guide('kubernetes',{worker:true}).filter(x=>x.startsWith('  ')).join('\n'),/kubectl/);
+assert.match(guide('kubernetes',{worker:true}).join('\n'),/crictl ps/);
 assert.doesNotMatch(practiceWelcomeCommand(false),/chmod| > /);
-console.log('Guías de práctica: saludos, ejemplos por entorno, conservación de comandos propios.');
+console.log('Guías de práctica: saludos, ejemplos por entorno, nodo de trabajo y conservación de comandos propios.');
 
 assert.ok(guide('linux',{simulated:true}).some(line=>line.includes('systemctl status crond ')));
