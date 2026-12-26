@@ -27,6 +27,17 @@ export function simulatedDockerObjectives(ctx,legacy){
   if(!old&&!condition)continue;
   const task={...source,...(old?{goal:old.goal,solution:old.solution}:{}),id:'practica-'+source.id,legacyOnly:false,check:old?.check||(()=>({ok:Boolean(condition()),msg:'Comprueba el resultado indicado en el enunciado.'}))};
   task.goal=task.goal.replaceAll('s2ktux/nginx-lab:2','nginx').replaceAll('s2ktux/registry-lab:2','registry:2');task.solution=task.solution.replaceAll('s2ktux/nginx-lab:2','nginx').replaceAll('s2ktux/registry-lab:2','registry:2');
+  // Cada práctica puede abrirse sola. Reutiliza la preparación del curso.
+  const requires={
+   'imagen-etiqueta':'alpine','image-details-i':'alpine','save-i':'alpine','ciclo-limpieza':'alpine',
+   'inspect-i':'web',diagnostico:'web','build-run':'build',exportar:'build','compose-scale':'compose'
+  }[source.sourceId];
+  if(requires){
+    const setup=requires==='alpine'?'docker pull alpine:3.23':known.get(requires)?.solution;
+    if(setup)task.solution='# Si todavía no tienes '+({alpine:'Alpine 3.23',web:'el contenedor web activo',build:'la imagen miweb:v1',compose:'el proyecto tienda'})[requires]+', empieza aquí.\n'+setup+'\n\n# Actividad\n'+task.solution;
+  }
+  if(source.sourceId==='save-i')task.solution=task.solution.replace('ls -lh ','ls -l ');
+  if(source.sourceId==='limites')task.solution=task.solution.replace(/docker stats$/, 'docker stats --no-stream');
   delete task.checks;result.push(task);
  }
  return result;

@@ -8053,6 +8053,12 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
       out(String(body));return;
     }
     if (name === "id") {
+      const user = c.kind === "docker" && c.owner?.user;
+      if (user && /^\d+(?::\d+)?$/.test(user)) {
+        const [uid,gid="0"] = user.split(":");
+        out(args.includes("-u") ? uid : "uid="+uid+" gid="+gid+" groups="+gid);
+        return;
+      }
       out("uid=0(root) gid=0(root) groups=0(root)");
       return;
     }
@@ -8071,6 +8077,13 @@ export async function startTerminal(engine, runtime = {}, adapters = {}) {
       return;
     }
     if (name === "env" || name === "printenv") {
+      if(c.kind==="docker"){
+        const env={HOSTNAME:c.name,HOME:"/root",PATH:"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",PWD:c.cwd,...c.owner?.env};
+        if(name==="printenv"&&args.length){
+          for(const key of args)if(Object.hasOwn(env,key))out(env[key]);else lastStatus=1;
+        }else outMany(Object.entries(env).map(([k,v])=>k+"="+v));
+        return;
+      }
       outMany([
         "HOSTNAME=" + c.name,
         "HOME=/root",
