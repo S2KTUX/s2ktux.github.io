@@ -103,3 +103,29 @@ podman=await executeLinuxCommand(podman.state,{name:'podman',args:['generate','s
 for(const args of [['stop','privado-root'],['generate','systemd','--name','privado-root'],['stop','inexistente']]){const invalid=await executeLinuxCommand(podman.state,{name:'podman',args});assert.notEqual(invalid.status,0);assert.equal(invalid.state.containers.find(item=>item.name==='privado-root').running,true);}
 podman.state.currentUser='root';const otherUser=await executeLinuxCommand(podman.state,{name:'podman',args:['stop','webapp']});assert.notEqual(otherUser.status,0);assert.equal(otherUser.state.containers.find(item=>item.name==='webapp').running,true);
 console.log(`Simuladas: ${positives} positivos, ${negatives} negativos y ${variants} variantes equivalentes; bancos diferentes: Linux 21/44+22, Docker 15/30. Podman: propietario, aislamiento, generación y errores comprobados.`);
+
+{
+  const {validateCommandInvocation}=await import('../terminal-command-schema.js');
+  const run=async(state,args)=>executeDockerCommand(state,{name:'docker',args});
+  const args='run -d --name ajustable --memory 64m --memory-swap 256m --cpus 0.25 nginx'.split(' ');
+  assert.equal(validateCommandInvocation('docker',args,{mode:'docker'}).ok,true);
+  assert.equal(validateCommandInvocation('docker',['run','--memory-swap'],{mode:'docker'}).ok,false);
+  const started=await run({},args);
+  const id=started.state.containers[0].id;
+  const invalid=await run(started.state,['update','--memory','128m','--cpus','mal','ajustable']);
+  assert.notEqual(invalid.status,0);
+  assert.equal(invalid.state.containers[0].mem,'64m');
+  const updated=await run(started.state,'update --memory 128m --memory-swap 256m --cpus 0.75 --restart unless-stopped ajustable'.split(' '));
+  const [c]=updated.state.containers;
+  assert.equal(c.id,id);
+  assert.equal(c.restart,'unless-stopped');
+  assert.equal(c.running,true);
+  const info=await run(updated.state,['inspect','-f','{{.Id}} {{.HostConfig.Memory}} {{.HostConfig.NanoCpus}}','ajustable']);
+  assert.equal(info.outputs[0].text,id+' 134217728 750000000');
+  const log=await run({},['run','--name','saludo','alpine:3.23','echo','Hola Docker']);
+  assert.equal(log.state.containers[0].running,false);
+  assert.equal((await run(log.state,['logs','saludo'])).outputs[0].text,'Hola Docker');
+  const env=await run({},['run','-d','--name','variable','-e','MENSAJE=Hola','--user','1000','alpine','sleep','3600']);
+  assert.deepEqual(env.state.containers[0].env,{MENSAJE:'Hola'});
+  assert.equal(env.state.containers[0].user,'1000');
+}

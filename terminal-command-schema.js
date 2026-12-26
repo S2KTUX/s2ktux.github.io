@@ -88,7 +88,7 @@ function validateDocker(args) {
     return checked.ok ? success([subcommand, ...checked.args]) : checked;
   }
   if (subcommand === 'run') {
-    const valueFlags = new Set(['--name','-p','--publish','-v','--volume','--mount','-e','--env','--env-file','--restart','-m','--memory','--memory-reservation','--cpus','--network','--net','-w','--workdir','-u','--user','--health-cmd','--health-interval','--health-timeout','--health-retries','--add-host','--device']);
+    const valueFlags = new Set(['--name','-p','--publish','-v','--volume','--mount','-e','--env','--env-file','--restart','-m','--memory','--memory-reservation','--memory-swap','--cpus','--network','--net','-w','--workdir','-u','--user','--health-cmd','--health-interval','--health-timeout','--health-retries','--add-host','--device']);
     const booleanFlags = new Set(['--detach','--rm','--interactive','--tty','--privileged','--read-only','--init']);
     let imageFound = false;
     for (let index = 1; index < args.length; index += 1) {
