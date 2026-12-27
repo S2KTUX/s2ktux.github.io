@@ -78,8 +78,10 @@ const storage=[
 for(const [id,goal,solution,check] of storage){
  const task={...item(id,goal,solution,check),note:diskNote};
  if(id.startsWith('fs-')||id.startsWith('ampliar-')){
-  task.goal=task.goal.replaceAll('documentos','ficheros').replace('el montaje persistente','el montaje');task.solution=task.solution.replaceAll('documentos','ficheros');task.checks=task.checks.map(([label,code])=>[label,code.replaceAll('documentos','ficheros')]);
+  task.goal=task.goal.replaceAll('documentos','ficheros').replace('el montaje persistente','el montaje');
+  task.solution=task.solution.replaceAll('documentos','ficheros');
   if(id==='fs-i'){task.goal='En aprendizaje crea el LV ficheros de 64 MiB. '+task.goal;task.solution='lvcreate -L 64M -n ficheros aprendizaje\n'+task.solution;}
+  task.checks=task.checks.map(([,code])=>[task.goal,code.replaceAll('documentos','ficheros')]);
  }
  if(id.startsWith('fstab-')){
   task.note=diskNote+' Usa el LV documentos creado en Volúmenes lógicos · I. No necesita preparación automática.';
