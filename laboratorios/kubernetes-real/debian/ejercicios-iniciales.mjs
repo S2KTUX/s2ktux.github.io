@@ -106,7 +106,7 @@ add(5,'a','Acceder mediante un Service',
  ]});
 add(5,'b','Acceder por el puerto del nodo',
  'En default la aplicación externa lleva app=externa y sirve EXTERNA en TCP 8080. Publícala con el Service NodePort externa: puerto 80, destino 8080 y NodePort 30081. Debe responder desde 10.77.0.10, la IP del nodo del laboratorio.',
- apply({apiVersion:'v1',kind:'Service',metadata:{name:'externa',namespace:'default'},spec:{type:'NodePort',selector:{app:'externa'},ports:[{port:80,targetPort:8080,nodePort:30081}]}})+'\ncurl --max-time 10 http://10.77.0.10:30081/',
+ apply({apiVersion:'v1',kind:'Service',metadata:{name:'externa',namespace:'default'},spec:{type:'NodePort',selector:{app:'externa'},ports:[{port:80,targetPort:8080,nodePort:30081}]}})+'\n# El nodo puede tardar unos segundos en abrir el puerto.\ncurl --fail --retry 12 --retry-connrefused --retry-delay 2 --retry-max-time 45 --max-time 10 http://10.77.0.10:30081/',
  'kubectl -n default get service externa -o json | jq -e \'.spec.type=="NodePort" and any(.spec.ports[]; .port==80 and .nodePort==30081)\' && nodeip=$(kubectl get node cka-cp1 -o jsonpath=\'{.status.addresses[?(@.type=="InternalIP")].address}\') && test "$(curl -fsS --max-time 10 "http://$nodeip:30081/")" = EXTERNA',
  {prepare:backend('externa','EXTERNA'),cleanup:cleanupResource('deployment,service','externa'),negative:'kubectl -n default patch service externa --type=merge -p \'{"spec":{"ports":[{"port":80,"targetPort":8081,"nodePort":30081}]}}\''});
 add(6,'a','Separar recursos por namespace',
