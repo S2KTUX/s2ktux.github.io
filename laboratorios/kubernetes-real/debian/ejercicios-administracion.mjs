@@ -20,6 +20,30 @@ const create=(letter,extra={})=>Object.freeze({
  diagnostics:[{check:definition(letter),message:'Falta el manifiesto del Static Pod en el nodo o no tiene el nombre, namespace o imagen pedidos.'},{check:check(letter),message:'El mirror Pod todavía no está listo en cka-cp1 o no coincide con el manifiesto del nodo.'}]
 });
 const a=manifest('a'),b=manifest('b');
+// Un nombre reutilizado no basta. Leer UID, borrado y Ready en la misma respuesta.
+const recreateMirror=`# Espera hasta 180 s a que kubelet cree otro mirror Pod y esté listo.
+timeout -k 3s 180s sh <<'MIRROR'
+set -eu
+pod=${mirror('b')}
+read_mirror() {
+  state=$(kubectl -n p24b get pod "$pod" --ignore-not-found -o jsonpath='{.metadata.uid}|{.metadata.deletionTimestamp}|{.status.conditions[?(@.type=="Ready")].status}')
+  IFS='|' read -r uid deleting ready <<ROW
+$state
+ROW
+}
+read_mirror
+test -n "$uid" && test -z "$deleting" && test "$ready" = True || exit 1
+old=$uid
+kubectl -n p24b delete pod "$pod" --wait=false
+while :; do
+  read_mirror
+  if test -n "$uid" && test "$uid" != "$old" && test -z "$deleting" && test "$ready" = True; then
+    echo "Nuevo mirror Pod listo: $uid"
+    break
+  fi
+  sleep 2
+done
+MIRROR`;
 export const EJERCICIOS_ADMINISTRACION=Object.freeze([
  create('a',{
   title:'Crear un Static Pod · I',
@@ -34,7 +58,7 @@ export const EJERCICIOS_ADMINISTRACION=Object.freeze([
   title:'Reparar un Static Pod · II',
   prompt:`El Static Pod curso-static-b de p24b falla al iniciar. Revisa su manifiesto ${path('b')}, los logs y el estado del kubelet. Corrige el problema para que el contenedor de ${IMAGEN} permanezca en ejecución. Después borra solo su mirror Pod y comprueba que vuelve a aparecer. No reinicies el nodo ni cambies otros manifiestos.`,
   prepare:[write('b',manifest('b',['sh','-c','exit 1'])),`kubectl -n p24b wait --for=create pod/${mirror('b')} --timeout=120s`,`kubectl -n p24b wait --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'=1 pod/${mirror('b')} --timeout=180s`],
-  solution:`kubectl -n p24b logs ${mirror('b')} --previous\njournalctl -u kubelet -n 20 --no-pager\n`+write('b',b)+'\n'+wait('b')+`\nkubectl -n p24b delete pod ${mirror('b')} --wait=false\n`+wait('b'),
-  solutionDisplay:`kubectl -n p24b logs ${mirror('b')} --previous\njournalctl -u kubelet -n 20 --no-pager\n`+display('b',b)+'\n\n'+wait('b')+`\nkubectl -n p24b delete pod ${mirror('b')} --wait=false\n`+wait('b')
+  solution:`kubectl -n p24b logs ${mirror('b')} --previous\njournalctl -u kubelet -n 20 --no-pager\n`+write('b',b)+'\n'+wait('b')+'\n'+recreateMirror,
+  solutionDisplay:`kubectl -n p24b logs ${mirror('b')} --previous\njournalctl -u kubelet -n 20 --no-pager\n`+display('b',b)+'\n\n'+wait('b')+'\n'+recreateMirror
  })
 ]);

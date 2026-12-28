@@ -50,6 +50,7 @@ spec:
         - "-c"
         - "exec sleep 3600"
 EOF
+kubectl -n p24a wait --for=jsonpath='{.metadata.labels.practica}'=estatica pod/curso-static-a-cka-cp1 --timeout=180s
 kubectl -n p24a wait --for=create pod/curso-static-a-cka-cp1 --timeout=120s
 kubectl -n p24a wait --for=condition=Ready pod/curso-static-a-cka-cp1 --timeout=180s
 deadline=$(($(date +%s)+180)); until (set -eu; test -f /etc/kubernetes/manifests/curso-static-a.yaml && definition=$(kubectl create --dry-run=client -f /etc/kubernetes/manifests/curso-static-a.yaml -o json) && test -n "$definition" && printf '%s\n' "$definition" | jq -e '.apiVersion=="v1" and .kind=="Pod" and .metadata.name=="curso-static-a" and .metadata.namespace=="p24a" and (.spec.containers|length)==1 and .spec.containers[0].image=="busybox:1.37.0-musl"' && object=$(kubectl -n p24a get pod curso-static-a-cka-cp1 -o json) && test -n "$object" && printf '%s\n' "$object" | jq --argjson definition "$definition" -e '.metadata.annotations["kubernetes.io/config.source"]=="file" and (.metadata.annotations["kubernetes.io/config.mirror"]|type=="string" and length>0) and .spec.nodeName=="cka-cp1" and .status.phase=="Running" and any(.status.conditions[]?; .type=="Ready" and .status=="True") and (.spec.containers|map({name,image,command:(.command//[]),args:(.args//[])}))==($definition.spec.containers|map({name,image,command:(.command//[]),args:(.args//[])}))'); do test "$(date +%s)" -lt "$deadline" || exit 1; sleep 2; done
@@ -107,9 +108,29 @@ spec:
 EOF
 kubectl -n p24b wait --for=create pod/curso-static-b-cka-cp1 --timeout=120s
 kubectl -n p24b wait --for=condition=Ready pod/curso-static-b-cka-cp1 --timeout=180s
-kubectl -n p24b delete pod curso-static-b-cka-cp1 --wait=false
-kubectl -n p24b wait --for=create pod/curso-static-b-cka-cp1 --timeout=120s
-kubectl -n p24b wait --for=condition=Ready pod/curso-static-b-cka-cp1 --timeout=180s
+# Espera hasta 180 s a que kubelet cree otro mirror Pod y esté listo.
+timeout -k 3s 180s sh <<'MIRROR'
+set -eu
+pod=curso-static-b-cka-cp1
+read_mirror() {
+  state=$(kubectl -n p24b get pod "$pod" --ignore-not-found -o jsonpath='{.metadata.uid}|{.metadata.deletionTimestamp}|{.status.conditions[?(@.type=="Ready")].status}')
+  IFS='|' read -r uid deleting ready <<ROW
+$state
+ROW
+}
+read_mirror
+test -n "$uid" && test -z "$deleting" && test "$ready" = True || exit 1
+old=$uid
+kubectl -n p24b delete pod "$pod" --wait=false
+while :; do
+  read_mirror
+  if test -n "$uid" && test "$uid" != "$old" && test -z "$deleting" && test "$ready" = True; then
+    echo "Nuevo mirror Pod listo: $uid"
+    break
+  fi
+  sleep 2
+done
+MIRROR
 deadline=$(($(date +%s)+180)); until (set -eu; test -f /etc/kubernetes/manifests/curso-static-b.yaml && definition=$(kubectl create --dry-run=client -f /etc/kubernetes/manifests/curso-static-b.yaml -o json) && test -n "$definition" && printf '%s\n' "$definition" | jq -e '.apiVersion=="v1" and .kind=="Pod" and .metadata.name=="curso-static-b" and .metadata.namespace=="p24b" and (.spec.containers|length)==1 and .spec.containers[0].image=="busybox:1.37.0-musl"' && object=$(kubectl -n p24b get pod curso-static-b-cka-cp1 -o json) && test -n "$object" && printf '%s\n' "$object" | jq --argjson definition "$definition" -e '.metadata.annotations["kubernetes.io/config.source"]=="file" and (.metadata.annotations["kubernetes.io/config.mirror"]|type=="string" and length>0) and .spec.nodeName=="cka-cp1" and .status.phase=="Running" and any(.status.conditions[]?; .type=="Ready" and .status=="True") and (.spec.containers|map({name,image,command:(.command//[]),args:(.args//[])}))==($definition.spec.containers|map({name,image,command:(.command//[]),args:(.args//[])}))'); do test "$(date +%s)" -lt "$deadline" || exit 1; sleep 2; done
 echo POSITIVO_c24-b
 old=$(kubectl -n p24b get pod curso-static-b-cka-cp1 -o jsonpath='{.metadata.uid}')
