@@ -27,6 +27,9 @@ const syntax=spawnSync(bash,['--noprofile','--norc','-n'],{input:fixture,encodin
 assert.equal(syntax.status,0,syntax.stderr);
 // Ejecuta la misma espera que se copia del panel. Solo se sustituyen el reloj y kubectl.
 const repair=EJERCICIOS_ADMINISTRACION[1];
+assert.ok(repair.check.includes('.spec.containers[0].command!=["sh","-c","exit 1"]'));
+assert.ok(repair.check.includes('.metadata.deletionTimestamp==null'));
+assert.ok(!repair.check.includes('"sleep"'),'Aceptar cualquier reparación válida');
 const block=repair.solutionDisplay.slice(repair.solutionDisplay.indexOf("timeout -k 3s 180s sh <<'MIRROR'"));
 assert.ok(repair.solution.endsWith(block));
 assert.match(block,/^timeout -k 3s 180s sh <<'MIRROR'/);
