@@ -12,7 +12,7 @@ import {EJERCICIOS_ADMINISTRACION} from './ejercicios-administracion.mjs?v=10adf
 import {EJERCICIOS_MONTAJE} from './ejercicios-montaje.mjs?v=ab806a32b87df297';
 import {EJERCICIOS_HA} from './ejercicios-ha.mjs?v=ade6c81bccbfd9c9';
 import {EJERCICIOS_CICLO_CLUSTER} from './ejercicios-ciclo-cluster.mjs?v=dc04eeb8c2c4a467';
-import {EJERCICIOS_AVANZADOS} from './ejercicios-avanzados.mjs?v=4830fb2406b6ce0f';
+import {EJERCICIOS_AVANZADOS} from './ejercicios-avanzados.mjs?v=f8cbb6b28c4bc88c';
 import {exigirJSON} from './comprobaciones-json.mjs';
 import {API} from './herramientas-practicas.mjs';
 import {claseDisponible} from './disponibilidad-curso.mjs?v=88821d6eaeb21bd5';
