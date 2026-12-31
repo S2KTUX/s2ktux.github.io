@@ -40,8 +40,10 @@ assert.match(block,/get pod "\$pod" -o json > \/root\/p24b-antes\.json[\s\S]+del
 assert.match(fixture,/ERROR_ACEPTO_MISMO_UID/);
 const body=block.split('\n').slice(1,-1).join('\n').replaceAll('/root/p24b-antes.json','/dev/null');
 for(const [name,first,states,rc] of [
- ['sin reparar','a||False',['b||True'],1],
- ['ausente','',['b||True'],1],
+ ['sin reparar','a||False',[],124],
+ ['averiado con Ready','a||True|sh',[],124],
+ ['cambio durante espera','a||True|sh',['b||True'],0],
+ ['ausente','',[],124],
  ['sigue el anterior','a||True',['a||True'],124],
  ['sin reposición','a||True',['a|borrando|True',''],124],
  ['nuevo sin Ready','a||True',['b||False'],124],
@@ -49,12 +51,13 @@ for(const [name,first,states,rc] of [
  ['recreado','a||True',['a||True','a|borrando|True','','b||False','b||True'],0]
 ]){
  const mock=`step=-1
+pre=0
 jq(){ return 0; }
 kubectl(){
  case "$3" in
   get) case "$step" in
-   -1) echo ${q(first)} ;;
-   ${states.map((value,i)=>i+') echo '+q(value)+' ;;').join('\n   ')}
+   -1) if test "$pre" = 1; then echo 'c||True|sleep'; else echo ${q(first.includes('|sh')?first:first+'|sleep')}; fi ;;
+   ${states.map((value,i)=>i+') echo '+q(value+'|sleep')+' ;;').join('\n   ')}
    *) exit 99 ;;
   esac ;;
   delete) test "$step" = -1 && test "$5" = curso-static-b-cka-cp1 || exit 98
@@ -63,11 +66,11 @@ kubectl(){
   *) exit 97 ;;
  esac
 }
-sleep(){ step=$((step+1)); test "$step" -lt ${states.length} || exit 124; }
+sleep(){ if test "$step" = -1; then test ${q(name)} = 'cambio durante espera' && test "$pre" = 0 || exit 124; pre=1; return 0; fi; step=$((step+1)); test "$step" -lt ${states.length} || exit 124; }
 `;
  const r=spawnSync(bash,['--noprofile','--norc','-s'],{input:mock+body+'\n',encoding:'utf8',timeout:5000});
  assert.equal(r.status,rc,name+' '+r.stderr);
- assert.equal(r.stdout.includes('DELETE'),rc!==1,name);
+ assert.equal(r.stdout.includes('DELETE'),states.length>0,name);
  assert.equal(r.stdout.includes('Nuevo mirror Pod listo: b'),rc===0,name);
 }
-console.log('Static Pods: sintaxis y siete secuencias de recreación con respuestas controladas.');
+console.log('Static Pods: sintaxis y nueve secuencias de recreación con respuestas controladas.');

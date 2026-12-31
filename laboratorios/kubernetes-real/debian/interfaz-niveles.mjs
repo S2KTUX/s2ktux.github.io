@@ -1,6 +1,6 @@
 import {NIVELES,urlNivel,cambiarNivel} from './niveles.mjs';
 import {clasesNivel,claseDesdeURL} from './clases-curso.mjs';
-import {ejerciciosClase,ejerciciosExamen} from './ejercicios-niveles.mjs?v=3ee0239f5ad2cadc';
+import {ejerciciosClase,ejerciciosExamen} from './ejercicios-niveles.mjs?v=6f1b13bdcfee02e9';
 import {comprobarPractica,prepararPractica} from './motor-practicas.mjs?v=3e7fb95f619f5d49';
 import {claseDisponible,nivelDisponible} from './disponibilidad-curso.mjs?v=88821d6eaeb21bd5';
 import {renderSolutions} from '../../lab-solutions.mjs?v=20261020-aprendizaje';
