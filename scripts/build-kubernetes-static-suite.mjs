@@ -7,6 +7,8 @@ for(const task of EJERCICIOS_ADMINISTRACION){
   'deadline=$(($(date +%s)+180)); until (set -eu; '+task.check+'); do test "$(date +%s)" -lt "$deadline" || exit 1; sleep 2; done','echo POSITIVO_'+task.id);
  if(task.equivalent)lines.push(task.equivalent,'deadline=$(($(date +%s)+180)); until (set -eu; '+task.check+'); do test "$(date +%s)" -lt "$deadline" || exit 1; sleep 2; done','echo EQUIVALENTE_'+task.id);
  if(task.id==='c24-b')lines.push(`old=$(kubectl -n p24b get pod curso-static-b-cka-cp1 -o jsonpath='{.metadata.uid}')`,
+  'kubectl -n p24b get pod curso-static-b-cka-cp1 -o json > /root/p24b-antes.json',
+  'if (set -eu; '+task.check+'); then echo ERROR_ACEPTO_MISMO_UID; exit 1; fi',
   'kubectl -n p24b delete pod curso-static-b-cka-cp1 --wait=false',
   `deadline=$(($(date +%s)+120)); while :; do current=$(kubectl -n p24b get pod curso-static-b-cka-cp1 -o jsonpath='{.metadata.uid}' 2>/dev/null || true); if test -n "$current" && test "$current" != "$old"; then break; fi; test "$(date +%s)" -lt "$deadline" || exit 1; sleep 2; done`,
   'kubectl -n p24b wait --for=condition=Ready pod/curso-static-b-cka-cp1 --timeout=120s',task.check,'echo MIRROR_RECREADO_c24-b');

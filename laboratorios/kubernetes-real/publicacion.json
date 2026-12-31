@@ -79,12 +79,12 @@
     {
       "path": "debian/ejercicios-niveles.mjs",
       "bytes": 3966,
-      "sha256": "d6b83d44475b263d22b614d50e7954a6b6c64f50e7c15e95b285d4ad1ae06172"
+      "sha256": "3ee0239f5ad2cadc0cc1976fda95e5c63527947c096829321398f21c9576a711"
     },
     {
       "path": "debian/entrada-laboratorio.mjs",
       "bytes": 4827,
-      "sha256": "6d6126ff032f9014424e6a417c6bcf1a23480c853d489298c2f40cedcfbb64df"
+      "sha256": "8d4efa9b5afe13e8b78e7b7e6a1b23b775c51493bfa2e8df54fbc94236d68af5"
     },
     {
       "path": "debian/esperar-firma-jws.mjs",
@@ -119,7 +119,7 @@
     {
       "path": "debian/interfaz-niveles.mjs",
       "bytes": 20304,
-      "sha256": "4a3e2bb36c08df33a8fdceaef1441dd9048f6057d685628ce677738b8cd87b8d"
+      "sha256": "ebe0778b0f2d65d0611f8fff46eccba0496fcab937b0b8709d698dc7689b1fb7"
     },
     {
       "path": "debian/kernel-perfil.mjs",
@@ -144,12 +144,12 @@
     {
       "path": "debian/multinodo.html",
       "bytes": 9435,
-      "sha256": "2bcf41d927b6d67cc2593b10629d708c9fbe61fd66f6bfb6a48bb4b284c78ade"
+      "sha256": "4da1a182bbd6ca08fcabeeee7c8f6864bfbf83df8c24771d6368561b5d7a365a"
     },
     {
       "path": "debian/multinodo.mjs",
       "bytes": 38978,
-      "sha256": "e39d9a28a475e05afbd7f3eb03a8708cda4d944c23447d34eec52628a9ec2169"
+      "sha256": "bf20e840f958d8c97579fc306b3beb7439f0003a1ff6d3a4ffabae5872cda8f0"
     },
     {
       "path": "debian/niveles.css",
@@ -458,8 +458,8 @@
     },
     {
       "path": "debian/ejercicios-administracion.mjs",
-      "bytes": 6238,
-      "sha256": "10adf280762ed6ec464d6d06bd501c509a9650c195060eb752410d05be4c8b74"
+      "bytes": 7820,
+      "sha256": "d65a0d7b1015bca345c9511c011b88cdfd32714bb757702a4045f7d566c0db54"
     },
     {
       "path": "debian/ejercicios-avanzados.mjs",
@@ -684,7 +684,7 @@
     {
       "path": "debian/examen-cka-ui.mjs",
       "bytes": 12916,
-      "sha256": "351ca8f2b42ecb60e3dc2bf0abb307453f84be2ea0d45eebfb4226fe454757c4"
+      "sha256": "1902c5fdd7f356f89a0132bf1592b5b1b354dbb39eec1505df3677f1ed19b003"
     },
     {
       "path": "debian/examen-runtime.mjs",
@@ -699,7 +699,7 @@
     {
       "path": "debian/examen.html",
       "bytes": 4103,
-      "sha256": "2fd581a1318ac7cfa3b7231680ba7a92620a0342c86ec9d5c468ecedf9cc9a16"
+      "sha256": "cbd892b2ffa7785faeec535e70686b995209f218e19d93b0ae10dd80420cadbe"
     },
     {
       "path": "debian/examen-cka.css",

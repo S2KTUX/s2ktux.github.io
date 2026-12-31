@@ -33,7 +33,12 @@ assert.ok(!repair.check.includes('"sleep"'),'Aceptar cualquier reparación váli
 const block=repair.solutionDisplay.slice(repair.solutionDisplay.indexOf("timeout -k 3s 180s sh <<'MIRROR'"));
 assert.ok(repair.solution.endsWith(block));
 assert.match(block,/^timeout -k 3s 180s sh <<'MIRROR'/);
-const body=block.split('\n').slice(1,-1).join('\n');
+assert.match(repair.check,/--slurpfile before/);
+assert.match(repair.check,/\.metadata\.uid!=\$now\.metadata\.uid/);
+assert.ok(repair.check.includes('.metadata.annotations["kubernetes.io/config.mirror"]==$now.metadata.annotations["kubernetes.io/config.mirror"]'));
+assert.match(block,/get pod "\$pod" -o json > \/root\/p24b-antes\.json[\s\S]+delete pod/);
+assert.match(fixture,/ERROR_ACEPTO_MISMO_UID/);
+const body=block.split('\n').slice(1,-1).join('\n').replaceAll('/root/p24b-antes.json','/dev/null');
 for(const [name,first,states,rc] of [
  ['sin reparar','a||False',['b||True'],1],
  ['ausente','',['b||True'],1],
@@ -44,6 +49,7 @@ for(const [name,first,states,rc] of [
  ['recreado','a||True',['a||True','a|borrando|True','','b||False','b||True'],0]
 ]){
  const mock=`step=-1
+jq(){ return 0; }
 kubectl(){
  case "$3" in
   get) case "$step" in
