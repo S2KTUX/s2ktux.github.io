@@ -47,20 +47,24 @@ timeout -k 3s 180s sh <<'MIRROR'
 set -eu
 pod=${mirror('b')}
 read_mirror() {
-  state=$(kubectl -n p24b get pod "$pod" --ignore-not-found -o jsonpath='{.metadata.uid}|{.metadata.deletionTimestamp}|{.status.conditions[?(@.type=="Ready")].status}')
-  IFS='|' read -r uid deleting ready <<ROW
+  state=$(kubectl -n p24b get pod "$pod" --ignore-not-found -o jsonpath='{.metadata.uid}|{.metadata.deletionTimestamp}|{.status.conditions[?(@.type=="Ready")].status}|{.spec.containers[0].command[0]}')
+  IFS='|' read -r uid deleting ready command <<ROW
 $state
 ROW
 }
-read_mirror
-test -n "$uid" && test -z "$deleting" && test "$ready" = True || exit 1
+# El mirror anterior aún puede anunciar Ready mientras kubelet lee el cambio.
+while :; do
+  read_mirror
+  if test -n "$uid" && test -z "$deleting" && test "$ready" = True && test "$command" = sleep; then break; fi
+  sleep 2
+done
 old=$uid
 kubectl -n p24b get pod "$pod" -o json > ${record}
-jq -e --arg old "$old" '.metadata.uid==$old and ${healthyMirror}' ${record} >/dev/null
+jq -e --arg old "$old" '.metadata.uid==$old and .spec.containers[0].command[0]=="sleep" and ${healthyMirror}' ${record} >/dev/null
 kubectl -n p24b delete pod "$pod" --wait=false
 while :; do
   read_mirror
-  if test -n "$uid" && test "$uid" != "$old" && test -z "$deleting" && test "$ready" = True; then
+  if test -n "$uid" && test "$uid" != "$old" && test -z "$deleting" && test "$ready" = True && test "$command" = sleep; then
     echo "Nuevo mirror Pod listo: $uid"
     break
   fi
@@ -81,7 +85,7 @@ export const EJERCICIOS_ADMINISTRACION=Object.freeze([
   title:'Reparar un Static Pod · II',
   prompt:`El Static Pod curso-static-b de p24b falla al iniciar. Revisa su manifiesto ${path('b')}, los logs y el estado del kubelet. Corrige el problema para que el contenedor de ${IMAGEN} permanezca en ejecución. Cuando esté Ready, guarda el JSON de su mirror Pod en ${record}. Borra solo ese mirror Pod sin volver a editar el manifiesto y comprueba que vuelve a aparecer con otro UID y Ready. No reinicies el nodo ni cambies otros manifiestos.`,
   prepare:[write('b',manifest('b',failingCommand)),`kubectl -n p24b wait --for=create pod/${mirror('b')} --timeout=120s`,`kubectl -n p24b wait --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'=1 pod/${mirror('b')} --timeout=180s`],
-  solution:`kubectl -n p24b logs ${mirror('b')} --previous\njournalctl -u kubelet -n 20 --no-pager\n`+write('b',b)+'\n'+wait('b')+'\n'+recreateMirror,
-  solutionDisplay:`kubectl -n p24b logs ${mirror('b')} --previous\njournalctl -u kubelet -n 20 --no-pager\n`+display('b',b)+'\n\n'+wait('b')+'\n'+recreateMirror
+  solution:`kubectl -n p24b logs ${mirror('b')} --previous\njournalctl -u kubelet -n 20 --no-pager\n`+write('b',b)+'\n'+recreateMirror,
+  solutionDisplay:`kubectl -n p24b logs ${mirror('b')} --previous\njournalctl -u kubelet -n 20 --no-pager\n`+display('b',b)+'\n\n'+recreateMirror
  })
 ]);

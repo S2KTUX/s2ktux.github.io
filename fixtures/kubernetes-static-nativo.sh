@@ -106,27 +106,29 @@ spec:
         - "sleep"
         - "3600"
 EOF
-kubectl -n p24b wait --for=create pod/curso-static-b-cka-cp1 --timeout=120s
-kubectl -n p24b wait --for=condition=Ready pod/curso-static-b-cka-cp1 --timeout=180s
 # Espera hasta 180 s a que kubelet cree otro mirror Pod y esté listo.
 timeout -k 3s 180s sh <<'MIRROR'
 set -eu
 pod=curso-static-b-cka-cp1
 read_mirror() {
-  state=$(kubectl -n p24b get pod "$pod" --ignore-not-found -o jsonpath='{.metadata.uid}|{.metadata.deletionTimestamp}|{.status.conditions[?(@.type=="Ready")].status}')
-  IFS='|' read -r uid deleting ready <<ROW
+  state=$(kubectl -n p24b get pod "$pod" --ignore-not-found -o jsonpath='{.metadata.uid}|{.metadata.deletionTimestamp}|{.status.conditions[?(@.type=="Ready")].status}|{.spec.containers[0].command[0]}')
+  IFS='|' read -r uid deleting ready command <<ROW
 $state
 ROW
 }
-read_mirror
-test -n "$uid" && test -z "$deleting" && test "$ready" = True || exit 1
+# El mirror anterior aún puede anunciar Ready mientras kubelet lee el cambio.
+while :; do
+  read_mirror
+  if test -n "$uid" && test -z "$deleting" && test "$ready" = True && test "$command" = sleep; then break; fi
+  sleep 2
+done
 old=$uid
 kubectl -n p24b get pod "$pod" -o json > /root/p24b-antes.json
-jq -e --arg old "$old" '.metadata.uid==$old and .metadata.deletionTimestamp==null and .status.phase=="Running" and any(.status.conditions[]?; .type=="Ready" and .status=="True")' /root/p24b-antes.json >/dev/null
+jq -e --arg old "$old" '.metadata.uid==$old and .spec.containers[0].command[0]=="sleep" and .metadata.deletionTimestamp==null and .status.phase=="Running" and any(.status.conditions[]?; .type=="Ready" and .status=="True")' /root/p24b-antes.json >/dev/null
 kubectl -n p24b delete pod "$pod" --wait=false
 while :; do
   read_mirror
-  if test -n "$uid" && test "$uid" != "$old" && test -z "$deleting" && test "$ready" = True; then
+  if test -n "$uid" && test "$uid" != "$old" && test -z "$deleting" && test "$ready" = True && test "$command" = sleep; then
     echo "Nuevo mirror Pod listo: $uid"
     break
   fi
