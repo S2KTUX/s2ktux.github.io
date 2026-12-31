@@ -25,4 +25,49 @@ assert.ok(variant.indexOf("--for=jsonpath='{.metadata.labels.practica}'=estatica
 const variantSyntax=spawnSync(bash,['--noprofile','--norc','-n'],{input:variant,encoding:'utf8'});assert.equal(variantSyntax.status,0,variantSyntax.stderr);
 const syntax=spawnSync(bash,['--noprofile','--norc','-n'],{input:fixture,encoding:'utf8'});
 assert.equal(syntax.status,0,syntax.stderr);
-console.log('Static Pods: candidatos de clase 24 con manifiesto local, mirror real y casos negativos; HA y avanzado siguen cerrados.');
+// Ejecuta la misma espera que se copia del panel. Solo se sustituyen el reloj y kubectl.
+const repair=EJERCICIOS_ADMINISTRACION[1];
+assert.ok(repair.check.includes('.spec.containers[0].command!=["sh","-c","exit 1"]'));
+assert.ok(repair.check.includes('.metadata.deletionTimestamp==null'));
+assert.ok(!repair.check.includes('"sleep"'),'Aceptar cualquier reparación válida');
+const block=repair.solutionDisplay.slice(repair.solutionDisplay.indexOf("timeout -k 3s 180s sh <<'MIRROR'"));
+assert.ok(repair.solution.endsWith(block));
+assert.match(block,/^timeout -k 3s 180s sh <<'MIRROR'/);
+assert.match(repair.check,/--slurpfile before/);
+assert.match(repair.check,/\.metadata\.uid!=\$now\.metadata\.uid/);
+assert.ok(repair.check.includes('.metadata.annotations["kubernetes.io/config.mirror"]==$now.metadata.annotations["kubernetes.io/config.mirror"]'));
+assert.match(block,/get pod "\$pod" -o json > \/root\/p24b-antes\.json[\s\S]+delete pod/);
+assert.match(fixture,/ERROR_ACEPTO_MISMO_UID/);
+const body=block.split('\n').slice(1,-1).join('\n').replaceAll('/root/p24b-antes.json','/dev/null');
+for(const [name,first,states,rc] of [
+ ['sin reparar','a||False',['b||True'],1],
+ ['ausente','',['b||True'],1],
+ ['sigue el anterior','a||True',['a||True'],124],
+ ['sin reposición','a||True',['a|borrando|True',''],124],
+ ['nuevo sin Ready','a||True',['b||False'],124],
+ ['nuevo en retirada','a||True',['b|borrando|True'],124],
+ ['recreado','a||True',['a||True','a|borrando|True','','b||False','b||True'],0]
+]){
+ const mock=`step=-1
+jq(){ return 0; }
+kubectl(){
+ case "$3" in
+  get) case "$step" in
+   -1) echo ${q(first)} ;;
+   ${states.map((value,i)=>i+') echo '+q(value)+' ;;').join('\n   ')}
+   *) exit 99 ;;
+  esac ;;
+  delete) test "$step" = -1 && test "$5" = curso-static-b-cka-cp1 || exit 98
+   echo DELETE
+   step=0 ;;
+  *) exit 97 ;;
+ esac
+}
+sleep(){ step=$((step+1)); test "$step" -lt ${states.length} || exit 124; }
+`;
+ const r=spawnSync(bash,['--noprofile','--norc','-s'],{input:mock+body+'\n',encoding:'utf8',timeout:5000});
+ assert.equal(r.status,rc,name+' '+r.stderr);
+ assert.equal(r.stdout.includes('DELETE'),rc!==1,name);
+ assert.equal(r.stdout.includes('Nuevo mirror Pod listo: b'),rc===0,name);
+}
+console.log('Static Pods: sintaxis y siete secuencias de recreación con respuestas controladas.');

@@ -5,6 +5,17 @@ import {pasoPractica,prepararPractica,comprobarPractica} from '../laboratorios/k
 assert.deepEqual([...new Set(tasks.map(task=>task.classNumber))],[29,30,31,32,33,34]);
 assert.equal(new Set(tasks.map(task=>task.id)).size,tasks.length);
 assert.equal(tasks.length,18);
+const operator=tasks.find(t=>t.id==='c31-b');
+const waitReady="kubectl -n curso-operator wait --for=jsonpath='{.status.readyReplicas}'=1 webapp/demo --timeout=90s";
+assert.ok(operator.solutionDisplay.includes(waitReady));
+assert.ok(operator.solutionDisplay.includes('exec deployment/demo -- wget'));
+const [beforeWait,afterWait,...extraWaits]=operator.check.split(waitReady);
+assert.equal(extraWaits.length,0);
+assert.ok(beforeWait.includes('.spec.replicas==1')&&beforeWait.endsWith(' && '),'No esperar por una respuesta de dos réplicas');
+assert.ok(afterWait.startsWith(' && '));
+for(const condition of ['.spec.replicas==1 and .status.readyReplicas==1','get deployment operator','get deployment demo','ownerReferences','OPERADOR_REAL']){
+ assert.ok(afterWait.includes(condition),'Revalidar después de esperar: '+condition);
+}
 const apiDown=tasks.find(task=>task.id==='c33-c');
 assert.equal(apiDown.environment,'disposable-cluster');
 assert.doesNotMatch(apiDown.preflight,/kubectl/,'Con el API caído, el diagnóstico empieza por consola');

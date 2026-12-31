@@ -8,11 +8,11 @@ import {EJERCICIOS_SCHEDULING} from './ejercicios-scheduling.mjs?v=0be276cd803ad
 import {EJERCICIOS_RED} from './ejercicios-red.mjs?v=1909997f6ecf8d7b';
 import {EJERCICIOS_DNS} from './ejercicios-dns.mjs?v=f366bac777648677';
 import {EJERCICIOS_GATEWAY} from './ejercicios-gateway.mjs?v=e5fbd6c9d0ff7534';
-import {EJERCICIOS_ADMINISTRACION} from './ejercicios-administracion.mjs?v=2b2d167de12692a8';
+import {EJERCICIOS_ADMINISTRACION} from './ejercicios-administracion.mjs?v=d65a0d7b1015bca3';
 import {EJERCICIOS_MONTAJE} from './ejercicios-montaje.mjs?v=ab806a32b87df297';
 import {EJERCICIOS_HA} from './ejercicios-ha.mjs?v=ade6c81bccbfd9c9';
 import {EJERCICIOS_CICLO_CLUSTER} from './ejercicios-ciclo-cluster.mjs?v=dc04eeb8c2c4a467';
-import {EJERCICIOS_AVANZADOS} from './ejercicios-avanzados.mjs?v=4830fb2406b6ce0f';
+import {EJERCICIOS_AVANZADOS} from './ejercicios-avanzados.mjs?v=f8cbb6b28c4bc88c';
 import {exigirJSON} from './comprobaciones-json.mjs';
 import {API} from './herramientas-practicas.mjs';
 import {claseDisponible} from './disponibilidad-curso.mjs?v=88821d6eaeb21bd5';
